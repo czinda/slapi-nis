@@ -1,0 +1,14 @@
+dn: cn=My Plugin, cn=plugins, cn=config
+objectclass: top
+objectclass: nsSlapdPlugin
+objectclass: extensibleObject
+cn: My Plugin
+nsslapd-pluginpath: /usr/src/local/sn/src/plugin.so
+nsslapd-plugininitfunc: my_init_function
+nsslapd-plugintype: object
+nsslapd-pluginenabled: on
+nsslapd-pluginid: my-plugin
+nsslapd-version: 0.0
+nsslapd-pluginvendor: hamdingers.org
+nsslapd-plugindescription: sample plugin
+
