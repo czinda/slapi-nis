@@ -19,7 +19,7 @@
 #include <dirsrv/slapi-plugin.h>
 
 #define PACKAGE_VERSION "0.0"
-#define PORT 2380
+#define PORT 3280
 
 /* the module initialization function */
 static Slapi_PluginDesc
@@ -148,19 +148,16 @@ cb_entry(Slapi_Entry *e, void *callback_data)
 		write(data->client, "]\n", 2);
 		values = NULL;
 		if (slapi_attr_get_valueset(attr, &values) == 0) {
-			i = slapi_valueset_count(values);
-			while (i > 0) {
-				i--;
-				value = NULL;
-				if (slapi_valueset_next_value(values, i,
-							      &value) == 0) {
-					val = slapi_value_get_berval(value);
-					if (val != NULL) {
-						write(data->client,
-						      val->bv_val, val->bv_len);
-						write(data->client, "\n", 1);
-					}
+			i = slapi_valueset_first_value(values, &value);
+			while (i != -1) {
+				val = slapi_value_get_berval(value);
+				if (val != NULL) {
+					write(data->client,
+					      val->bv_val, val->bv_len);
+					write(data->client, "\n", 1);
 				}
+				i = slapi_valueset_next_value(values, i,
+							      &value);
 			}
 		}
 	}
