@@ -1,5 +1,5 @@
 CFLAGS = -g3 -Wall -fPIC -D_REENTRANT $(shell pkg-config --cflags nspr nss)
-LDFLAGS = -lpthread
+LDFLAGS = -lnsl -lpthread
 
 plugin.so: plugin.c
 	$(CC) $(CFLAGS) -shared -o $@ $^ $(LDFLAGS)
