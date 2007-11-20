@@ -4,7 +4,7 @@ objectclass: nsSlapdPlugin
 objectclass: extensibleObject
 cn: My Plugin
 nsslapd-pluginpath: /usr/src/local/sn/src/plugin.so
-nsslapd-plugininitfunc: my_init_function
+nsslapd-plugininitfunc: nis_plugin_init
 nsslapd-plugintype: object
 nsslapd-pluginenabled: on
 nsslapd-pluginid: my-plugin
