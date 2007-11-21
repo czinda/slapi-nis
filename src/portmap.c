@@ -7,11 +7,43 @@
 #include <rpc/xdr.h>
 #include <rpc/rpc_msg.h>
 #include <rpc/pmap_prot.h>
+#include <rpcsvc/yp_prot.h>
 #include <errno.h>
 #include <poll.h>
 #include <time.h>
 
 #include <dirsrv/slapi-plugin.h>
+#include "portmap.h"
+
+#ifdef PORTMAP_MAIN
+#include <stdarg.h>
+#include <unistd.h>
+int slapi_log_error(int i, char *f, char *fmt, ...)
+{
+	va_list va;
+	va_start(va, fmt);
+	vfprintf(stderr, fmt, va);
+	va_end(va);
+	return 0;
+}
+int
+main(int argc, char **argv)
+{
+	int s;
+	struct sockaddr_in sin;
+	s = socket(PF_INET, SOCK_DGRAM, 0);
+	memset(&sin, 0, sizeof(sin));
+	sin.sin_family = AF_INET;
+	if (bindresvport(s, &sin) != 0) {
+		printf("error binding to reserved port\n");
+	}
+	setreuid(2510, 2510);
+	portmap_unregister(s, YPPROG, YPVERS);
+	portmap_register(s, YPPROG, YPVERS, IPPROTO_UDP,
+			 ntohs(sin.sin_port));
+	return 0;
+}
+#endif
 
 static bool_t
 portmap_register_work(int resv_sock,
@@ -19,7 +51,6 @@ portmap_register_work(int resv_sock,
 		      int proc)
 {
 	char portmap_buf[4000], auth_buf[4000], reply_buf[8000];
-	uint32_t length;
 	int portmap_length, reply_length;
 	AUTH *auth;
 	XDR portmap_xdrs, auth_xdrs;
@@ -28,28 +59,23 @@ portmap_register_work(int resv_sock,
 	bool_t ret;
 	struct sockaddr addr;
 	struct sockaddr_in addr4;
-	struct sockaddr_in6 addr6;
 	union {
 		struct sockaddr_in addr4;
-		struct sockaddr_in6 addr6;
 	} client_addr;
 	socklen_t client_addrlen;
 	struct pollfd pollfd;
 	int i;
-	u_long xid;
-	gid_t gid = 0;
+	static u_long xid;
 
 	memset(&addr, 0, sizeof(addr));
 	memset(&addr4, 0, sizeof(addr4));
-	memset(&addr6, 0, sizeof(addr6));
 	addr.sa_family = AF_UNSPEC;
 	addr4.sin_family = AF_INET;
-	addr4.sin_port = ntohs(PMAPPORT);
-	addr6.sin6_family = AF_INET6;
-	addr6.sin6_port = ntohs(PMAPPORT);
+	addr4.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	addr4.sin_port = htons(PMAPPORT);
 
 	memset(&msg, 0, sizeof(msg));
-	msg.rm_xid = xid = time(NULL);
+	msg.rm_xid = xid = (time(NULL) ^ port ^ protocol ^ proc);
 	msg.rm_direction = CALL;
 	msg.rm_call.cb_rpcvers = 2;
 	msg.rm_call.cb_prog = PMAPPROG;
@@ -57,13 +83,10 @@ portmap_register_work(int resv_sock,
 	msg.rm_call.cb_proc = proc;
 
 	xdrmem_create(&auth_xdrs, auth_buf, sizeof(auth_buf), XDR_ENCODE);
-	auth = authunix_create("localhost", 0, 0, 1, &gid);
+	auth = authnone_create();
 	auth_marshall(auth, &auth_xdrs);
-	msg.rm_call.cb_cred.oa_flavor = AUTH_SYS;
-	msg.rm_call.cb_cred.oa_base = auth_buf;
-	msg.rm_call.cb_cred.oa_length = xdr_getpos(&auth_xdrs);
-	auth_destroy(auth);
-	xdr_destroy(&auth_xdrs);
+	msg.rm_call.cb_cred = auth->ah_cred;
+	msg.rm_call.cb_verf = auth->ah_verf;
 
 	map.pm_prog = program;
 	map.pm_vers = version;
@@ -75,7 +98,10 @@ portmap_register_work(int resv_sock,
 	xdr_callmsg(&portmap_xdrs, &msg);
 	xdr_pmap(&portmap_xdrs, &map);
 	portmap_length = xdr_getpos(&portmap_xdrs);
+	auth_destroy(auth);
+	xdr_destroy(&auth_xdrs);
 	xdr_destroy(&portmap_xdrs);
+	memset(&portmap_xdrs, 0, sizeof(portmap_xdrs));
 
 	client_addrlen = 0;
 	connect(resv_sock, (struct sockaddr*) &addr4, sizeof(addr4));
@@ -96,19 +122,25 @@ portmap_register_work(int resv_sock,
 						(struct sockaddr *)&client_addr,
 						&client_addrlen);
 			if (reply_length > 0) {
+				memset(&msg, 0, sizeof(msg));
 				xdrmem_create(&portmap_xdrs,
 					      reply_buf, reply_length,
 					      XDR_DECODE);
+				msg.rm_reply.rp_acpt.ar_results.where = (caddr_t) &ret;
+				msg.rm_reply.rp_acpt.ar_results.proc = (xdrproc_t) xdr_bool;
 				if (xdr_replymsg(&portmap_xdrs, &msg)) {
 					if ((msg.rm_direction == REPLY) &&
 					    (msg.rm_xid == xid)) {
+						xdr_destroy(&portmap_xdrs);
 						break;
 					}
 				}
 				xdr_destroy(&portmap_xdrs);
+				memset(&portmap_xdrs, 0, sizeof(portmap_xdrs));
 			}
 		}
 	}
+
 	connect(resv_sock, &addr, sizeof(addr));
 	if (i == 32) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, "XXX",
@@ -160,8 +192,8 @@ portmap_register_work(int resv_sock,
 					"RPC mismatch\n");
 			break;
 		}
-		xdr_destroy(&portmap_xdrs);
 		return FALSE;
+		xdr_destroy(&portmap_xdrs);
 	}
 
 	auth = authunix_create_default();
@@ -181,13 +213,12 @@ portmap_register_work(int resv_sock,
 		return FALSE;
 	}
 
-	if (xdr_bool(&portmap_xdrs, &ret)) {
+	if (ret) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, "XXX",
 				"portmap request succeeded\n");
 	} else {
 		slapi_log_error(SLAPI_LOG_PLUGIN, "XXX",
 				"portmap response did not include a reply\n");
-		ret = FALSE;
 	}
 
 	xdr_destroy(&portmap_xdrs);
@@ -200,7 +231,7 @@ portmap_register(int resv_sock,
 		 int program, int version, int protocol, int port)
 {
 	return portmap_register_work(resv_sock, program, version,
-				     protocol, port, PMAPPROC_UNSET);
+				     protocol, port, PMAPPROC_SET);
 }
 
 bool_t
