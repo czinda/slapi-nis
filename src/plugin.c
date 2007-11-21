@@ -775,7 +775,7 @@ nis_plugin_init(Slapi_PBlock *pb)
 	slapi_pblock_get(pb, SLAPI_PLUGIN_IDENTITY, &state->plugin_identity);
 	state->plugin_desc = &plugin_description;
 	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
-	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc.spd_id,
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"registered plugin hooks\n");
 	return 0;
 }
