@@ -28,9 +28,9 @@ struct stream_client_thread_parms {
 static void *
 stream_client_thread(void *arg)
 {
-	int i, fraglen, last, ret, count;
+	int i, fraglen, last, ret, frag_len, record_len;
 	int32_t len, nlen;
-	char buf[65536];
+	char fragment[65536], record[65536];
 	struct pollfd pollfd;
 
 	struct stream_client_thread_parms *parms = arg;
@@ -49,12 +49,14 @@ stream_client_thread(void *arg)
 		client = -1;
 		return NULL;
 	}
+	frag_len = 0;
+	record_len = 0;
 	while (client != -1) {
-		count = 0;
 		pollfd.fd = client;
 		pollfd.events = POLLIN | POLLHUP;
-		if (poll(&pollfd, 1, 60000) > 0) {
-			i = read(client, buf + count, sizeof(buf) - count);
+		if (poll(&pollfd, 1, 60 * 1000) > 0) {
+			i = read(client, fragment + frag_len,
+				 sizeof(fragment) - frag_len);
 			switch (i) {
 			case -1:
 				if (errno == EAGAIN) {
@@ -74,20 +76,30 @@ stream_client_thread(void *arg)
 				client = -1;
 				break;
 			default:
-				count += i;
+				frag_len += i;
+				break;
 			}
-			if (count > 4) {
-				memcpy(&nlen, buf, 4);
+			if (frag_len > 4) {
+				memcpy(&nlen, fragment, 4);
 				len = ntohl(nlen);
 				last = ((len >> 31) == 1);
 				len &= 0x7fffffff;
-				if (count >= len + 4) {
-					/* we have a whole request */
-					process_request(state, client,
-						        buf + 4, len, 1);
-					memmove(buf, buf + len + 4,
-						count - (len + 4));
-					count -= (len + 4);
+				if (frag_len >= len + 4) {
+					/* we have a whole fragment */
+					memmove(record + record_len,
+						fragment + 4, len);
+					record_len += len;
+					if (last) {
+						/* we have a whole record */
+						process_request(state, client,
+								record,
+								record_len);
+						record_len = 0;
+					}
+					memmove(fragment,
+						fragment + (len + 4),
+						frag_len - (len + 4));
+					frag_len -= (len + 4);
 				}
 			}
 		} else {
