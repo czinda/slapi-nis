@@ -168,21 +168,34 @@ nis_next(struct plugin_state *state,
 	struct ypreq_key req_key;
 	memset(&req_key, 0, sizeof(req_key));
 	if (xdr_ypreq_key(request_xdrs, &req_key)) {
-		reply_key_val->status = YP_TRUE;
-		reply_key_val->keydat.keydat_val = DUMMY_KEY;
-		reply_key_val->keydat.keydat_len = strlen(DUMMY_KEY);
-		reply_key_val->valdat.valdat_val = DUMMY_VAL;
-		reply_key_val->valdat.valdat_len = strlen(DUMMY_VAL);
-		slapi_log_error(SLAPI_LOG_PLUGIN,
-				state->plugin_desc->spd_id,
-				"next(%s/%s/%.*s) -> %d\n",
-				req_key.domain,
-				req_key.map,
-				(int) req_key.keydat.keydat_len,
-				req_key.keydat.keydat_val,
-				reply_key_val->status);
-		nis_reply(client, client_addr, client_addrlen,
-			  reply, reply_xdrs, reply_buf);
+		if (time(NULL) % 2) {
+			reply_key_val->status = YP_TRUE;
+			reply_key_val->keydat.keydat_val = DUMMY_KEY;
+			reply_key_val->keydat.keydat_len = strlen(DUMMY_KEY);
+			reply_key_val->valdat.valdat_val = DUMMY_VAL;
+			reply_key_val->valdat.valdat_len = strlen(DUMMY_VAL);
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"next(%s/%s/%.*s) -> %d\n",
+					req_key.domain,
+					req_key.map,
+					(int) req_key.keydat.keydat_len,
+					req_key.keydat.keydat_val,
+					reply_key_val->status);
+			nis_reply(client, client_addr, client_addrlen,
+				  reply, reply_xdrs, reply_buf);
+		} else {
+			reply_key_val->status = YP_NOMORE;
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"next(%s/%s/%.*s) -> no more!\n",
+					req_key.domain,
+					req_key.map,
+					(int) req_key.keydat.keydat_len,
+					req_key.keydat.keydat_val);
+			nis_reply(client, client_addr, client_addrlen,
+				  reply, reply_xdrs, reply_buf);
+		}
 	} else {
 		/* XXX */
 	}
