@@ -108,13 +108,13 @@ struct nis_match_data {
 	const char *format;
 
 	int result;
-	char *value;
+	char value[YPMAXRECORD];
 };
 
 static void
 nis_match_cb_result(int rc, void *callback_data)
 {
-	struct search_stream_data *data = callback_data;
+	struct nis_match_data *data = callback_data;
 	data->result = rc;
 }
 
@@ -129,14 +129,16 @@ nis_match_cb_entry(Slapi_Entry *e, void *callback_data)
 	const struct berval *val;
 	int i;
 
+	if (strlen(data->value) == 0) {
+		dn = slapi_entry_get_dn(e);
+		if (strlen(dn) < sizeof(data->value)) {
+			strcpy(data->value, dn);
+			data->result = YP_TRUE;
+		}
+	}
+#if 0
 	attr = NULL;
 	if (slapi_entry_attr_find(e, "ou", &attr) == 0) {
-		dn = slapi_entry_get_dn(e);
-		slapi_log_error(SLAPI_LOG_PLUGIN, "cb_entry",
-				"returning entry \"%s\"\n", dn);
-		write(data->client, "[", 1);
-		write(data->client, dn, strlen(dn));
-		write(data->client, "]\n", 2);
 		values = NULL;
 		if (slapi_attr_get_valueset(attr, &values) == 0) {
 			i = slapi_valueset_first_value(values, &value);
@@ -152,6 +154,7 @@ nis_match_cb_entry(Slapi_Entry *e, void *callback_data)
 			}
 		}
 	}
+#endif
 	return 0;
 }
 
@@ -171,16 +174,22 @@ nis_match(struct plugin_state *state,
 {
 	Slapi_PBlock *pblock;
 	struct nis_match_data match_data;
-	char *base, *scope, *key, *format;
+	char *base, *key, *format, **attrs = NULL;
+	int scope, i;
 	struct ypreq_key req_key;
 
 	memset(&req_key, 0, sizeof(req_key));
 	if (xdr_ypreq_key(request_xdrs, &req_key)) {
+		/* we'll emulate an anonymous search */
 		pblock = slapi_pblock_new();
 		slapi_pblock_set(pblock, SLAPI_CONN_DN, "");
-		slapi_pblock_set(pblock, SLAPI_CONN_AUTHMETHOD, SLAPD_AUTH_NONE);
+		slapi_pblock_set(pblock, SLAPI_CONN_AUTHMETHOD,
+				 SLAPD_AUTH_NONE);
+		/* set up callback data so that we can construct an answer */
 		memset(&match_data, 0, sizeof(match_data));
 		match_data.state = state;
+		match_data.result = LDAP_NO_SUCH_OBJECT;
+		/* set search parameters */
 		slapi_search_internal_set_pb(pblock,
 					     "dc=boston,dc=redhat,dc=com",
 					     LDAP_SCOPE_ONE,
@@ -190,15 +199,17 @@ nis_match(struct plugin_state *state,
 					     NULL,
 					     state->plugin_identity,
 					     0);
+		/* execute the search */
 		i = slapi_search_internal_callback_pb(pblock, &match_data,
 						      nis_match_cb_result,
 						      nis_match_cb_entry,
 						      nis_match_cb_referral);
 		slapi_pblock_destroy(pblock);
-		if (match_data.result == 0) {
+		if ((match_data.result == 0) &&
+		    (strlen(match_data.value) > 0)) {
 			reply_val->status = YP_TRUE;
-			reply_val->valdat.valdat_val = DUMMY_VAL;
-			reply_val->valdat.valdat_len = strlen(DUMMY_VAL);
+			reply_val->valdat.valdat_val = match_data.value;
+			reply_val->valdat.valdat_len = strlen(match_data.value);
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"match(%s/%s/%.*s) -> %d\n",
@@ -208,7 +219,7 @@ nis_match(struct plugin_state *state,
 					req_key.keydat.keydat_val,
 					reply_val->status);
 		} else {
-			reply_val->status = YP_FALSE;
+			reply_val->status = YP_NOKEY;
 		}
 		nis_reply(client, client_addr, client_addrlen,
 			  reply, reply_xdrs, reply_buf);
