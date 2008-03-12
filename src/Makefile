@@ -7,3 +7,6 @@ plugin.so: plugin.c portmap.c schema.c stream.c nis.c
 	$(CC) $(CFLAGS) -shared -o $@ $^ $(LDFLAGS)
 portmap: portmap.c
 	$(CC) $(CFLAGS) -o $@ -DPORTMAP_MAIN $^ $(LDFLAGS)
+
+clean:
+	$(RM) portmap plugin.so
