@@ -128,7 +128,7 @@ dispatch_stream_handler_thread(void *arg)
 			continue;
 		}
 		/* Convert the fragment length information to local byte order,
-		 * and check if this is the last fragment in the record. */
+		 * and determine if this is the last fragment in the record. */
 		memcpy(&nlen, fragment, 4);
 		len = ntohl(nlen);
 		last = ((len & 0x80000000) != 0);
@@ -143,27 +143,25 @@ dispatch_stream_handler_thread(void *arg)
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"in: frag_len=%d,record=%d\n",
 				frag_len, record_len);
-		/* Pull the fragment out of the buffer. */
+		/* Pull the fragment out of the buffer and append it to the
+		 * record buffer. */
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
 				"got whole fragment (%d bytes)\n", len);
-		/* Append fragment to the record buffer. */
 		memmove(record + record_len, fragment + 4, len);
 		record_len += len;
-		/* Remove the fragment from the fragment buffer. */
 		memmove(fragment, fragment + (len + 4), frag_len - (len + 4));
 		frag_len -= (len + 4);
-		/* If this is the last fragment in the record, then we can
-		 * process the record and reset the record buffer. */
-		if (last) {
-			slapi_log_error(SLAPI_LOG_PLUGIN,
-					state->plugin_desc->spd_id,
-					"got whole record (%d bytes)\n",
-					record_len);
-			nis_process_request(state, client, NULL, 0,
-					    record, record_len);
-			record_len = 0;
+		/* If there are more fragments to come, then we need to wait
+		 * for more data. */
+		if (!last) {
+			continue;
 		}
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"got whole record (%d bytes)\n", record_len);
+		nis_process_request(state, client, NULL, 0, record, record_len);
+		record_len = 0;
+		/* Note that we did it! */
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
 				"out: frag_len=%d,record=%d\n",
