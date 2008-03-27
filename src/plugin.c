@@ -28,7 +28,6 @@
 #include "plugin.h"
 #include "portmap.h"
 #include "schema.h"
-#include "stream.h"
 
 #define PACKAGE_VERSION "0.0"
 
