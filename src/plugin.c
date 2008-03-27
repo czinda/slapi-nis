@@ -162,8 +162,8 @@ plugin_state_init(struct plugin_state **lstate)
 			       &one, sizeof(one)) != 0) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					plugin_description.spd_id,
-					"error marking %s socket for reuse\n",
-					sock_desc);
+					"error marking %s socket for reuse, ",
+					"continuing\n", sock_desc);
 		}
 		/* Bind to a reserved port. */
 		memset(&sin, 0, sizeof(sin));
