@@ -24,7 +24,6 @@
 #include "nis.h"
 #include "plugin.h"
 #include "portmap.h"
-#include "schema.h"
 
 #define MAX_CLIENT_IDLE (60 * 1000)
 

@@ -28,7 +28,6 @@
 #include "nis.h"
 #include "plugin.h"
 #include "portmap.h"
-#include "schema.h"
 
 #define PACKAGE_VERSION "0.0"
 
@@ -127,24 +126,10 @@ plugin_state_init(struct plugin_state **lstate)
 	}
 	state->arena = arena;
 
-	/* Bind to a privileged port now so that the portmapper will let us
-	 * register after the server's dropped privileges. */
-	state->pmap_client_socket = socket(PF_INET, SOCK_DGRAM, 0);
-	memset(&sin, 0, sizeof(sin));
-	if (bindresvport(state->pmap_client_socket, &sin) != 0) {
-		slapi_log_error(SLAPI_LOG_PLUGIN,
-				plugin_description.spd_id,
-				"error setting up portmap client socket, %ld\n",
-				(long) getuid());
-		close(state->pmap_client_socket);
-		state->pmap_client_socket = -1;
-		goto failed;
-	}
-
 	/* We need to bind on privileged ports for both datagram and connected
 	 * listeners, over both IPv4 and IPv6. */
 	state->n_listeners = 0;
-	for (i = 0; i < 4; i++) {
+	for (i = 0; i < 2; i++) {
 		int pf, type, fd, one, port, ret;
 		const char *sock_desc;
 		/* Before we do anything else, on our second trip through, make
@@ -181,7 +166,11 @@ plugin_state_init(struct plugin_state **lstate)
 					sock_desc);
 		}
 		/* Bind to a reserved port. */
-		ret = (pf == PF_INET6) ? bindresvport6(sockfd, &sin6) :
+		memset(&sin, 0, sizeof(sin));
+		memset(&sin6, 0, sizeof(sin6));
+		sin.sin_family = AF_INET;
+		sin6.sin6_family = AF_INET6;
+		ret = (pf == PF_INET6) ? bindresvport(sockfd, (struct sockaddr_in*) &sin6) :
 					 bindresvport(sockfd, &sin);
 		if (ret != 0) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
