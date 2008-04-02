@@ -18,7 +18,6 @@
 #include <nspr.h>
 #include <secport.h>
 #include <plarenas.h>
-#include <dirsrv/slapi-plugin.h>
 
 #include "dispatch.h"
 #include "nis.h"

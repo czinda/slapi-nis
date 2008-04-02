@@ -10,12 +10,10 @@
 #include <unistd.h>
 
 #include <rpc/rpc.h>
-#include <rpcsvc/yp_prot.h>
 
 #include <nspr.h>
 #include <secport.h>
 #include <plarenas.h>
-#include <dirsrv/slapi-plugin.h>
 
 #include "dispatch.h"
 #include "map.h"
