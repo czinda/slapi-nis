@@ -89,6 +89,7 @@ map_data_find_map_entry(struct plugin_state *state,
 	}
 	return NULL;
 }
+
 static struct entry *
 map_data_find_entry(struct plugin_state *state,
 		    const char *domain_name, const char *map_name,
@@ -101,6 +102,7 @@ map_data_find_entry(struct plugin_state *state,
 				       key_len,
 				       key);
 }
+
 static struct entry *
 map_data_find_map_entry_id(struct plugin_state *state,
 			   struct map *map, const char *id)
@@ -236,15 +238,43 @@ map_next(struct plugin_state *state,
 	return TRUE;
 }
 
+/* Remove all of the entries in a map. */
+static void
+map_data_clear_map_map(struct plugin_state *state, struct map *map)
+{
+	struct entry *entry, *next;
+	/* Clear the entries list. */
+	if (map != NULL) {
+		for (entry = map->entries; entry != NULL; entry = next) {
+			next = entry->next;
+			free(entry->id);
+			entry->key_len = 0;
+			free(entry->key);
+			entry->value_len = 0;
+			free(entry->value);
+			free(entry);
+		}
+		map->entries = NULL;
+	}
+}
+
+void
+map_data_clear_map(struct plugin_state *state,
+		   const char *domain_name, const char *map_name)
+{
+	map_data_clear_map_map(state,
+			       map_data_find_map(state, domain_name, map_name));
+}
+
 /* Remove a map from the configuration, removing its domain record if the map
  * was the only one that the domain contained. */
-static void
+void
 map_data_unset_map(struct plugin_state *state,
 		   const char *domain_name,
 		   const char *map_name)
 {
 	struct domain *domain;
-	struct map map;
+	struct map *map;
 	struct entry *entry, *next;
 	int i;
 	/* Check that we have a domain record that matches. */
@@ -256,8 +286,10 @@ map_data_unset_map(struct plugin_state *state,
 	memset(&map, 0, sizeof(map));
 	for (i = 0; i < domain->n_maps; i++) {
 		if (strcmp(domain->maps[i].name, map_name) == 0) {
-			/* Save the map's contents. */
-			map = domain->maps[i];
+			map = &domain->maps[i];
+			/* Free the contents. */
+			free(map->name);
+			map_data_clear_map_map(state, map);
 			/* Close the hole in the array. */
 			domain->n_maps--;
 			if (i != domain->n_maps) {
@@ -267,27 +299,13 @@ map_data_unset_map(struct plugin_state *state,
 			break;
 		}
 	}
-	/* Assuming we didn't fall off the end of the array... */
-	if (i < domain->n_maps) {
-		/* ... free the map's contents. */
-		free(map.name);
-		map.last_changed = 0;
-		for (entry = map.entries; entry != NULL; entry = next) {
-			next = entry->next;
-			free(entry->id);
-			entry->key_len = 0;
-			free(entry->key);
-			entry->value_len = 0;
-			free(entry->value);
-			free(entry);
-		}
-	}
 	/* If the domain now contains no maps, remove it, too .*/
 	if (domain->n_maps == 0) {
-		/* Find the domain entry. */
+		/* Locate the domain, remove it from the array of domains. */
 		for (i = 0; i < map_data.n_domains; i++) {
 			if (strcmp(map_data.domains[i].name,
 				   domain_name) == 0) {
+				domain = &map_data.domains[i];
 				/* Free the components. */
 				free(domain->name);
 				free(domain->maps);
@@ -304,25 +322,9 @@ map_data_unset_map(struct plugin_state *state,
 		}
 	}
 }
-/* Remove all of the entries in a map. */
-static void
-map_data_clear_map(struct plugin_state *state, struct map *map)
-{
-	struct entry *entry, *next;
-	/* Clear the old entries list. */
-	for (entry = map->entries; entry != NULL; entry = next) {
-		next = entry->next;
-		free(entry->id);
-		entry->key_len = 0;
-		free(entry->key);
-		entry->value_len = 0;
-		free(entry->value);
-		free(entry);
-	}
-	map->entries = NULL;
-}
+
 /* Add a map structure, adding a domain for it if necessary. */
-static void
+void
 map_data_set_map(struct plugin_state *state,
 		 const char *domain_name,
 		 const char *map_name)
@@ -339,7 +341,7 @@ map_data_set_map(struct plugin_state *state,
 			break;
 		}
 	}
-	/* If we have to, then add the domain list. */
+	/* If we have to, then add to the domain array. */
 	if (domain == NULL) {
 		/* Allocate space. */
 		domains = malloc(sizeof(*domain) * (map_data.n_domains + 1));
@@ -389,7 +391,6 @@ map_data_set_map(struct plugin_state *state,
 				domain->maps = maps;
 				domain->n_maps++;
 			} else {
-				free(map->name);
 				free(maps);
 				/* XXX */
 				return;
@@ -398,7 +399,7 @@ map_data_set_map(struct plugin_state *state,
 	}
 }
 
-/* Remove an entry from a map given its DN. */
+/* Remove an entry from a map. */
 static void
 map_data_unset_map_entry(struct plugin_state *state,
 			 struct map *map,
@@ -424,12 +425,12 @@ map_data_unset_map_entry(struct plugin_state *state,
 	}
 }
 
-static void
-map_data_unset_entry(struct plugin_state *state,
-		     const char *domain_name,
-		     const char *map_name,
-		     unsigned int key_len,
-		     const char *key)
+void
+map_data_unset_entry_key(struct plugin_state *state,
+			 const char *domain_name,
+			 const char *map_name,
+			 unsigned int key_len,
+			 const char *key)
 {
 	struct map *map;
 	struct entry *entry;
@@ -438,7 +439,7 @@ map_data_unset_entry(struct plugin_state *state,
 	map_data_unset_map_entry(state, map, entry);
 }
 
-static void
+void
 map_data_unset_entry_id(struct plugin_state *state,
 			const char *domain_name,
 			const char *map_name,
@@ -451,7 +452,8 @@ map_data_unset_entry_id(struct plugin_state *state,
 	map_data_unset_map_entry(state, map, entry);
 }
 
-static void
+/* Add an entry to a map. */
+void
 map_data_set_entry(struct plugin_state *state,
 		   const char *domain_name,
 		   const char *map_name,
@@ -464,28 +466,36 @@ map_data_set_entry(struct plugin_state *state,
 	struct map *map;
 	struct entry *entry;
 	map = map_data_find_map(state, domain_name, map_name);
-	entry = map_data_find_map_entry_id(state, map, id);
-	if (entry != NULL) {
-		free(entry->key);
-		free(entry->value);
-		entry->key = key;
-		entry->key_len = key_len;
-		entry->value = value;
-		entry->value_len = value_len;
-	} else {
-		entry = malloc(sizeof(*entry));
+	if (map != NULL) {
+		entry = map_data_find_map_entry_id(state, map, id);
 		if (entry != NULL) {
-			memset(entry, 0, sizeof(*entry));
-			entry->id = strdup(id);
+			free(entry->key);
+			free(entry->value);
 			entry->key = key;
 			entry->key_len = key_len;
 			entry->value = value;
 			entry->value_len = value_len;
-			entry->next = map->entries;
-			if (map->entries != NULL) {
-				map->entries->prev = entry;
+		} else {
+			entry = malloc(sizeof(*entry));
+			if (entry != NULL) {
+				memset(entry, 0, sizeof(*entry));
+				entry->id = strdup(id);
+				if (entry->id != NULL) {
+					entry->key = key;
+					entry->key_len = key_len;
+					entry->value = value;
+					entry->value_len = value_len;
+					entry->next = map->entries;
+					if (map->entries != NULL) {
+						map->entries->prev = entry;
+					}
+					map->entries = entry;
+				} else {
+					/* XXX */
+				}
+			} else {
+				/* XXX */
 			}
-			map->entries = entry;
 		}
 	}
 }
