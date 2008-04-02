@@ -3,8 +3,9 @@
 
 #include <rpc/xdr.h>
 
-bool_t portmap_register(int resv_sock,
+bool_t portmap_register(const char *log_id, int resv_sock,
 			int program, int version, int protocol, int port);
-bool_t portmap_unregister(int resv_sock, int program, int version);
+bool_t portmap_unregister(const char *log_id,
+			  int resv_sock, int program, int version);
 
 #endif

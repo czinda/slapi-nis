@@ -79,9 +79,33 @@ map_supports_domain(struct plugin_state *state,
 			break;
 		}
 	}
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"map_supports_domain \"%s\": %s\n", domain,
+			*supported ? "YES" : "NO");
 	return TRUE;
 }
 
+bool_t
+map_supports_map(struct plugin_state *state,
+		 const char *domain, const char *map, bool_t *supported)
+{
+	int i, j;
+	*supported = FALSE;
+	for (i = 0; domains[i].domain != NULL; i++) {
+		if (strcmp(domains[i].domain, domain) == 0) {
+			break;
+		}
+	}
+	if (domains[i].domain != NULL) {
+		for (j = 0; domains[i].maps[j].map != NULL; j++) {
+			if (strcmp(domains[i].maps[j].map, map) == 0) {
+				*supported = TRUE;
+				break;
+			}
+		}
+	}
+	return TRUE;
+}
 
 bool_t
 map_order(struct plugin_state *state,

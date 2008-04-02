@@ -2,6 +2,10 @@ struct plugin_state;
 bool_t map_supports_domain(struct plugin_state *state,
 			   const char *domain,
 			   bool_t *supported);
+bool_t map_supports_map(struct plugin_state *state,
+			const char *domain,
+			const char *map,
+			bool_t *supported);
 bool_t map_match(struct plugin_state *state,
 		 const char *domain, const char *map,
 		 unsigned int key_len, char *key,
