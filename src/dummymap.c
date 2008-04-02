@@ -66,6 +66,11 @@ struct domain domains[] = {
 	{NULL, NULL},
 };
 
+void
+map_init(struct plugin_state *state)
+{
+}
+
 bool_t
 map_supports_domain(struct plugin_state *state,
 		    const char *domain,

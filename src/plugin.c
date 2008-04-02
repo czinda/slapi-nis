@@ -25,6 +25,7 @@
 #include <dirsrv/slapi-plugin.h>
 
 #include "dispatch.h"
+#include "map.h"
 #include "nis.h"
 #include "plugin.h"
 #include "portmap.h"
@@ -229,6 +230,10 @@ plugin_state_init(struct plugin_state **lstate)
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			plugin_description.spd_id,
 			"set up %d listening sockets\n", state->n_listeners);
+	map_init(state);
+	slapi_log_error(SLAPI_LOG_PLUGIN,
+			plugin_description.spd_id,
+			"initialized maps\n");
 	*lstate = state;
 	return 0;
 failed:

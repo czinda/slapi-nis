@@ -1,4 +1,5 @@
 struct plugin_state;
+void map_init(struct plugin_state *state);
 bool_t map_supports_domain(struct plugin_state *state,
 			   const char *domain,
 			   bool_t *supported);
