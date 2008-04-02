@@ -35,14 +35,14 @@ struct dispatch_stream_client_params {
 static void *
 dispatch_stream_handler_thread(void *arg)
 {
-	int fraglen, flags, ret, frag_len, record_len, client;
+	int flags, frag_len, record_len, client;
 	ssize_t i;
 	int32_t len, nlen;
 	char fragment[65540], record[65536];
 	struct pollfd pollfd;
 	struct dispatch_stream_client_params *params;
 	struct plugin_state *state;
-	bool_t done, last;
+	bool_t last;
 
 	/* Recover the full set of parameters. */
 	params = arg;

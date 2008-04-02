@@ -63,7 +63,6 @@ nis_reply_fragment(struct plugin_state *state, int client,
 		   bool_t first_fragment, bool_t last_fragment)
 {
 	uint32_t len;
-	ssize_t i, sent;
 	if (client_addr != NULL) {
 		/* It's a datagram socket, so there's nothing to do but send
 		 * the data by itself. */
@@ -474,7 +473,7 @@ nis_process_request(struct plugin_state *state, int client,
 	AUTH *request_auth, *reply_auth;
 	char reply_buf[64000], auth_buf[64000];
 	struct rpc_msg request, reply;
-	int superuser, send_reply, auth_flavor, auth_len;
+	int superuser, auth_flavor, auth_len;
 	struct ypresp_val reply_val;
 	struct ypresp_key_val reply_key_val;
 	struct ypresp_all reply_all;

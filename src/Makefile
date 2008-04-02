@@ -11,4 +11,4 @@ portmap: portmap.c
 	$(CC) $(CFLAGS) -o $@ -DPORTMAP_MAIN $^ $(LDFLAGS)
 
 clean:
-	$(RM) portmap plugin.so
+	$(RM) portmap plugin.so dummyplugin.so
