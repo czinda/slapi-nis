@@ -45,7 +45,7 @@ struct {
 
 /* Utility function - find the domain record for the named domain. */
 static struct domain *
-map_find_domain(struct plugin_state *state, const char *domain_name)
+map_data_find_domain(struct plugin_state *state, const char *domain_name)
 {
 	int i;
 	for (i = 0; i < map_data.n_domains; i++) {
@@ -59,12 +59,12 @@ map_find_domain(struct plugin_state *state, const char *domain_name)
 /* Utility function - find the map record for the named map in the named
  * domain. */
 static struct map *
-map_find_map(struct plugin_state *state,
-	     const char *domain_name, const char *map_name)
+map_data_find_map(struct plugin_state *state,
+		  const char *domain_name, const char *map_name)
 {
 	int i;
 	struct domain *domain;
-	domain = map_find_domain(state, domain_name);
+	domain = map_data_find_domain(state, domain_name);
 	if (domain != NULL) {
 		for (i = 0; i < domain->n_maps; i++) {
 			if (strcmp(map_name, domain->maps[i].name) == 0) {
@@ -75,17 +75,14 @@ map_find_map(struct plugin_state *state,
 	return NULL;
 }
 
-/* Utility function - find a specific entry in the named map in the named
+/* Utility functions - find a specific entry in the named map in the named
  * domain. */
 static struct entry *
-map_find_entry(struct plugin_state *state,
-	       const char *domain_name, const char *map_name,
-	       unsigned int key_len, const char *key)
+map_data_find_map_entry(struct plugin_state *state,
+			struct map *map, unsigned int key_len, const char *key)
 {
 	int i;
-	struct map *map;
 	struct entry *entry;
-	map = map_find_map(state, domain_name, map_name);
 	if (map == NULL) {
 		return NULL;
 	}
@@ -97,6 +94,45 @@ map_find_entry(struct plugin_state *state,
 	}
 	return NULL;
 }
+static struct entry *
+map_data_find_entry(struct plugin_state *state,
+		    const char *domain_name, const char *map_name,
+		    unsigned int key_len, const char *key)
+{
+	return map_data_find_map_entry(state,
+				       map_data_find_map(state,
+				      			 domain_name,
+							 map_name),
+				       key_len,
+				       key);
+}
+static struct entry *
+map_data_find_map_entry_dn(struct plugin_state *state,
+			   struct map *map, const char *dn)
+{
+	int i;
+	struct entry *entry;
+	if (map == NULL) {
+		return NULL;
+	}
+	for (entry = map->entries; entry != NULL; entry = entry->next) {
+		if (strcmp(entry->dn, dn) == 0) {
+			return entry;
+		}
+	}
+	return NULL;
+}
+static struct entry *
+map_data_find_entry_dn(struct plugin_state *state,
+		       const char *domain_name, const char *map_name,
+		       const char *dn)
+{
+	return map_data_find_map_entry_dn(state,
+					  map_data_find_map(state,
+					 		    domain_name,
+							    map_name),
+					  dn);
+}
 
 /* Query function: check if we have a record for the domain.  Return that
  * information in "supported", and return TRUE unless we ran into internal
@@ -106,7 +142,7 @@ map_supports_domain(struct plugin_state *state,
 		    const char *domain_name,
 		    bool_t *supported)
 {
-	*supported = (map_find_domain(state, domain_name) != NULL);
+	*supported = (map_data_find_domain(state, domain_name) != NULL);
 	return TRUE;
 }
 
@@ -118,7 +154,7 @@ map_supports_map(struct plugin_state *state,
 		 const char *domain_name, const char *map_name,
 		 bool_t *supported)
 {
-	*supported = (map_find_map(state, domain_name, map_name) != NULL);
+	*supported = (map_data_find_map(state, domain_name, map_name) != NULL);
 	return TRUE;
 }
 
@@ -130,7 +166,7 @@ map_order(struct plugin_state *state,
 	  unsigned int *order)
 {
 	struct map *map;
-	map = map_find_map(state, domain_name, map_name);
+	map = map_data_find_map(state, domain_name, map_name);
 	if (map != NULL) {
 		*order = map->last_changed & 0xffffffff;
 		return TRUE;
@@ -148,7 +184,7 @@ map_match(struct plugin_state *state,
 	  unsigned int *value_len, char **value)
 {
 	struct entry *entry;
-	entry = map_find_entry(state, domain_name, map_name, key_len, key);
+	entry = map_data_find_entry(state, domain_name, map_name, key_len, key);
 	if (entry == NULL) {
 		return FALSE;
 	}
@@ -167,7 +203,7 @@ map_first(struct plugin_state *state,
 {
 	struct map *map;
 	struct entry *entry;
-	map = map_find_map(state, domain_name, map_name);
+	map = map_data_find_map(state, domain_name, map_name);
 	if (map == NULL) {
 		return FALSE;
 	}
@@ -193,7 +229,8 @@ map_next(struct plugin_state *state,
 	 unsigned int *next_value_len, char **next_value)
 {
 	struct entry *entry;
-	entry = map_find_entry(state, domain_name, map_name, prev_len, prev);
+	entry = map_data_find_entry(state, domain_name, map_name,
+				    prev_len, prev);
 	if ((entry == NULL) || (entry->next == NULL)) {
 		return FALSE;
 	}
@@ -207,16 +244,16 @@ map_next(struct plugin_state *state,
 /* Remove a map from the configuration, removing its domain record if the map
  * was the only one that the domain contained. */
 static void
-map_config_unset_map(struct plugin_state *state,
-		     const char *domain_name,
-		     const char *map_name)
+map_data_unset_map(struct plugin_state *state,
+		   const char *domain_name,
+		   const char *map_name)
 {
 	struct domain *domain;
 	struct map map;
 	struct entry *entry, *next;
 	int i;
 	/* Check that we have a domain record that matches. */
-	domain = map_find_domain(state, domain_name);
+	domain = map_data_find_domain(state, domain_name);
 	if (domain == NULL) {
 		return;
 	}
@@ -280,14 +317,14 @@ map_config_unset_map(struct plugin_state *state,
 
 /* Add a map from the configuration, adding a domain for it if necessary. */
 static void
-map_config_add_map(struct plugin_state *state,
-		   const char *domain_name,
-		   const char *map_name,
-		   const char *search_base,
-		   int search_scope,
-		   const char *entry_filter,
-		   const char *key_attribute,
-		   const char *value_format)
+map_data_set_map(struct plugin_state *state,
+		 const char *domain_name,
+		 const char *map_name,
+		 const char *search_base,
+		 int search_scope,
+		 const char *entry_filter,
+		 const char *key_attribute,
+		 const char *value_format)
 {
 	struct domain *domain, *domains;
 	struct map *map, *maps, map_template;
@@ -412,6 +449,57 @@ map_config_add_map(struct plugin_state *state,
 			}
 		}
 	}
+}
+
+/* Remove an entry from a map given its DN. */
+static void
+map_data_unset_map_entry(struct plugin_state *state,
+			 struct map *map,
+			 struct entry *entry)
+{
+	struct entry *prev, *next;
+	if ((map != NULL) && (entry != NULL)) {
+		prev = entry->prev;
+		next = entry->next;
+		if (prev != NULL) {
+			prev->next = next;
+		}
+		if (next != NULL) {
+			next->prev = prev;
+		}
+		if (map->entries == entry) {
+			map->entries = next;
+		}
+		free(entry->dn);
+		free(entry->key);
+		free(entry->value);
+		free(entry);
+	}
+}
+static void
+map_data_unset_entry(struct plugin_state *state,
+		     const char *domain_name,
+		     const char *map_name,
+		     unsigned int key_len,
+		     const char *key)
+{
+	struct map *map;
+	struct entry *entry;
+	map = map_data_find_map(state, domain_name, map_name);
+	entry = map_data_find_map_entry(state, map, key_len, key);
+	map_data_unset_map_entry(state, map, entry);
+}
+static void
+map_data_unset_entry_dn(struct plugin_state *state,
+			const char *domain_name,
+			const char *map_name,
+			const char *dn)
+{
+	struct map *map;
+	struct entry *entry;
+	map = map_data_find_map(state, domain_name, map_name);
+	entry = map_data_find_map_entry_dn(state, map, dn);
+	map_data_unset_map_entry(state, map, entry);
 }
 
 void
