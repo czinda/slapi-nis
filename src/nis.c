@@ -15,6 +15,8 @@
 #include <rpc/pmap_clnt.h>
 #include <rpcsvc/yp_prot.h>
 
+#include <nspr.h>
+
 #include "map.h"
 #include "nis.h"
 #include "plugin.h"
@@ -111,7 +113,7 @@ nis_reply(struct plugin_state *state, int client,
 static void
 nis_domain(struct plugin_state *state,
 	   int client, struct sockaddr *client_addr, socklen_t client_addrlen,
-	   XDR *request_xdrs, bool_t reply_on_failure,
+	   XDR *request_xdrs, PRBool reply_on_failure,
 	   struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
 	   bool_t *reply_bool)
 {
@@ -184,7 +186,7 @@ nis_first(struct plugin_state *state,
 	  struct ypresp_key_val *reply_key_val)
 {
 	struct ypreq_nokey req_nokey;
-	bool_t map_supported;
+	PRBool map_supported;
 
 	memset(&req_nokey, 0, sizeof(req_nokey));
 	memset(reply_key_val, 0, sizeof(*reply_key_val));
@@ -366,7 +368,7 @@ nis_all(struct plugin_state *state,
 	struct ypreq_nokey req_nokey;
 	keydat_t *reply_key;
 	valdat_t *reply_val;
-	bool_t supported;
+	PRBool supported;
 
 	memset(&req_nokey, 0, sizeof(req_nokey));
 	reply_key = &reply_all->ypresp_all_u.val.keydat;
@@ -481,7 +483,7 @@ nis_process_request(struct plugin_state *state, int client,
 	struct ypresp_order reply_order;
 	struct ypresp_maplist reply_maplist;
 	struct accepted_reply *accepted;
-	bool_t reply_bool;
+	PRBool reply_bool;
 
 	memset(&request_xdrs, 0, sizeof(request_xdrs));
 	memset(&reply_xdrs, 0, sizeof(reply_xdrs));
