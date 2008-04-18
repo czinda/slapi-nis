@@ -117,6 +117,7 @@ backend_map_config_filter(const char *fmt, const char *domain, const char *map)
 			ret[j++] = fmt[i];
 		}
 	}
+	ret[j] = '\0';
 	return ret;
 }
 
@@ -166,7 +167,7 @@ backend_map_config_entry(struct plugin_state *state, Slapi_Entry *e,
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
 				"searching %s for %s\n",
-				base[i], entry_filter);
+				base[i], use_entry_filter);
 		slapi_search_internal_set_pb(pb,
 					     base[i],
 					     scope,
