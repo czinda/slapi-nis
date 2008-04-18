@@ -35,7 +35,7 @@
 /* the module initialization function */
 static Slapi_PluginDesc
 plugin_description = {
-	.spd_id = "nis-plugin",
+	.spd_id = "nis-server",
 	.spd_vendor = "badvocacy.net",
 	.spd_version = PACKAGE_VERSION,
 	.spd_description = "NIS Server Plugin",
@@ -51,6 +51,11 @@ plugin_startup(Slapi_PBlock *pb)
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
 	slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
 			"plugin starting\n");
+	/* Initialize the maps and data. */
+	map_init(state);
+	slapi_log_error(SLAPI_LOG_PLUGIN,
+			plugin_description.spd_id,
+			"initialized maps\n");
 	/* Register the listener sockets with the portmapper. */
 	if (state->pmap_client_socket != -1) {
 		for (i = 0; i < state->n_listeners; i++) {
@@ -112,7 +117,7 @@ plugin_shutdown(Slapi_PBlock *pb)
 /* Handle the part of startup that needs to be done before we drop privileges:
  * bind to listening ports. */
 static int
-plugin_state_init(struct plugin_state **lstate)
+plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 {
 	int sockfd = -1, err, i;
 	struct plugin_state *state = NULL;
@@ -129,6 +134,8 @@ plugin_state_init(struct plugin_state **lstate)
 		goto failed;
 	}
 	state->arena = arena;
+	state->plugin_desc = &plugin_description;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_IDENTITY, &state->plugin_identity);
 
 	/* Create a socket for use in communicating with the portmapper. */
 	sockfd = socket(PF_INET, SOCK_DGRAM, 0);
@@ -230,10 +237,6 @@ plugin_state_init(struct plugin_state **lstate)
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			plugin_description.spd_id,
 			"set up %d listening sockets\n", state->n_listeners);
-	map_init(state);
-	slapi_log_error(SLAPI_LOG_PLUGIN,
-			plugin_description.spd_id,
-			"initialized maps\n");
 	*lstate = state;
 	return 0;
 failed:
@@ -250,7 +253,7 @@ nis_plugin_init(Slapi_PBlock *pb)
 {
 	struct plugin_state *state = NULL;
 	/* Allocate a memory pool and start listening for connections. */
-	if (plugin_state_init(&state) == -1) {
+	if (plugin_state_init(pb, &state) == -1) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
 				"error setting up plugin\n");
 		return -1;
@@ -260,8 +263,6 @@ nis_plugin_init(Slapi_PBlock *pb)
 	slapi_pblock_set(pb, SLAPI_PLUGIN_DESCRIPTION, &plugin_description);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_START_FN, &plugin_startup);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_CLOSE_FN, &plugin_shutdown);
-	slapi_pblock_get(pb, SLAPI_PLUGIN_IDENTITY, &state->plugin_identity);
-	state->plugin_desc = &plugin_description;
 	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"registered plugin hooks\n");
