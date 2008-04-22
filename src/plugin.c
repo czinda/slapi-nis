@@ -35,7 +35,7 @@
 /* the module initialization function */
 static Slapi_PluginDesc
 plugin_description = {
-	.spd_id = "nis-server",
+	.spd_id = "nis-plugin",
 	.spd_vendor = "badvocacy.net",
 	.spd_version = PACKAGE_VERSION,
 	.spd_description = "NIS Server Plugin",

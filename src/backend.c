@@ -245,7 +245,83 @@ backend_startup(struct plugin_state *state)
 	slapi_pblock_destroy(pb);
 }
 
-void
-backend_init(struct slapi_pblock *pb, struct plugin_state *state)
+/* Our postop callbacks. */
+int
+backend_add_cb(Slapi_PBlock *pb)
 {
+	struct plugin_state *state;
+	char *dn, *id;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_pblock_get(pb, SLAPI_TARGET_DN, &dn);
+	slapi_pblock_get(pb, SLAPI_TARGET_UNIQUEID, &id);
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"added \"%s\" (\"%s\")\n", dn, id);
+	return 0;
+}
+
+int
+backend_modify_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	char *dn, *id;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_pblock_get(pb, SLAPI_TARGET_DN, &dn);
+	slapi_pblock_get(pb, SLAPI_TARGET_UNIQUEID, &id);
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"modified \"%s\" (\"%s\")\n", dn, id);
+	return 0;
+}
+
+int
+backend_modrdn_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	char *dn, *id;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_pblock_get(pb, SLAPI_TARGET_DN, &dn);
+	slapi_pblock_get(pb, SLAPI_TARGET_UNIQUEID, &id);
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"renamed \"%s\" (\"%s\")\n", dn, id);
+	return 0;
+}
+
+int
+backend_delete_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	char *dn, *id;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_pblock_get(pb, SLAPI_TARGET_DN, &dn);
+	slapi_pblock_get(pb, SLAPI_TARGET_UNIQUEID, &id);
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"deleted \"%s\" (\"%s\")\n", dn, id);
+	return 0;
+}
+
+/* Set our post-op callbacks. */
+void
+backend_init(Slapi_PBlock *pb, struct plugin_state *state)
+{
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"hooking up postoperation callbacks\n");
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_POST_ADD_FN,
+			     backend_add_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up add callback\n");
+	}
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_POST_MODIFY_FN,
+			     backend_modify_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up modify callback\n");
+	}
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_POST_MODRDN_FN,
+			     backend_modrdn_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up modrdn callback\n");
+	}
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_POST_DELETE_FN,
+			     backend_delete_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up delete callback\n");
+	}
 }
