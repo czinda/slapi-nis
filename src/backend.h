@@ -1,3 +1,5 @@
 /* Initialize maps. */
 struct plugin_state;
-void backend_init(struct plugin_state *state);
+struct slapi_pblock;
+void backend_startup(struct plugin_state *state);
+void backend_init(struct slapi_pblock *pb, struct plugin_state *state);

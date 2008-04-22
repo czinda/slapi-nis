@@ -496,7 +496,12 @@ map_data_set_entry(struct plugin_state *state,
 }
 
 void
-map_init(struct plugin_state *state)
+map_startup(struct plugin_state *state)
 {
-	backend_init(state);
+	backend_startup(state);
+}
+void
+map_init(struct slapi_pblock *pb, struct plugin_state *state)
+{
+	backend_init(pb, state);
 }

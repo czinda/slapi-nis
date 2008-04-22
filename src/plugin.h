@@ -12,6 +12,7 @@
 struct plugin_state {
 	PLArenaPool *arena;
 	pthread_t tid;
+	char *plugin_base;
 	Slapi_ComponentId *plugin_identity;
 	Slapi_PluginDesc *plugin_desc;
 	int pmap_client_socket;

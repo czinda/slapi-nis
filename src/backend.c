@@ -220,16 +220,16 @@ backend_map_config_entry_cb(Slapi_Entry *e, void *callback_data)
 
 /* Scan for the list of configured domains and maps. */
 void
-backend_init(struct plugin_state *state)
+backend_startup(struct plugin_state *state)
 {
 	Slapi_PBlock *pb;
 	char *attrs = NULL;
 	pb = slapi_pblock_new();
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			state->plugin_desc->spd_id,
-			"searching for maps");
+			"searching \"%s\" for maps\n", state->plugin_base);
 	slapi_search_internal_set_pb(pb,
-				     "cn=NIS Server, cn=Plugins, cn=config",
+				     state->plugin_base,
 				     LDAP_SCOPE_ONE,
 				     "(objectclass=*)",
 				     NULL, 0,
@@ -243,4 +243,9 @@ backend_init(struct plugin_state *state)
 					  NULL);
 	slapi_free_search_results_internal(pb);
 	slapi_pblock_destroy(pb);
+}
+
+void
+backend_init(struct slapi_pblock *pb, struct plugin_state *state)
+{
 }

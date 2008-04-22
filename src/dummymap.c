@@ -64,7 +64,12 @@ struct domain domains[] = {
 };
 
 void
-map_init(struct plugin_state *state)
+map_startup(struct plugin_state *state)
+{
+}
+
+void
+map_init(struct slapi_pblock *pb, struct plugin_state *state)
 {
 }
 
