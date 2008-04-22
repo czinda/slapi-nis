@@ -1,0 +1,10 @@
+* Update the NIS protocol handler to multiplex work for clients in a
+  single thread.
+* Speed up searches in the in-memory map.
+* Add an on-disk map store.
+* Add/reconfigure/remove maps when entries in the configuration area are
+  added/modified/renamed/deleted.
+* Add/update/remove map entries when entries in the data areas are
+  added/modified/renamed/deleted.
+* Improve support for different schemata.
+* Switch to autotools.
