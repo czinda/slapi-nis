@@ -32,7 +32,8 @@ void map_data_clear_map(struct plugin_state *state,
 void map_data_unset_map(struct plugin_state *state,
 			const char *domain_name, const char *map_name);
 void map_data_set_map(struct plugin_state *state,
-		      const char *domain_name, const char *map_name);
+		      const char *domain_name, const char *map_name,
+		      void *backend_data, void (*free_backend_data)(void *p));
 void map_data_unset_entry_key(struct plugin_state *state,
 			      const char *domain_name, const char *map_name,
 			      unsigned int key_len, const char *key);

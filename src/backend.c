@@ -161,7 +161,7 @@ backend_map_config_entry(struct plugin_state *state, Slapi_Entry *e,
 			state->plugin_desc->spd_id,
 			"initializing map %s in %s (2)\n",
 			map, domain);
-	map_data_set_map(state, domain, map);
+	map_data_set_map(state, domain, map, NULL, NULL);
 	map_data_clear_map(state, domain, map);
 	for (i = 0; (base != NULL) && (base[i] != NULL); i++) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
