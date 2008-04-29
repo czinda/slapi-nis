@@ -130,9 +130,9 @@ data in the way that a NIS server might.
  protocol-handler side is the ability to find a given key and/or the
  successor key for a given key, and their matching data items.  The
  backend requires that the cache also be able to track one or more DNs
- which are relevant to the value which is being stored in the map, so
- that it can be updated if an entry with that name is added, removed,
- modified, or renamed.]
+ which are relevant to the value which is being stored for a given key
+ in the map, so that it can be updated if a directory entry with that DN
+ is added, removed, modified, or renamed.]
 
 Forcing queries to use the cache provides a couple of benefits over an
 alternate approach of performing an LDAP query for each NIS query:
@@ -191,8 +191,8 @@ specifier given as the "valueFormat"].
  To ensure safety, any reference to an attribute value which does not
  also specify an alternate value will cause the directory server entry
  to be ignored if the referenced attribute has no value defined for that
- entry, or contains more multiple values.  In the above example, the
- entry would be ignored if the "uid", "uidNumber", "gidNumber", or
+ entry, or contains multiple values.  In the above example, the entry
+ would be ignored if the "uid", "uidNumber", "gidNumber", or
  "homeDirectory" attributes of the entry did not each contain exactly
  one value.
  
