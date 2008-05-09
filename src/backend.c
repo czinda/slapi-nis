@@ -42,7 +42,7 @@ backend_map_entry_cb(Slapi_Entry *e, void *callback_data)
 					data->domain, data->map,
 					key[i], dn, value[j]);
 			map_data_set_entry(data->state, data->domain, data->map,
-					   dn,
+					   dn, NULL,
 					   -1, strdup(key[i]),
 					   -1, strdup(value[j]));
 		}
