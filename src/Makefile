@@ -3,7 +3,7 @@ LDFLAGS = -lnsl -lpthread
 
 all:: plugin.so dummyplugin.so portmap
 
-plugin.so: backend.c dispatch.c map.c nis.c plugin.c plugin.h portmap.c defaults.h
+plugin.so: backend.c dispatch.c map.c nis.c plugin.c portmap.c defaults.h
 	$(CC) $(CFLAGS) -shared -o $@ $^ $(LDFLAGS)
 dummyplugin.so: dispatch.c dummymap.c nis.c plugin.c plugin.h portmap.c
 	$(CC) $(CFLAGS) -shared -o $@ $^ $(LDFLAGS)
