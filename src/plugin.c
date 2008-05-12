@@ -54,6 +54,11 @@ plugin_startup(Slapi_PBlock *pb)
 	map_startup(state);
 	/* Register the listener sockets with the portmapper. */
 	if (state->pmap_client_socket != -1) {
+		/* kick off any other NIS servers */
+		portmap_unregister(plugin_description.spd_id,
+				   state->pmap_client_socket,
+				   YPPROG, YPVERS);
+		/* register our ports */
 		for (i = 0; i < state->n_listeners; i++) {
 			switch (state->listener[i].type) {
 			case SOCK_DGRAM:
