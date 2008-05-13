@@ -22,13 +22,27 @@
 #include "plugin.h"
 
 static ssize_t
-nis_write_with_retry(struct plugin_state *state,
-		     int fd, const void *buffer, ssize_t length)
+nis_write_with_retry(struct plugin_state *state, int fd,
+		     const void *buffer1, ssize_t length1,
+		     const void *buffer2, ssize_t length2)
 {
 	ssize_t sent, i;
+	struct iovec iov[2];
+	int iovc;
 	sent = 0;
-	while ((sent != -1) && (sent != length)) {
-		i = write(fd, ((unsigned char *)buffer) + sent, length - sent);
+	while ((sent != -1) && (sent < (length1 + length2))) {
+		if (sent < length1) {
+			iov[0].iov_base = ((char *) buffer1) + sent;
+			iov[0].iov_len = length1 - sent;
+			iov[1].iov_base = (char *) buffer2;
+			iov[1].iov_len = length2;
+			iovc = 2;
+		} else {
+			iov[0].iov_base = ((char *) buffer2) + (sent - length1);
+			iov[0].iov_len = length2 - (sent - length1);
+			iovc = 1;
+		}
+		i = writev(fd, &iov[0], iovc);
 		switch (i) {
 		case 0:
 			sent = -1;
@@ -43,8 +57,9 @@ nis_write_with_retry(struct plugin_state *state,
 						state->plugin_desc->spd_id,
 						"Got error %s sending "
 						"%d bytes (at %d) to %d.\n",
-						strerror(errno), length, sent,
-						fd);
+						strerror(errno),
+						length1 + length2,
+						sent, fd);
 				sent = -1;
 				break;
 			}
@@ -83,10 +98,10 @@ nis_reply_fragment(struct plugin_state *state, int client,
 		len = htonl(xdr_getpos(reply_xdrs) |
 			    (last_fragment ? 0x80000000 : 0));
 		/* Send the data to the client. */
-		if ((nis_write_with_retry(state, client, &len, 4) == 4) &&
-		    (nis_write_with_retry(state, client, reply_buf,
-		   			  xdr_getpos(reply_xdrs)) ==
-		     xdr_getpos(reply_xdrs))) {
+		if (nis_write_with_retry(state, client,
+					 &len, 4,
+					 reply_buf, xdr_getpos(reply_xdrs)) ==
+		    4 + xdr_getpos(reply_xdrs)) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"Stream reply (4+%d bytes) sent.\n",
