@@ -21,7 +21,7 @@
 /* The data we ask the map cache to keep, for us, for each map. */
 struct backend_map_data {
 	struct plugin_state *state;
-	char *domain, *map, **bases, *filter, *key_attr, *value_fmt;
+	char *domain, *map, **bases, *filter, *key_fmt, *value_fmt;
 };
 
 static char **
@@ -70,7 +70,7 @@ backend_free_map_data(void *data)
 		free(map_data->map);
 		free(map_data->bases);
 		free(map_data->filter);
-		free(map_data->key_attr);
+		free(map_data->key_fmt);
 		free(map_data->value_fmt);
 		free(map_data);
 	}
@@ -89,13 +89,13 @@ backend_copy_cb_data(const struct backend_map_data *data)
 	ret->map = strdup(data->map);
 	ret->bases = backend_dup_strlist(data->bases);
 	ret->filter = strdup(data->filter);
-	ret->key_attr = strdup(data->key_attr);
+	ret->key_fmt = strdup(data->key_fmt);
 	ret->value_fmt = strdup(data->value_fmt);
 	if ((ret->domain == NULL) ||
 	    (ret->map == NULL) ||
 	    (ret->bases == NULL) ||
 	    (ret->filter == NULL) ||
-	    (ret->key_attr == NULL) ||
+	    (ret->key_fmt == NULL) ||
 	    (ret->value_fmt == NULL)) {
 		backend_free_map_data(ret);
 		return NULL;
@@ -114,8 +114,10 @@ backend_map_entry_cb(Slapi_Entry *e, void *callback_data)
 	data = callback_data;
 	/* Pull out the key and value for the entry. */
 	visited_dn_list = NULL;
-	key = format_get_data(NULL, e, data->key_attr, &visited_dn_list);
-	value = format_get_data(NULL, e, data->value_fmt, &visited_dn_list);
+	key = format_get_data(data->state, NULL, e,
+			      data->key_fmt, &visited_dn_list);
+	value = format_get_data(data->state, NULL, e,
+				data->value_fmt, &visited_dn_list);
 	/* Pull out the NDN of this entry. */
 	dn = slapi_entry_get_ndn(e);
 	/* If we actually generated a value, then set it for all keys. */
@@ -259,7 +261,7 @@ backend_map_config_entry(struct plugin_state *state, Slapi_Entry *e,
 	cb_data.state = state;
 	cb_data.domain = (char *) domain;
 	cb_data.map = (char *) map;
-	cb_data.key_attr = use_key_attribute;
+	cb_data.key_fmt = use_key_attribute;
 	cb_data.value_fmt = use_value_attribute;
 	cb_data.filter = use_entry_filter;
 	cb_data.bases = base;
@@ -418,6 +420,7 @@ backend_entry_matches_map(struct backend_map_data *map_data, Slapi_Entry *e)
  * map. */
 
 struct backend_add_entry_cbdata {
+	struct plugin_state *state;
 	Slapi_PBlock *pb;
 	Slapi_Entry *e;
 	char *dn;
@@ -451,10 +454,10 @@ backend_add_entry_cb(const char *domain, const char *map, void *backend_data,
 
 	/* Pull out the key and value. */
 	visited_dn_list = NULL;
-	key = format_get_data(cbdata->pb, cbdata->e, map_data->key_attr,
-			      &visited_dn_list);
-	value = format_get_data(cbdata->pb, cbdata->e, map_data->value_fmt,
-				&visited_dn_list);
+	key = format_get_data(cbdata->state, cbdata->pb, cbdata->e,
+			      map_data->key_fmt, &visited_dn_list);
+	value = format_get_data(cbdata->state, cbdata->pb, cbdata->e,
+				map_data->value_fmt, &visited_dn_list);
 
 	/* If we actually generated a value, then set it for all keys. */
 	if ((key != NULL) && (value != NULL)) {
@@ -491,19 +494,20 @@ backend_add_entry_cb(const char *domain, const char *map, void *backend_data,
 static int
 backend_add_cb(Slapi_PBlock *pb)
 {
-	struct plugin_state *state;
 	struct backend_add_entry_cbdata cbdata;
 
-	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_ADD_TARGET, &cbdata.dn);
 	slapi_pblock_get(pb, SLAPI_ADD_ENTRY, &cbdata.e);
 	cbdata.pb = pb;
-	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata.state->plugin_desc->spd_id,
 			"added \"%s\"\n", cbdata.dn);
 	/* Add map entries which corresponded to this directory server
 	 * entry. */
-	if (!map_data_foreach_map(state, NULL, backend_add_entry_cb, &cbdata)) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+	if (!map_data_foreach_map(cbdata.state, NULL,
+				  backend_add_entry_cb, &cbdata)) {
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				cbdata.state->plugin_desc->spd_id,
 				"error adding map entries corresponding to "
 				"\"%s\"\n", cbdata.dn);
 	}
@@ -512,6 +516,7 @@ backend_add_cb(Slapi_PBlock *pb)
 }
 
 struct backend_modify_entry_cbdata {
+	struct plugin_state *state;
 	Slapi_PBlock *pb;
 	LDAPMod **mods;
 	Slapi_Entry *e;
@@ -544,9 +549,9 @@ backend_modify_entry_cb(const char *domain, const char *map, void *backend_data,
 	} else {
 		/* Pull out the key and value. */
 		visited_dn_list = NULL;
-		key = format_get_data(cbdata->pb, cbdata->e,
-				      map_data->key_attr, &visited_dn_list);
-		value = format_get_data(cbdata->pb, cbdata->e,
+		key = format_get_data(cbdata->state, cbdata->pb, cbdata->e,
+				      map_data->key_fmt, &visited_dn_list);
+		value = format_get_data(cbdata->state, cbdata->pb, cbdata->e,
 					map_data->value_fmt, &visited_dn_list);
 		/* If we actually generated a value, then set it for all keys.
 		 * */
@@ -596,20 +601,20 @@ backend_modify_entry_cb(const char *domain, const char *map, void *backend_data,
 static int
 backend_modify_cb(Slapi_PBlock *pb)
 {
-	struct plugin_state *state;
 	struct backend_modify_entry_cbdata cbdata;
-	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_MODIFY_TARGET, &cbdata.dn);
 	slapi_pblock_get(pb, SLAPI_MODIFY_MODS, &cbdata.mods);
 	slapi_pblock_get(pb, SLAPI_ENTRY_POST_OP, &cbdata.e);
 	cbdata.pb = pb;
-	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata.state->plugin_desc->spd_id,
 			"modified \"%s\"\n", cbdata.dn);
 	/* Modify map entries which corresponded to this directory server
 	 * entry. */
-	if (!map_data_foreach_map(state, NULL,
+	if (!map_data_foreach_map(cbdata.state, NULL,
 				  backend_modify_entry_cb, &cbdata)) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				cbdata.state->plugin_desc->spd_id,
 				"error modifying map entries corresponding to "
 				"\"%s\"\n", cbdata.dn);
 	}
@@ -619,6 +624,7 @@ backend_modify_cb(Slapi_PBlock *pb)
 }
 
 struct backend_modrdn_entry_cbdata {
+	struct plugin_state *state;
 	Slapi_PBlock *pb;
 	Slapi_Entry *e_pre, *e_post;
 	char *dn_pre, *dn_post;
@@ -642,16 +648,16 @@ backend_modrdn_entry_cb(const char *domain, const char *map, void *backend_data,
 	matched_post = backend_entry_matches_map(map_data, cbdata->e_post);
 
 	/* Pull out the key and value for the old entry. */
-	key_pre = format_get_data(cbdata->pb, cbdata->e_pre,
-				  map_data->key_attr, NULL);
-	value_pre = format_get_data(cbdata->pb, cbdata->e_pre,
+	key_pre = format_get_data(cbdata->state, cbdata->pb, cbdata->e_pre,
+				  map_data->key_fmt, NULL);
+	value_pre = format_get_data(cbdata->state, cbdata->pb, cbdata->e_pre,
 				    map_data->value_fmt, NULL);
 
 	/* Pull out the key and value for the new entry. */
 	visited_dn_list = NULL;
-	key_post = format_get_data(cbdata->pb, cbdata->e_post,
-				   map_data->key_attr, &visited_dn_list);
-	value_post = format_get_data(cbdata->pb, cbdata->e_post,
+	key_post = format_get_data(cbdata->state, cbdata->pb, cbdata->e_post,
+				   map_data->key_fmt, &visited_dn_list);
+	value_post = format_get_data(cbdata->state, cbdata->pb, cbdata->e_post,
 				     map_data->value_fmt, &visited_dn_list);
 
 	/* Now decide what to set, or unset, in this map. */
@@ -747,22 +753,22 @@ backend_modrdn_entry_cb(const char *domain, const char *map, void *backend_data,
 static int
 backend_modrdn_cb(Slapi_PBlock *pb)
 {
-	struct plugin_state *state;
 	struct backend_modrdn_entry_cbdata cbdata;
-	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_ENTRY_PRE_OP, &cbdata.e_pre);
 	slapi_pblock_get(pb, SLAPI_ENTRY_POST_OP, &cbdata.e_post);
 	cbdata.dn_pre = slapi_entry_get_ndn(cbdata.e_pre);
 	cbdata.dn_post = slapi_entry_get_ndn(cbdata.e_post);
 	cbdata.pb = pb;
-	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata.state->plugin_desc->spd_id,
 			"renamed \"%s\" to \"%s\"\n",
 			cbdata.dn_pre, cbdata.dn_post);
 	/* Modify map entries which corresponded to this directory server
 	 * entry. */
-	if (!map_data_foreach_map(state, NULL,
+	if (!map_data_foreach_map(cbdata.state, NULL,
 				  backend_modrdn_entry_cb, &cbdata)) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				cbdata.state->plugin_desc->spd_id,
 				"error renaming map entries corresponding to "
 				"\"%s\"\n", cbdata.dn_post);
 	}
@@ -775,6 +781,7 @@ backend_modrdn_cb(Slapi_PBlock *pb)
  * map. */
 
 struct backend_delete_entry_cbdata {
+	struct plugin_state *state;
 	Slapi_PBlock *pb;
 	char *dn;
 };
@@ -802,18 +809,18 @@ backend_delete_entry_cb(const char *domain, const char *map, void *backend_data,
 static int
 backend_delete_cb(Slapi_PBlock *pb)
 {
-	struct plugin_state *state;
 	struct backend_delete_entry_cbdata cbdata;
-	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_DELETE_TARGET, &cbdata.dn);
 	cbdata.pb = pb;
-	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata.state->plugin_desc->spd_id,
 			"deleted \"%s\"\n", cbdata.dn);
 	/* Remove map entries which corresponded to this directory server
 	 * entry. */
-	if (!map_data_foreach_map(state, NULL,
+	if (!map_data_foreach_map(cbdata.state, NULL,
 				  backend_delete_entry_cb, &cbdata)) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				cbdata.state->plugin_desc->spd_id,
 				"error removing map entries corresponding to "
 				"\"%s\"\n", cbdata.dn);
 	}
