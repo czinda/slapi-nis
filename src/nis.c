@@ -109,7 +109,8 @@ nis_reply_fragment(struct plugin_state *state, int client,
 		} else {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"Stream reply (4+%d bytes) failed!\n");
+					"Stream reply (4+%d bytes) failed!\n",
+					xdr_getpos(reply_xdrs));
 		}
 	}
 }
