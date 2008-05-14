@@ -132,7 +132,7 @@ nis_domain(struct plugin_state *state,
 	   struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
 	   bool_t *reply_bool)
 {
-	char *domain;
+	char *domain = NULL;
 	*reply_bool = FALSE;
 	if (xdr_string(request_xdrs, &domain, YPMAXDOMAIN)) {
 		map_supports_domain(state, domain, reply_bool);
@@ -253,7 +253,7 @@ nis_next(struct plugin_state *state,
 			reply_key_val->status = YP_TRUE;
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"next(%s/%s/%.*s) -> %d\n",
+					"next(%.*s/%s/%s) -> %d\n",
 					req_key.keydat.keydat_len,
 					req_key.keydat.keydat_val,
 					req_key.domain,
@@ -263,7 +263,7 @@ nis_next(struct plugin_state *state,
 			reply_key_val->status = YP_NOKEY;
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"next(%s/%s/%.*s) -> no more!\n",
+					"next(%.*s/%s/%s) -> no more!\n",
 					req_key.keydat.keydat_len,
 					req_key.keydat.keydat_val,
 					req_key.domain,
@@ -345,7 +345,7 @@ nis_maplist(struct plugin_state *state,
 	    struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
 	    struct ypresp_maplist *reply_maplist)
 {
-	char *domain;
+	char *domain = NULL;
 	struct ypmaplist *list;
 	memset(reply_maplist, 0, sizeof(*reply_maplist));
 	if (xdr_string(request_xdrs, &domain, YPMAXDOMAIN)) {
