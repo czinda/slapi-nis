@@ -295,7 +295,7 @@ map_data_foreach_entry_related_id(struct plugin_state *state,
 PRBool
 map_data_foreach_map(struct plugin_state *state, const char *domain_name,
 		     PRBool (*fn)(const char *domain,
-		    		  const char *map,
+				  const char *map,
 				  void *backend_data,
 				  void *cbdata),
 		     void *cbdata)
