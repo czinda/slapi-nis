@@ -534,6 +534,7 @@ format_expand(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 								"expanding "
 								"->%s<-\n",
 								tmp);
+						free(tmp);
 						return -1;
 					}
 					free(tmp);
