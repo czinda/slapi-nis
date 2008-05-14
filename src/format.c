@@ -90,7 +90,7 @@ format_echo(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	    const char *args, char *outbuf, int outbuf_len,
 	    char ***visited_ndns)
 {
-	int ret, i, argc;
+	int ret, i, argc, len;
 	char **argv;
 	ret = format_parse_args(state, args, &argc, &argv);
 	if (ret != 0) {
@@ -99,8 +99,18 @@ format_echo(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		return -1;
 	}
 	for (i = 0, ret = 0; i < argc; i++) {
-		memcpy(outbuf + ret, argv[i], strlen(argv[i]));
-		ret += strlen(argv[i]);
+		/* Get the length of this argument. */
+		len = strlen(argv[i]);
+		/* Check that we've got space for this argument. */
+		if (ret + len > outbuf_len) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"echo: out of space\n");
+			return -1;
+		}
+		/* Append the text of the argument. */
+		memcpy(outbuf + ret, argv[i], len);
+		ret += len;
 	}
 	format_free_parsed_args(argv);
 	return ret;
@@ -122,20 +132,29 @@ format_list(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		return -1;
 	}
 	for (i = 1, ret = 0, count = 0; i < argc; i++) {
+		/* Get the list of values for this attribute. */
 		values = slapi_entry_attr_get_charray(e, argv[i]);
 		for (j = 0; (values != NULL) && (values[j] != NULL); j++) {
+			/* If we've already added values, add the separator. */
 			if (count > 0) {
+				/* Get the length of the separator. */
 				len = strlen(argv[0]);
+				/* Check if we have space for the separator. */
 				if (ret + len > outbuf_len) {
 					slapi_log_error(SLAPI_LOG_PLUGIN,
 						     state->plugin_desc->spd_id,
 						     "list: out of space\n");
+					slapi_ch_array_free(values);
+					format_free_parsed_args(argv);
 					return -1;
 				}
+				/* Copy in the separator. */
 				memcpy(outbuf + ret, argv[0], len);
 				ret += len;
 			}
+			/* Get the length of the value. */
 			len = strlen(values[j]);
+			/* Check if we have space for the value. */
 			if (ret + len > outbuf_len) {
 				slapi_log_error(SLAPI_LOG_PLUGIN,
 						state->plugin_desc->spd_id,
@@ -144,10 +163,12 @@ format_list(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 				format_free_parsed_args(argv);
 				return -1;
 			}
+			/* Copy in the value. */
 			memcpy(outbuf + ret, values[j], len);
 			ret += len;
 			count++;
 		}
+		/* Free the values for this attribute. */
 		slapi_ch_array_free(values);
 	}
 	format_free_parsed_args(argv);
@@ -180,11 +201,15 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		format_free_parsed_args(argv);
 		return -1;
 	}
+	/* Get the names of the references. */
 	refs = slapi_entry_attr_get_charray(e, argv[0]);
+	/* Retrieve these attributes from the referred-to entries. */
 	attrs[0] = argv[0];
 	attrs[1] = argv[1];
 	attrs[2] = NULL;
+	/* Iterate through the names of the referred-to entries. */
 	for (i = 0, count = 0; (refs != NULL) && (refs[i] != NULL); i++) {
+		/* Pull up the referred-to entry. */
 		refdn = slapi_sdn_new_dn_byval(refs[i]);
 		if (refdn == NULL) {
 			continue;
@@ -196,13 +221,18 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 			continue;
 		}
 		slapi_sdn_free(&refdn);
+		/* Pull out the attribute from the referred-to entry. */
 		values = slapi_entry_attr_get_charray(ref, argv[1]);
 		for (j = 0;
 		     (values != NULL) && (values[j] != NULL);
 		     j++) {
+			/* If we've already added one value, add the separator.
+			 */
 			if (count > 0) {
+				/* Get the length of the separator. */
 				sep = (argc > 2) ? argv[2] : ",";
 				len = strlen(sep);
+				/* Check if there's space for the separator. */
 				if (ret + len > outbuf_len) {
 					slapi_log_error(SLAPI_LOG_PLUGIN,
 						     state->plugin_desc->spd_id,
@@ -213,10 +243,13 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					format_free_parsed_args(argv);
 					return -1;
 				}
+				/* Append the separator. */
 				memcpy(outbuf + ret, sep, len);
 				ret += len;
 			}
+			/* Get the length of the value. */
 			len = strlen(values[j]);
+			/* Check if there's space for the value. */
 			if (ret + len > outbuf_len) {
 				slapi_log_error(SLAPI_LOG_PLUGIN,
 						state->plugin_desc->spd_id,
@@ -227,6 +260,7 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 				format_free_parsed_args(argv);
 				return -1;
 			}
+			/* Append the value. */
 			memcpy(outbuf + ret, values[j], len);
 			ret += len;
 			count++;
