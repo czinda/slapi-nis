@@ -63,14 +63,23 @@ struct domain domains[] = {
 	{NULL, NULL},
 };
 
-void
+int
 map_startup(struct plugin_state *state)
 {
+	return 0;
 }
 
-void
+int
 map_init(struct slapi_pblock *pb, struct plugin_state *state)
 {
+	return 0;
+}
+
+int
+map_master_name(struct plugin_state *state, const char **master)
+{
+	*master = "me, right here";
+	return 0;
 }
 
 bool_t

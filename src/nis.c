@@ -285,11 +285,15 @@ nis_master(struct plugin_state *state,
 	   struct ypresp_master *reply_master)
 {
 	struct ypreq_nokey req_nokey;
+	const char *master;
 	memset(&req_nokey, 0, sizeof(req_nokey));
 	memset(reply_master, 0, sizeof(*reply_master));
 	if (xdr_ypreq_nokey(request_xdrs, &req_nokey)) {
 		reply_master->status = YP_TRUE;
-		reply_master->master = "me, right here"; /* XXX */
+		if (map_master_name(state, &master) != 0) {
+			master = "localhost";
+		}
+		reply_master->master = (char *) master;
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
 				"master(%s/%s) -> %s\n",
