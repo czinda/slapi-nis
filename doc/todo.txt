@@ -3,4 +3,5 @@
 * Speed up searches in the in-memory map more.
 * Add/reconfigure/remove maps when entries in the configuration area are
   added/modified/renamed/deleted.
+* Make map updates thread-safe.
 * Switch to autotools.
