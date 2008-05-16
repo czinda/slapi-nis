@@ -130,7 +130,11 @@ format_list(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	    char ***visited_ndns)
 {
 	int ret, i, j, len, slen, count, argc;
-	char **argv, **values;
+	Slapi_ValueSet *values;
+	Slapi_Value *value;
+	char **argv, *actual_attr;
+	const char *cvalue;
+	int disposition, buffer_flags;
 	ret = format_parse_args(state, args, &argc, &argv);
 	if (ret != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
@@ -139,16 +143,24 @@ format_list(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	}
 	for (i = 1, ret = 0, count = 0; i < argc; i++) {
 		/* Get the list of values for this attribute. */
-		values = slapi_entry_attr_get_charray(e, argv[i]);
-		for (j = 0; (values != NULL) && (values[j] != NULL); j++) {
+		if (slapi_vattr_values_get(e, argv[i], &values, &disposition,
+					   &actual_attr, 0,
+					   &buffer_flags) != 0) {
+			continue;
+		}
+		for (j = slapi_valueset_first_value(values, &value);
+		     j != -1;
+		     j = slapi_valueset_next_value(values, j, &value)) {
 			/* Get the length of the value. */
-			len = strlen(values[j]);
+			cvalue = slapi_value_get_string(value);
+			len = strlen(cvalue);
 			/* Check if we have space for the value. */
 			if (ret + len > outbuf_len) {
 				slapi_log_error(SLAPI_LOG_PLUGIN,
 						state->plugin_desc->spd_id,
 						"list: out of space\n");
-				slapi_ch_array_free(values);
+				slapi_vattr_values_free(&values, &actual_attr,
+							buffer_flags);
 				format_free_parsed_args(argv);
 				return -1;
 			}
@@ -165,7 +177,9 @@ format_list(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					slapi_log_error(SLAPI_LOG_PLUGIN,
 						     state->plugin_desc->spd_id,
 						     "list: out of space\n");
-					slapi_ch_array_free(values);
+					slapi_vattr_values_free(&values,
+								&actual_attr,
+								buffer_flags);
 					format_free_parsed_args(argv);
 					return -1;
 				}
@@ -174,12 +188,12 @@ format_list(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 				ret += slen;
 			}
 			/* Copy in the value. */
-			memcpy(outbuf + ret, values[j], len);
+			memcpy(outbuf + ret, cvalue, len);
 			ret += len;
 			count++;
 		}
-		/* Free the values for this attribute. */
-		slapi_ch_array_free(values);
+		/* Free the value set for this attribute. */
+		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 	}
 	format_free_parsed_args(argv);
 	return ret;
@@ -197,8 +211,11 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	int i, j, len, slen, ret, count, argc;
 	Slapi_Entry *ref;
 	Slapi_DN *refdn;
-	char **argv, **values, **refs, *attrs[3];
-	const char *sep;
+	Slapi_ValueSet *ref_values, *values;
+	Slapi_Value *ref_value, *value;
+	int disposition, ref_disposition, buffer_flags, ref_buffer_flags;
+	char **argv, *attrs[3], *actual_attr, *actual_ref_attr;
+	const char *sep, *cvalue, *cref;
 	ret = format_parse_args(state, args, &argc, &argv);
 	if (ret != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
@@ -212,8 +229,9 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		return -1;
 	}
 	/* Get the names of the references. */
-	refs = slapi_entry_attr_get_charray(e, argv[0]);
-	if (refs == NULL) {
+	if (slapi_vattr_values_get(e, argv[0], &ref_values,
+				   &ref_disposition, &actual_ref_attr,
+				   0, &ref_buffer_flags) != 0) {
 		/* No references. */
 		format_free_parsed_args(argv);
 		return 0;
@@ -223,14 +241,21 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	attrs[1] = argv[1];
 	attrs[2] = NULL;
 	/* Iterate through the names of the referred-to entries. */
-	for (i = 0, count = 0; refs[i] != NULL; i++) {
+	count = 0;
+	for (i = slapi_valueset_first_value(ref_values, &ref_value);
+	     i != -1;
+	     i = slapi_valueset_next_value(ref_values, i, &ref_value)) {
 		/* Pull up the referred-to entry. */
-		refdn = slapi_sdn_new_dn_byval(refs[i]);
+		cref = slapi_value_get_string(ref_value);
+		if (cref == NULL) {
+			continue;
+		}
+		refdn = slapi_sdn_new_dn_byval(cref);
 		if (refdn == NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"deref: internal error reading \"%s\"",
-					refs[i]);
+					cref);
 			continue;
 		}
 		ref = NULL;
@@ -246,20 +271,30 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		}
 		slapi_sdn_free(&refdn);
 		/* Pull out the attribute from the referred-to entry. */
-		values = slapi_entry_attr_get_charray(ref, argv[1]);
-		for (j = 0;
-		     (values != NULL) && (values[j] != NULL);
-		     j++) {
+		if (slapi_vattr_values_get(ref, argv[1], &values,
+					   &disposition, &actual_attr,
+					   0, &buffer_flags) != 0) {
+			slapi_entry_free(ref);
+			continue;
+		}
+		for (j = slapi_valueset_first_value(values, &value);
+		     j != -1;
+		     j = slapi_valueset_next_value(values, j, &value)) {
 			/* Get the length of the value. */
-			len = strlen(values[j]);
+			cvalue = slapi_value_get_string(value);
+			len = strlen(cvalue);
 			/* Check if there's space for the value. */
 			if (ret + len > outbuf_len) {
 				slapi_log_error(SLAPI_LOG_PLUGIN,
 						state->plugin_desc->spd_id,
 						"deref: out of space\n");
-				slapi_ch_array_free(values);
+				slapi_vattr_values_free(&values,
+							&actual_attr,
+							buffer_flags);
 				slapi_entry_free(ref);
-				slapi_ch_array_free(refs);
+				slapi_vattr_values_free(&ref_values,
+							&actual_ref_attr,
+							ref_buffer_flags);
 				format_free_parsed_args(argv);
 				return -1;
 			}
@@ -277,9 +312,13 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					slapi_log_error(SLAPI_LOG_PLUGIN,
 						     state->plugin_desc->spd_id,
 						     "deref: out of space\n");
-					slapi_ch_array_free(values);
+					slapi_vattr_values_free(&values,
+								&actual_attr,
+								buffer_flags);
 					slapi_entry_free(ref);
-					slapi_ch_array_free(refs);
+					slapi_vattr_values_free(&ref_values,
+								&actual_ref_attr,
+								ref_buffer_flags);
 					format_free_parsed_args(argv);
 					return -1;
 				}
@@ -288,14 +327,16 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 				ret += slen;
 			}
 			/* Append the value. */
-			memcpy(outbuf + ret, values[j], len);
+			memcpy(outbuf + ret, cvalue, len);
 			ret += len;
 			count++;
 		}
-		slapi_ch_array_free(values);
+		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 		slapi_entry_free(ref);
 	}
-	slapi_ch_array_free(refs);
+	slapi_vattr_values_free(&ref_values,
+				&actual_ref_attr,
+				ref_buffer_flags);
 	format_free_parsed_args(argv);
 	return ret;
 }
