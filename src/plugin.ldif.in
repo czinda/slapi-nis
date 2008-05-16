@@ -1,0 +1,46 @@
+dn: cn=NIS Server, cn=plugins, cn=config
+objectclass: top
+objectclass: nsSlapdPlugin
+objectclass: extensibleObject
+cn: NIS Server
+nsslapd-pluginpath: @plugindir@/nis-server.so
+nsslapd-plugininitfunc: nis_plugin_init
+nsslapd-plugintype: postoperation
+nsslapd-pluginenabled: on
+nsslapd-pluginid: nis-server
+nsslapd-version: 0.0
+nsslapd-pluginvendor: redhat.com
+nsslapd-plugindescription: NIS Server Plugin
+
+dn: domain=@domain@+map=passwd.byname, cn=NIS Server, cn=plugins, cn=config
+objectclass: top
+objectclass: nsSlapdPlugin
+objectclass: extensibleObject
+domain: @domain@
+map: passwd.byname
+base: cn=People, @suffix@
+
+dn: domain=@domain@+map=passwd.bynumber, cn=NIS Server, cn=plugins, cn=config
+objectclass: top
+objectclass: nsSlapdPlugin
+objectclass: extensibleObject
+domain: @domain@
+map: passwd.bynumber
+base: cn=People, @suffix@
+
+dn: domain=@domain@+map=group.byname, cn=NIS Server, cn=plugins, cn=config
+objectclass: top
+objectclass: nsSlapdPlugin
+objectclass: extensibleObject
+domain: @domain@
+map: group.byname
+base: cn=Groups, @suffix@
+
+dn: domain=@domain@+map=group.bynumber, cn=NIS Server, cn=plugins, cn=config
+objectclass: top
+objectclass: nsSlapdPlugin
+objectclass: extensibleObject
+domain: @domain@
+map: group.bynumber
+base: cn=Groups, @suffix@
+
