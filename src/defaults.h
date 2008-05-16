@@ -1,3 +1,4 @@
-#define DEFAULT_ENTRY_FILTER "(&(nisMapName=%m)(objectClass=nisObject))"
-#define DEFAULT_KEY_ATTRIBUTE "%{cn}"
-#define DEFAULT_VALUE_ATTRIBUTE "%{nisMapEntry}"
+void defaults_get_map_config(const char *mapname,
+			     const char **filter,
+			     const char **key_format,
+			     const char **value_format);
