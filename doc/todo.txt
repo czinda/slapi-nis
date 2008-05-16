@@ -5,3 +5,6 @@
   added/modified/renamed/deleted.
 * Make map updates thread-safe.
 * Switch to autotools.
+* Add a "regmatch" function which will allow pulling the string
+  "hashhashhashh" out of a "{CRYPT}hashhashhashh" value for a multi-valued
+  userPassword attribute.
