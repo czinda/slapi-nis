@@ -5,8 +5,9 @@
 #include <sys/socket.h>
 #include "plugin.h"
 
-void nis_process_request(struct plugin_state *state, int client,
-			 struct sockaddr *client_addr, socklen_t client_addrlen,
+struct dispatch_client_data;
+void nis_process_request(struct plugin_state *state,
+			 struct dispatch_client_data *cdata,
 			 char *request_buf, size_t request_buflen);
 
 #endif
