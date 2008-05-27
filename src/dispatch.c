@@ -31,6 +31,59 @@ struct dispatch_stream_client_params {
 	struct plugin_state *state;
 };
 
+/* Send a reply which _could_ be sent over a datagram. */
+void
+dispatch_reply_fragment(struct plugin_state *state, int client,
+			struct sockaddr *client_addr, socklen_t client_addrlen,
+			struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
+			bool_t first_fragment, bool_t last_fragment)
+{
+	uint32_t len;
+	if (client_addr != NULL) {
+		/* It's a datagram socket, so there's nothing to do but send
+		 * the data by itself. */
+		xdr_replymsg(reply_xdrs, reply);
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"Sending datagram reply (%d bytes).\n",
+				xdr_getpos(reply_xdrs));
+		sendto(client, reply_buf, xdr_getpos(reply_xdrs),
+		       0, client_addr, client_addrlen);
+	} else {
+		/* Record reply - one fragment. */
+		if (first_fragment) {
+			xdr_replymsg(reply_xdrs, reply);
+		}
+		/* Calculate the fragment length bytes. */
+		len = htonl(xdr_getpos(reply_xdrs) |
+			    (last_fragment ? 0x80000000 : 0));
+		/* Send the data to the client. */
+		if (nis_write_with_retry(state, client,
+					 &len, 4,
+					 reply_buf, xdr_getpos(reply_xdrs)) ==
+		    4 + xdr_getpos(reply_xdrs)) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"Stream reply (4+%d bytes) sent.\n",
+					xdr_getpos(reply_xdrs));
+		} else {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"Stream reply (4+%d bytes) failed!\n",
+					xdr_getpos(reply_xdrs));
+		}
+	}
+}
+
+/* Send an entire reply datagram or record at once. */
+void
+dispatch_reply(struct plugin_state *state, int client,
+	       struct sockaddr *client_addr, socklen_t client_addrlen,
+	       struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf)
+{
+	dispatch_reply_fragment(state, client, client_addr, client_addrlen,
+				reply, reply_xdrs, reply_buf, TRUE, TRUE);
+}
+
 /* Handle requests from one stream client. */
 static void *
 dispatch_stream_handler_thread(void *arg)
@@ -181,7 +234,7 @@ dispatch_stream(struct plugin_state *state, int fd)
 {
 	struct sockaddr_storage client_addr;
 	socklen_t client_addrlen;
-	int client;
+	int client, flags;
 	pthread_t thread;
 	struct dispatch_stream_client_params *params;
 
@@ -194,6 +247,14 @@ dispatch_stream(struct plugin_state *state, int fd)
 	} else {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"new stream client on %d\n", client);
+		flags = fcntl(client, F_GETFL);
+		flags |= O_NONBLOCK;
+		if (fcntl(client, F_SETFL, flags) != 0) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"error setting client to "
+					"non-blocking\n");
+		}
 	}
 
 	/* Bundle up enough info for the thread to do its work. */

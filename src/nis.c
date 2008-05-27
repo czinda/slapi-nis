@@ -72,59 +72,6 @@ nis_write_with_retry(struct plugin_state *state, int fd,
 	return sent;
 }
 
-/* Send a reply which _could_ be sent over a datagram. */
-static void
-nis_reply_fragment(struct plugin_state *state, int client,
-		   struct sockaddr *client_addr, socklen_t client_addrlen,
-		   struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
-		   bool_t first_fragment, bool_t last_fragment)
-{
-	uint32_t len;
-	if (client_addr != NULL) {
-		/* It's a datagram socket, so there's nothing to do but send
-		 * the data by itself. */
-		xdr_replymsg(reply_xdrs, reply);
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"Sending datagram reply (%d bytes).\n",
-				xdr_getpos(reply_xdrs));
-		sendto(client, reply_buf, xdr_getpos(reply_xdrs),
-		       0, client_addr, client_addrlen);
-	} else {
-		/* Record reply - one fragment. */
-		if (first_fragment) {
-			xdr_replymsg(reply_xdrs, reply);
-		}
-		/* Calculate the fragment length bytes. */
-		len = htonl(xdr_getpos(reply_xdrs) |
-			    (last_fragment ? 0x80000000 : 0));
-		/* Send the data to the client. */
-		if (nis_write_with_retry(state, client,
-					 &len, 4,
-					 reply_buf, xdr_getpos(reply_xdrs)) ==
-		    4 + xdr_getpos(reply_xdrs)) {
-			slapi_log_error(SLAPI_LOG_PLUGIN,
-					state->plugin_desc->spd_id,
-					"Stream reply (4+%d bytes) sent.\n",
-					xdr_getpos(reply_xdrs));
-		} else {
-			slapi_log_error(SLAPI_LOG_PLUGIN,
-					state->plugin_desc->spd_id,
-					"Stream reply (4+%d bytes) failed!\n",
-					xdr_getpos(reply_xdrs));
-		}
-	}
-}
-
-/* Send an entire reply datagram or record at once. */
-static void
-nis_reply(struct plugin_state *state, int client,
-	  struct sockaddr *client_addr, socklen_t client_addrlen,
-	  struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf)
-{
-	nis_reply_fragment(state, client, client_addr, client_addrlen,
-			   reply, reply_xdrs, reply_buf, TRUE, TRUE);
-}
-
 /* Indicate whether or not we serve the specified domain. */
 static void
 nis_domain(struct plugin_state *state,
@@ -142,8 +89,9 @@ nis_domain(struct plugin_state *state,
 					state->plugin_desc->spd_id,
 					"domain(%s) -> %s\n",
 					domain, *reply_bool ? "TRUE" : "FALSE");
-			nis_reply(state, client, client_addr, client_addrlen,
-				  reply, reply_xdrs, reply_buf);
+			dispatch_reply(state, client,
+				       client_addr, client_addrlen,
+				       reply, reply_xdrs, reply_buf);
 		} else {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
@@ -187,8 +135,8 @@ nis_match(struct plugin_state *state,
 		} else {
 			reply_val->status = YP_NOKEY;
 		}
-		nis_reply(state, client, client_addr, client_addrlen,
-			  reply, reply_xdrs, reply_buf);
+		dispatch_reply(state, client, client_addr, client_addrlen,
+			       reply, reply_xdrs, reply_buf);
 	} else {
 		/* XXX */
 	}
@@ -226,8 +174,8 @@ nis_first(struct plugin_state *state,
 			reply_key_val->status = map_supported ? YP_NOKEY :
 								YP_NOMAP;
 		}
-		nis_reply(state, client, client_addr, client_addrlen,
-			  reply, reply_xdrs, reply_buf);
+		dispatch_reply(state, client, client_addr, client_addrlen,
+			       reply, reply_xdrs, reply_buf);
 	} else {
 		/* XXX */
 	}
@@ -270,8 +218,8 @@ nis_next(struct plugin_state *state,
 					req_key.domain,
 					req_key.map);
 		}
-		nis_reply(state, client, client_addr, client_addrlen,
-			  reply, reply_xdrs, reply_buf);
+		dispatch_reply(state, client, client_addr, client_addrlen,
+			       reply, reply_xdrs, reply_buf);
 	} else {
 		/* XXX */
 	}
@@ -300,8 +248,8 @@ nis_master(struct plugin_state *state,
 				req_nokey.domain,
 				req_nokey.map,
 				reply_master->master);
-		nis_reply(state, client, client_addr, client_addrlen,
-			  reply, reply_xdrs, reply_buf);
+		dispatch_reply(state, client, client_addr, client_addrlen,
+			       reply, reply_xdrs, reply_buf);
 	} else {
 		/* XXX */
 	}
@@ -336,8 +284,8 @@ nis_order(struct plugin_state *state,
 					req_nokey.domain,
 					req_nokey.map);
 		}
-		nis_reply(state, client, client_addr, client_addrlen,
-			  reply, reply_xdrs, reply_buf);
+		dispatch_reply(state, client, client_addr, client_addrlen,
+			       reply, reply_xdrs, reply_buf);
 	} else {
 		/* XXX */
 	}
@@ -404,8 +352,8 @@ nis_maplist(struct plugin_state *state,
 						domain, list->map);
 			}
 		}
-		nis_reply(state, client, client_addr, client_addrlen,
-			  reply, reply_xdrs, reply_buf);
+		dispatch_reply(state, client, client_addr, client_addrlen,
+			       reply, reply_xdrs, reply_buf);
 		nis_free_maplist_cb_result(&list);
 	} else {
 		/* XXX */
@@ -436,18 +384,18 @@ nis_all(struct plugin_state *state,
 			reply_all->ypresp_all_u.val.status = YP_NOMAP;
 			reply_key->keydat_len = 0;
 			reply_val->valdat_len = 0;
-			nis_reply_fragment(state, client,
-					   client_addr, client_addrlen,
-					   reply, reply_xdrs, reply_buf,
-					   TRUE, FALSE);
+			dispatch_reply_fragment(state, client,
+						client_addr, client_addrlen,
+						reply, reply_xdrs, reply_buf,
+						TRUE, FALSE);
 			/* End of data. */
 			reply_all->more = FALSE;
 			xdr_setpos(reply_xdrs, 0);
 			xdr_ypresp_all(reply_xdrs, reply_all);
-			nis_reply_fragment(state, client,
-					   client_addr, client_addrlen,
-					   reply, reply_xdrs, reply_buf,
-					   FALSE, TRUE);
+			dispatch_reply_fragment(state, client,
+						client_addr, client_addrlen,
+						reply, reply_xdrs, reply_buf,
+						FALSE, TRUE);
 		} else {
 			bool_t first;
 			reply_all->more = TRUE;
@@ -471,10 +419,12 @@ nis_all(struct plugin_state *state,
 						reply_key->keydat_len,
 						reply_key->keydat_val,
 						reply_all->more);
-				nis_reply_fragment(state, client,
-						   client_addr, client_addrlen,
-						   reply, reply_xdrs, reply_buf,
-						   first, FALSE);
+				dispatch_reply_fragment(state, client,
+							client_addr,
+							client_addrlen,
+							reply,
+							reply_xdrs, reply_buf,
+							first, FALSE);
 				first = FALSE;
 				/* Find the next entry. */
 				reply_all->more = map_next(state,
@@ -503,10 +453,10 @@ nis_all(struct plugin_state *state,
 			reply_all->more = FALSE;
 			xdr_ypresp_all(reply_xdrs, reply_all);
 			/* Bundle those two chunks into one reply. */
-			nis_reply_fragment(state, client,
-					   client_addr, client_addrlen,
-					   reply, reply_xdrs, reply_buf,
-					   FALSE, TRUE);
+			dispatch_reply_fragment(state, client,
+						client_addr, client_addrlen,
+						reply, reply_xdrs, reply_buf,
+						FALSE, TRUE);
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"all(%s/%s) done\n",
@@ -801,8 +751,8 @@ nis_process_request(struct plugin_state *state, int client,
 	}
 
 send_reply:
-	nis_reply(state, client, client_addr, client_addrlen,
-		  &reply, &reply_xdrs, reply_buf);
+	dispatch_reply(state, client, client_addr, client_addrlen,
+		       &reply, &reply_xdrs, reply_buf);
 
 sent_reply:
 	xdr_destroy(&reply_xdrs);
