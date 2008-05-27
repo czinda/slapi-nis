@@ -156,7 +156,17 @@ nis_next(struct plugin_state *state,
 					req_key.map,
 					reply_key_val->status);
 		} else {
-			reply_key_val->status = YP_NOKEY; /* XXX: YP_NOMORE? */
+			if (map_match(state, req_key.domain, req_key.map,
+				      req_key.keydat.keydat_len,
+				      req_key.keydat.keydat_val,
+				      &reply_key_val->valdat.valdat_len,
+				      &reply_key_val->valdat.valdat_val)) {
+				/* Have data for this key, but not the next. */
+				reply_key_val->status = YP_NOMORE;
+			} else {
+				/* No data for this key. */
+				reply_key_val->status = YP_NOKEY;
+			}
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"next(%.*s/%s/%s) -> no more!\n",
