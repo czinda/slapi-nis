@@ -25,6 +25,8 @@
 /* Indicate whether or not we serve the specified domain. */
 static void
 nis_domain(struct plugin_state *state,
+	   dispatch_reply_fragment *reply_fragment_fn,
+	   dispatch_reply *reply_fn,
 	   struct dispatch_client_data *cdata,
 	   XDR *request_xdrs, PRBool reply_on_failure,
 	   struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
@@ -39,8 +41,7 @@ nis_domain(struct plugin_state *state,
 					state->plugin_desc->spd_id,
 					"domain(%s) -> %s\n",
 					domain, *reply_bool ? "TRUE" : "FALSE");
-			dispatch_reply(state, cdata,
-				       reply, reply_xdrs, reply_buf);
+			(*reply_fn)(state, cdata, reply, reply_xdrs, reply_buf);
 		} else {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
@@ -57,6 +58,8 @@ nis_domain(struct plugin_state *state,
 
 static void
 nis_match(struct plugin_state *state,
+	  dispatch_reply_fragment *reply_fragment_fn,
+	  dispatch_reply *reply_fn,
 	  struct dispatch_client_data *cdata,
 	  XDR *request_xdrs,
 	  struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
@@ -84,7 +87,7 @@ nis_match(struct plugin_state *state,
 		} else {
 			reply_val->status = YP_NOKEY;
 		}
-		dispatch_reply(state, cdata, reply, reply_xdrs, reply_buf);
+		(*reply_fn)(state, cdata, reply, reply_xdrs, reply_buf);
 	} else {
 		/* XXX */
 	}
@@ -92,6 +95,8 @@ nis_match(struct plugin_state *state,
 
 static void
 nis_first(struct plugin_state *state,
+	  dispatch_reply_fragment *reply_fragment_fn,
+	  dispatch_reply *reply_fn,
 	  struct dispatch_client_data *cdata,
 	  XDR *request_xdrs,
 	  struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
@@ -122,7 +127,7 @@ nis_first(struct plugin_state *state,
 			reply_key_val->status = map_supported ? YP_NOKEY :
 								YP_NOMAP;
 		}
-		dispatch_reply(state, cdata, reply, reply_xdrs, reply_buf);
+		(*reply_fn)(state, cdata, reply, reply_xdrs, reply_buf);
 	} else {
 		/* XXX */
 	}
@@ -130,6 +135,8 @@ nis_first(struct plugin_state *state,
 
 static void
 nis_next(struct plugin_state *state,
+	 dispatch_reply_fragment *reply_fragment_fn,
+	 dispatch_reply *reply_fn,
 	 struct dispatch_client_data *cdata,
 	 XDR *request_xdrs,
 	 struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
@@ -175,7 +182,7 @@ nis_next(struct plugin_state *state,
 					req_key.domain,
 					req_key.map);
 		}
-		dispatch_reply(state, cdata, reply, reply_xdrs, reply_buf);
+		(*reply_fn)(state, cdata, reply, reply_xdrs, reply_buf);
 	} else {
 		/* XXX */
 	}
@@ -183,6 +190,8 @@ nis_next(struct plugin_state *state,
 
 static void
 nis_master(struct plugin_state *state,
+	   dispatch_reply_fragment *reply_fragment_fn,
+	   dispatch_reply *reply_fn,
 	   struct dispatch_client_data *cdata,
 	   XDR *request_xdrs,
 	   struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
@@ -204,7 +213,7 @@ nis_master(struct plugin_state *state,
 				req_nokey.domain,
 				req_nokey.map,
 				reply_master->master);
-		dispatch_reply(state, cdata, reply, reply_xdrs, reply_buf);
+		(*reply_fn)(state, cdata, reply, reply_xdrs, reply_buf);
 	} else {
 		/* XXX */
 	}
@@ -212,6 +221,8 @@ nis_master(struct plugin_state *state,
 
 static void
 nis_order(struct plugin_state *state,
+	  dispatch_reply_fragment *reply_fragment_fn,
+	  dispatch_reply *reply_fn,
 	  struct dispatch_client_data *cdata,
 	  XDR *request_xdrs,
 	  struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
@@ -239,7 +250,7 @@ nis_order(struct plugin_state *state,
 					req_nokey.domain,
 					req_nokey.map);
 		}
-		dispatch_reply(state, cdata, reply, reply_xdrs, reply_buf);
+		(*reply_fn)(state, cdata, reply, reply_xdrs, reply_buf);
 	} else {
 		/* XXX */
 	}
@@ -278,6 +289,8 @@ nis_free_maplist_cb_result(struct ypmaplist **list)
 }
 static void
 nis_maplist(struct plugin_state *state,
+	    dispatch_reply_fragment *reply_fragment_fn,
+	    dispatch_reply *reply_fn,
 	    struct dispatch_client_data *cdata,
 	    XDR *request_xdrs,
 	    struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
@@ -306,7 +319,7 @@ nis_maplist(struct plugin_state *state,
 						domain, list->map);
 			}
 		}
-		dispatch_reply(state, cdata, reply, reply_xdrs, reply_buf);
+		(*reply_fn)(state, cdata, reply, reply_xdrs, reply_buf);
 		nis_free_maplist_cb_result(&list);
 	} else {
 		/* XXX */
@@ -315,10 +328,12 @@ nis_maplist(struct plugin_state *state,
 
 static void
 nis_all(struct plugin_state *state,
+	dispatch_reply_fragment *reply_fragment_fn,
+	dispatch_reply *reply_fn,
 	struct dispatch_client_data *cdata,
 	XDR *request_xdrs,
 	struct rpc_msg *reply, XDR *reply_xdrs, char *reply_buf,
-	struct ypresp_all *reply_all)
+	struct ypresp_all *reply_all, void **continuation_cookie)
 {
 	struct ypreq_nokey req_nokey;
 	keydat_t *reply_key;
@@ -337,16 +352,16 @@ nis_all(struct plugin_state *state,
 			reply_all->ypresp_all_u.val.status = YP_NOMAP;
 			reply_key->keydat_len = 0;
 			reply_val->valdat_len = 0;
-			dispatch_reply_fragment(state, cdata,
-						reply, reply_xdrs, reply_buf,
-						TRUE, FALSE);
+			(*reply_fragment_fn)(state, cdata,
+					     reply, reply_xdrs, reply_buf,
+					     TRUE, FALSE);
 			/* End of data. */
 			reply_all->more = FALSE;
 			xdr_setpos(reply_xdrs, 0);
 			xdr_ypresp_all(reply_xdrs, reply_all);
-			dispatch_reply_fragment(state, cdata,
-						reply, reply_xdrs, reply_buf,
-						FALSE, TRUE);
+			(*reply_fragment_fn)(state, cdata,
+					     reply, reply_xdrs, reply_buf,
+					     FALSE, TRUE);
 		} else {
 			bool_t first;
 			reply_all->more = TRUE;
@@ -370,10 +385,10 @@ nis_all(struct plugin_state *state,
 						reply_key->keydat_len,
 						reply_key->keydat_val,
 						reply_all->more);
-				dispatch_reply_fragment(state, cdata,
-							reply,
-							reply_xdrs, reply_buf,
-							first, FALSE);
+				(*reply_fragment_fn)(state, cdata,
+						     reply,
+						     reply_xdrs, reply_buf,
+						     first, FALSE);
 				first = FALSE;
 				/* Find the next entry. */
 				reply_all->more = map_next(state,
@@ -402,9 +417,9 @@ nis_all(struct plugin_state *state,
 			reply_all->more = FALSE;
 			xdr_ypresp_all(reply_xdrs, reply_all);
 			/* Bundle those two chunks into one reply. */
-			dispatch_reply_fragment(state, cdata,
-						reply, reply_xdrs, reply_buf,
-						FALSE, TRUE);
+			(*reply_fragment_fn)(state, cdata,
+					     reply, reply_xdrs, reply_buf,
+					     FALSE, TRUE);
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"all(%s/%s) done\n",
@@ -420,8 +435,11 @@ nis_all(struct plugin_state *state,
  * stream client. */
 void
 nis_process_request(struct plugin_state *state,
+		    char *request_buf, size_t request_buflen,
+		    dispatch_reply_fragment *reply_fragment_fn,
+		    dispatch_reply *reply_fn,
 		    struct dispatch_client_data *cdata,
-		    char *request_buf, size_t request_buflen)
+		    void **continuation_cookie)
 {
 	XDR request_xdrs, reply_xdrs, auth_xdrs;
 	AUTH *request_auth, *reply_auth;
@@ -573,7 +591,8 @@ nis_process_request(struct plugin_state *state,
 		accepted->ar_results.where = (caddr_t) &reply_bool;
 		accepted->ar_results.proc = (xdrproc_t) xdr_bool;
 		/* Call the real function. */
-		nis_domain(state, cdata, &request_xdrs,
+		nis_domain(state, reply_fragment_fn, reply_fn,
+			   cdata, &request_xdrs,
 			   request.rm_call.cb_proc == YPPROC_DOMAIN,
 			   &reply, &reply_xdrs, reply_buf, &reply_bool);
 		goto sent_reply;
@@ -587,7 +606,8 @@ nis_process_request(struct plugin_state *state,
 		accepted->ar_results.where = (caddr_t) &reply_val;
 		accepted->ar_results.proc = (xdrproc_t) xdr_ypresp_val;
 		/* Call the real function. */
-		nis_match(state, cdata, &request_xdrs,
+		nis_match(state, reply_fragment_fn, reply_fn,
+			  cdata, &request_xdrs,
 			  &reply, &reply_xdrs, reply_buf, &reply_val);
 		goto sent_reply;
 		break;
@@ -600,7 +620,8 @@ nis_process_request(struct plugin_state *state,
 		accepted->ar_results.where = (caddr_t) &reply_key_val;
 		accepted->ar_results.proc = (xdrproc_t) xdr_ypresp_key_val;
 		/* Call the real function. */
-		nis_first(state, cdata, &request_xdrs,
+		nis_first(state, reply_fragment_fn, reply_fn,
+			  cdata, &request_xdrs,
 			  &reply, &reply_xdrs, reply_buf, &reply_key_val);
 		goto sent_reply;
 		break;
@@ -613,7 +634,8 @@ nis_process_request(struct plugin_state *state,
 		accepted->ar_results.where = (caddr_t) &reply_key_val;
 		accepted->ar_results.proc = (xdrproc_t) xdr_ypresp_key_val;
 		/* Call the real function. */
-		nis_next(state, cdata, &request_xdrs,
+		nis_next(state, reply_fragment_fn, reply_fn,
+			 cdata, &request_xdrs,
 			 &reply, &reply_xdrs, reply_buf, &reply_key_val);
 		goto sent_reply;
 		break;
@@ -638,8 +660,10 @@ nis_process_request(struct plugin_state *state,
 		accepted->ar_results.where = (caddr_t) &reply_all;
 		accepted->ar_results.proc = (xdrproc_t) &xdr_ypresp_all;
 		/* Call the real function. */
-		nis_all(state, cdata, &request_xdrs,
-			&reply, &reply_xdrs, reply_buf, &reply_all);
+		nis_all(state, reply_fragment_fn, reply_fn,
+			cdata, &request_xdrs,
+			&reply, &reply_xdrs, reply_buf, &reply_all,
+			continuation_cookie);
 		goto sent_reply;
 		break;
 	case YPPROC_MASTER:
@@ -651,7 +675,8 @@ nis_process_request(struct plugin_state *state,
 		accepted->ar_results.where = (caddr_t) &reply_master;
 		accepted->ar_results.proc = (xdrproc_t) xdr_ypresp_master;
 		/* Call the real function. */
-		nis_master(state, cdata, &request_xdrs,
+		nis_master(state, reply_fragment_fn, reply_fn,
+			   cdata, &request_xdrs,
 			   &reply, &reply_xdrs, reply_buf, &reply_master);
 		goto sent_reply;
 		break;
@@ -664,7 +689,7 @@ nis_process_request(struct plugin_state *state,
 		accepted->ar_results.where = (caddr_t) &reply_order;
 		accepted->ar_results.proc = (xdrproc_t) xdr_ypresp_order;
 		/* Call the real function. */
-		nis_order(state, cdata,
+		nis_order(state, reply_fragment_fn, reply_fn, cdata,
 			  &request_xdrs,
 			  &reply, &reply_xdrs, reply_buf, &reply_order);
 		goto sent_reply;
@@ -678,7 +703,8 @@ nis_process_request(struct plugin_state *state,
 		accepted->ar_results.where = (caddr_t) &reply_maplist;
 		accepted->ar_results.proc = (xdrproc_t) xdr_ypresp_maplist;
 		/* Call the real function. */
-		nis_maplist(state, cdata, &request_xdrs,
+		nis_maplist(state, reply_fragment_fn, reply_fn,
+			    cdata, &request_xdrs,
 			    &reply, &reply_xdrs, reply_buf, &reply_maplist);
 		goto sent_reply;
 		break;
@@ -692,7 +718,7 @@ nis_process_request(struct plugin_state *state,
 	}
 
 send_reply:
-	dispatch_reply(state, cdata, &reply, &reply_xdrs, reply_buf);
+	(*reply_fn)(state, cdata, &reply, &reply_xdrs, reply_buf);
 
 sent_reply:
 	xdr_destroy(&reply_xdrs);
