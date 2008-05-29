@@ -34,6 +34,7 @@ dirsrv)
 	fi
 	CFLAGS="$saved_CFLAGS"
 	LIBS="$saved_LIBS"
+	AC_DEFINE(USE_NSPR_THREADS,1,[Define to use NSPR's threading functions.])
 	;;
 *)
 	RUNTIME_CFLAGS=
@@ -42,6 +43,7 @@ dirsrv)
 	if test x$ac_cv_header_slapi_plugin_h = xno ; then
 		AC_ERROR([<slapi-plugin.h> not found])
 	fi
+	AC_DEFINE(USE_PTHREADS,1,[Define to use POSIX threading functions.])
 esac
 
 mylibdir=`eval echo "$libdir" | sed "s,NONE,$ac_default_prefix,g"`

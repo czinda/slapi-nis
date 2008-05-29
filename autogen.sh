@@ -3,4 +3,4 @@ export CFLAGS="`rpm --eval '%{optflags}'` -Wall -Wimplicit -Wextra -Wuninitializ
 libarch=`gcc --print-multi-os-directory`
 usrlibarch=`cd /usr/lib/$libarch; /bin/pwd`
 libarch=`basename $usrlibarch`
-./configure --prefix=/usr --sysconfdir=/etc --libdir=/usr/$libarch --enable-maintainer-mode --with-server=dirsrv
+./configure --prefix=/usr --sysconfdir=/etc --libdir=/usr/$libarch --enable-maintainer-mode --with-server=dirsrv "$@"

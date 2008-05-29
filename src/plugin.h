@@ -23,7 +23,13 @@
 #define plugin_h
 
 struct plugin_state {
+#ifdef USE_PTHREADS
 	pthread_t tid;
+#elif defined(USE_NSPR_THREADS)
+	PRThread *tid;
+#else
+#error "Don't know which threading model to use!"
+#endif
 	char *plugin_base;
 	Slapi_ComponentId *plugin_identity;
 	Slapi_PluginDesc *plugin_desc;
