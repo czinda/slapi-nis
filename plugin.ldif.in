@@ -18,7 +18,7 @@ objectclass: nsSlapdPlugin
 objectclass: extensibleObject
 domain: @mydomain@
 map: passwd.byname
-base: cn=People, @suffix@
+base: cn=People, @mysuffix@
 
 dn: domain=@mydomain@+map=passwd.bynumber, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
@@ -26,7 +26,7 @@ objectclass: nsSlapdPlugin
 objectclass: extensibleObject
 domain: @mydomain@
 map: passwd.bynumber
-base: cn=People, @suffix@
+base: cn=People, @mysuffix@
 
 dn: domain=@mydomain@+map=group.byname, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
@@ -34,7 +34,7 @@ objectclass: nsSlapdPlugin
 objectclass: extensibleObject
 domain: @mydomain@
 map: group.byname
-base: cn=Groups, @suffix@
+base: cn=Groups, @mysuffix@
 
 dn: domain=@mydomain@+map=group.bynumber, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
@@ -42,5 +42,5 @@ objectclass: nsSlapdPlugin
 objectclass: extensibleObject
 domain: @mydomain@
 map: group.bynumber
-base: cn=Groups, @suffix@
+base: cn=Groups, @mysuffix@
 

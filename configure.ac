@@ -9,6 +9,7 @@ AC_ARG_WITH(domain,
 	    		   [select a default domain name]),
 	    mydomain=$withval,
 	    mydomain=example.com)
+mysuffix=`echo "$mydomain" | sed -e 's:^:dc=:g' -e 's:\.:, dc=:g'`
 AC_ARG_WITH(server,
 	    AS_HELP_STRING([--with-server=[[dirsrv]]],
 	    		   [select a specific server implementation (dirsrv)]),
@@ -59,6 +60,7 @@ esac
 
 AC_SUBST(myplugindir)
 AC_SUBST(mydomain)
+AC_SUBST(mysuffix)
 
 AC_CONFIG_HEADER(config.h)
 AC_OUTPUT(Makefile src/Makefile plugin.ldif)

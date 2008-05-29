@@ -1,5 +1,5 @@
 AM_CFLAGS = $(RUNTIME_CFLAGS)
-AM_LDFLAGS = -module -avoid-version
+AM_LDFLAGS = -module -avoid-version -export-symbols-regex nis_plugin_init
 LIBADD = $(RUNTIME_LIBS) -lnsl -lpthread
 
 plugindir = $(libdir)/dirsrv/plugins
