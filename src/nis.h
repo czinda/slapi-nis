@@ -1,10 +1,8 @@
 #ifndef nis_h
 #define nis_h
 
-#include <sys/types.h>
-#include <sys/socket.h>
-#include "plugin.h"
 #include "dispatch.h"
+struct plugin_state;
 
 struct dispatch_client_data;
 void nis_process_request(struct plugin_state *state,

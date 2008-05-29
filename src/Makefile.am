@@ -19,7 +19,7 @@ nis_plugin_la_SOURCES = \
 	plugin.c \
 	portmap.c
 
-EXTRA_LTLIBRARIES = dummy-nis-plugin.la
+noinst_LTLIBRARIES = dummy-nis-plugin.la
 dummy_nis_plugin_la_SOURCES = \
 	dispatch.c \
 	dummymap.c \

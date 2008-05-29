@@ -1,8 +1,22 @@
+#ifdef HAVE_CONFIG_H
+#include "../config.h"
+#endif
+
 #include <sys/types.h>
-#include <rpcsvc/yp.h>
 #include <fnmatch.h>
 #include <regex.h>
 #include <stdlib.h>
+
+#ifdef HAVE_DIRSRV_SLAPI_PLUGIN_H
+#include <nspr.h>
+#include <nss.h>
+#include <dirsrv/slapi-plugin.h>
+#else
+#include <slapi-plugin.h>
+#endif
+
+#include <rpcsvc/yp.h>
+
 #include "defaults.h"
 #include "format.h"
 #include "plugin.h"

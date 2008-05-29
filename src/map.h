@@ -1,5 +1,5 @@
-#include <rpc/xdr.h>
-
+#ifndef map_h
+#define map_h
 struct plugin_state;
 struct slapi_pblock;
 /* Functions to pull data out of maps. */
@@ -74,3 +74,4 @@ bool_t map_data_foreach_map(struct plugin_state *state, const char *domain_name,
 					 void *backend_data,
 					 void *cbdata),
 			    void *cbdata);
+#endif

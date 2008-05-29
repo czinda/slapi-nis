@@ -1,3 +1,7 @@
+#ifdef HAVE_CONFIG_H
+#include "../config.h"
+#endif
+
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
@@ -11,13 +15,21 @@
 #include <syslog.h>
 #include <unistd.h>
 
+#ifdef HAVE_DIRSRV_SLAPI_PLUGIN_H
+#include <nspr.h>
+#include <nss.h>
+#include <dirsrv/slapi-plugin.h>
+#else
+#include <slapi-plugin.h>
+#endif
+
 #include <rpc/rpc.h>
 #include <rpc/pmap_clnt.h>
 #include <rpcsvc/yp_prot.h>
 
+#include "plugin.h"
 #include "dispatch.h"
 #include "nis.h"
-#include "plugin.h"
 #include "portmap.h"
 
 #define MAX_CLIENT_IDLE (60 * 1000)

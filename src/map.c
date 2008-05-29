@@ -10,11 +10,15 @@
 #include <time.h>
 #include <unistd.h>
 
-#include <rpc/rpc.h>
-
+#ifdef HAVE_DIRSRV_SLAPI_PLUGIN_H
 #include <nspr.h>
-#include <secport.h>
-#include <plarenas.h>
+#include <nss.h>
+#include <dirsrv/slapi-plugin.h>
+#else
+#include <slapi-plugin.h>
+#endif
+
+#include <rpc/xdr.h>
 
 #include "backend.h"
 #include "dispatch.h"

@@ -8,6 +8,14 @@
 #include <time.h>
 #include <unistd.h>
 
+#ifdef HAVE_DIRSRV_SLAPI_PLUGIN_H
+#include <nspr.h>
+#include <nss.h>
+#include <dirsrv/slapi-plugin.h>
+#else
+#include <slapi-plugin.h>
+#endif
+
 #include <rpc/rpc.h>
 
 #include "dispatch.h"

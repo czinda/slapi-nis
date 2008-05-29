@@ -11,6 +11,14 @@
 #include <time.h>
 #include <unistd.h>
 
+#ifdef HAVE_DIRSRV_SLAPI_PLUGIN_H
+#include <nspr.h>
+#include <nss.h>
+#include <dirsrv/slapi-plugin.h>
+#else
+#include <slapi-plugin.h>
+#endif
+
 #include <rpc/rpc.h>
 #include <rpc/pmap_clnt.h>
 #include <rpcsvc/yp_prot.h>
@@ -266,12 +274,12 @@ nis_maplist_cb(const char *domain, const char *mapname,
 		next->map = strdup(mapname);
 		if (next->map == NULL) {
 			free(next);
-			return PR_TRUE;
+			return TRUE;
 		}
 		next->next = *list;
 		*list = next;
 	}
-	return PR_TRUE;
+	return TRUE;
 }
 static void
 nis_free_maplist_cb_result(struct ypmaplist **list)

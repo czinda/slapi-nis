@@ -7,7 +7,15 @@
 #include <string.h>
 #include <unistd.h>
 
+#ifdef HAVE_DIRSRV_SLAPI_PLUGIN_H
+#include <nspr.h>
+#include <nss.h>
 #include <dirsrv/slapi-plugin.h>
+#else
+#include <slapi-plugin.h>
+#endif
+
+#include <rpc/xdr.h>
 
 #include "backend.h"
 #include "plugin.h"
@@ -425,7 +433,7 @@ backend_entry_matches_map(struct backend_map_data *map_data,
 	 * means that it must be contained by one of the bases of the map. */
 	entry_sdn = slapi_sdn_new_ndn_byref(slapi_entry_get_ndn(e));
 	if (entry_sdn == NULL) {
-		return PR_FALSE;
+		return FALSE;
 	} else {
 		/* Check each base in turn. */
 		for (i = 0;
@@ -433,7 +441,7 @@ backend_entry_matches_map(struct backend_map_data *map_data,
 		     i++) {
 			base_sdn = slapi_sdn_new_dn_byval(map_data->bases[i]);
 			if (base_sdn == NULL) {
-				return PR_FALSE;
+				return FALSE;
 			} else {
 				if (slapi_sdn_scope_test(entry_sdn,
 							 base_sdn,
@@ -450,22 +458,22 @@ backend_entry_matches_map(struct backend_map_data *map_data,
 		}
 		/* If we ran out of bases to check, it doesn't match. */
 		if ((map_data->bases == NULL) || (map_data->bases[i] == NULL)) {
-			return PR_FALSE;
+			return FALSE;
 		}
 	}
 	/* If it's contained by a search base, compare it to the filter. */
 	filter = slapi_str2filter(map_data->filter);
 	if (filter == NULL) {
-		return PR_FALSE;
+		return FALSE;
 	} else {
 		if (slapi_vattr_filter_test(pb, e, filter, 0) != 0) {
 			/* Didn't match -- return. */
 			slapi_filter_free(filter, 1);
-			return PR_FALSE;
+			return FALSE;
 		}
 		slapi_filter_free(filter, 1);
 	}
-	return PR_TRUE;
+	return TRUE;
 }
 
 /* Add any map entries which correspond to a directory server entry in this
@@ -501,7 +509,7 @@ backend_add_entry_cb(const char *domain, const char *map, void *backend_data,
 		map_data_unset_entry_id(map_data->state,
 					map_data->domain, map_data->map,
 					cbdata->dn);
-		return PR_TRUE;
+		return TRUE;
 	}
 
 	/* Pull out the key and value. */
@@ -540,7 +548,7 @@ backend_add_entry_cb(const char *domain, const char *map, void *backend_data,
 	format_free_ndn_list(visited_dn_list);
 	format_free_data(value);
 	format_free_data(key);
-	return PR_TRUE;
+	return TRUE;
 }
 
 static int
@@ -647,7 +655,7 @@ backend_modify_entry_cb(const char *domain, const char *map, void *backend_data,
 		format_free_data(value);
 		format_free_data(key);
 	}
-	return PR_TRUE;
+	return TRUE;
 }
 
 static int
@@ -801,7 +809,7 @@ backend_modrdn_entry_cb(const char *domain, const char *map, void *backend_data,
 	format_free_data(value_post);
 	format_free_data(key_post);
 
-	return PR_TRUE;
+	return TRUE;
 }
 
 static int
@@ -856,7 +864,7 @@ backend_delete_entry_cb(const char *domain, const char *map, void *backend_data,
 			map_data->domain, map_data->map,
 			cbdata->dn);
 	map_data_unset_entry_id(map_data->state, domain, map, cbdata->dn);
-	return PR_TRUE;
+	return TRUE;
 }
 
 /* Called by the server when a directory server entry is deleted. */
