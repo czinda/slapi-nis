@@ -470,7 +470,7 @@ nis_process_request(struct plugin_state *state,
 {
 	XDR request_xdrs, reply_xdrs, auth_xdrs;
 	AUTH *request_auth, *reply_auth;
-	char reply_buf[64000], auth_buf[64000];
+	char reply_buf[64000], auth_buf[MAX_AUTH_BYTES];
 	struct rpc_msg request, reply;
 	int superuser, auth_flavor, auth_len;
 	struct ypresp_val reply_val;
