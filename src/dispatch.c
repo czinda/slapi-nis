@@ -15,10 +15,6 @@
 #include <rpc/pmap_clnt.h>
 #include <rpcsvc/yp_prot.h>
 
-#include <nspr.h>
-#include <secport.h>
-#include <plarenas.h>
-
 #include "dispatch.h"
 #include "nis.h"
 #include "plugin.h"

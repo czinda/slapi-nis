@@ -7,9 +7,6 @@
 #include <string.h>
 #include <unistd.h>
 
-#include <nspr.h>
-#include <secport.h>
-#include <plarenas.h>
 #include <dirsrv/slapi-plugin.h>
 
 #include "backend.h"
@@ -416,7 +413,7 @@ backend_startup(struct plugin_state *state)
 }
 
 /* Our postoperation callbacks. */
-static PRBool
+static bool_t
 backend_entry_matches_map(struct backend_map_data *map_data,
 			  Slapi_PBlock *pb, Slapi_Entry *e)
 {
@@ -481,7 +478,7 @@ struct backend_add_entry_cbdata {
 	char *dn;
 };
 
-static PRBool
+static bool_t
 backend_add_entry_cb(const char *domain, const char *map, void *backend_data,
 		     void *cbdata_ptr)
 {
@@ -578,7 +575,7 @@ struct backend_modify_entry_cbdata {
 	char *dn;
 };
 
-static PRBool
+static bool_t
 backend_modify_entry_cb(const char *domain, const char *map, void *backend_data,
 			void *cbdata_ptr)
 {
@@ -685,7 +682,7 @@ struct backend_modrdn_entry_cbdata {
 	char *dn_pre, *dn_post;
 };
 
-static PRBool
+static bool_t
 backend_modrdn_entry_cb(const char *domain, const char *map, void *backend_data,
 			void *cbdata_ptr)
 {
@@ -694,7 +691,7 @@ backend_modrdn_entry_cb(const char *domain, const char *map, void *backend_data,
 	char **visited_dn_list, *key_pre, *value_pre, *key_post, *value_post;
 	struct backend_map_data *map_data;
 	struct backend_modrdn_entry_cbdata *cbdata;
-	PRBool matched_pre, matched_post;
+	bool_t matched_pre, matched_post;
 
 	map_data = backend_data;
 	cbdata = cbdata_ptr;
@@ -843,7 +840,7 @@ struct backend_delete_entry_cbdata {
 	char *dn;
 };
 
-static PRBool
+static bool_t
 backend_delete_entry_cb(const char *domain, const char *map, void *backend_data,
 			void *cbdata_ptr)
 {

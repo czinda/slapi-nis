@@ -10,10 +10,6 @@
 
 #include <rpc/rpc.h>
 
-#include <nspr.h>
-#include <secport.h>
-#include <plarenas.h>
-
 #include "dispatch.h"
 #include "map.h"
 #include "nis.h"
