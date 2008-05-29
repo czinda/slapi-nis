@@ -1,8 +1,4 @@
-if GCC
-AM_CFLAGS = $(RUNTIME_CFLAGS) -Wall -Wimplicit -Wextra -Wuninitialized
-else
 AM_CFLAGS = $(RUNTIME_CFLAGS)
-endif
 AM_LDFLAGS = -module -avoid-version
 LIBADD = $(RUNTIME_LIBS) -lnsl -lpthread
 

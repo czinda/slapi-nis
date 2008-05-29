@@ -2,7 +2,7 @@ AC_INIT(slapi-nis,0.0)
 AM_INIT_AUTOMAKE(foreign)
 AC_PROG_LIBTOOL
 AM_CONDITIONAL(GCC,[test x$GCC = xyes])
-AC_CONFIG_HEADER(config.h)
+AM_MAINTAINER_MODE
 
 AC_ARG_WITH(domain,
 	    AS_HELP_STRING([--with-domain=[[example.com]]],
@@ -56,6 +56,9 @@ openldap)
 	myplugindir="$mylibdir/$PACKAGE"
 	;;
 esac
-AC_SUBST(myplugindir)
 
+AC_SUBST(myplugindir)
+AC_SUBST(mydomain)
+
+AC_CONFIG_HEADER(config.h)
 AC_OUTPUT(Makefile src/Makefile plugin.ldif)

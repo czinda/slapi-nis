@@ -1,1 +1,4 @@
-Unstable, incomplete.
+Incomplete.
+- NIS responses to TCP clients are not handled correctly.
+- Map updates are not thread-safe.
+- Maps can not (yet) be created and destroyed after the server has been started.
