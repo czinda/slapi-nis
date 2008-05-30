@@ -95,4 +95,7 @@ bool_t map_data_foreach_map(struct plugin_state *state, const char *domain_name,
 					 void *backend_data,
 					 void *cbdata),
 			    void *cbdata);
+void map_rdlock(void);
+void map_wrlock(void);
+void map_unlock(void);
 #endif

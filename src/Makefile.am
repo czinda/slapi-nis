@@ -12,7 +12,8 @@ nis_plugin_la_SOURCES = \
 	map.c \
 	nis.c \
 	plugin.c \
-	portmap.c
+	portmap.c \
+	wrap.c
 nis_plugin_la_LIBADD = $(RUNTIME_LIBS) -lnsl -lpthread
 
 noinst_LTLIBRARIES = dummy-nis-plugin.la

@@ -22,8 +22,9 @@
 #ifndef dispatch_h
 #define dispatch_h
 struct plugin_state;
+struct wrapped_thread;
 struct dispatch_client_data;
-void *dispatch_thread(void *p);
+void *dispatch_thread(struct wrapped_thread *t);
 typedef bool_t (dispatch_reply_fragment)(struct plugin_state *state,
 					 struct dispatch_client_data *cdata,
 					 struct rpc_msg *reply,

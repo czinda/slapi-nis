@@ -34,8 +34,7 @@ dirsrv)
 	fi
 	CFLAGS="$saved_CFLAGS"
 	LIBS="$saved_LIBS"
-	dnl AC_DEFINE(USE_NSPR_THREADS,1,[Define to use NSPR's threading functions.])
-	AC_DEFINE(USE_PTHREADS,1,[Define to use POSIX threading functions.])
+	AC_DEFINE(USE_NSPR_THREADS,1,[Define to use NSPR's threading functions.])
 	;;
 *)
 	RUNTIME_CFLAGS=
