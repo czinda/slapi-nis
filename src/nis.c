@@ -93,6 +93,7 @@ nis_match(struct plugin_state *state,
 	  struct ypresp_val *reply_val)
 {
 	struct ypreq_key req_key;
+	bool_t map_supported;
 
 	memset(&req_key, 0, sizeof(req_key));
 	memset(reply_val, 0, sizeof(*reply_val));
@@ -112,7 +113,10 @@ nis_match(struct plugin_state *state,
 					req_key.keydat.keydat_val,
 					reply_val->status);
 		} else {
-			reply_val->status = YP_NOKEY;
+			map_supported = FALSE;
+			map_supports_map(state, req_key.domain, req_key.map,
+					 &map_supported);
+			reply_val->status = map_supported ? YP_NOKEY : YP_NOMAP;
 		}
 		(*reply_fn)(state, cdata, reply, reply_xdrs, reply_buf);
 	} else {
@@ -436,6 +440,7 @@ nis_all(struct plugin_state *state,
 						     0, NULL);
 		}
 		/* Check if we even support the map. */
+		supported = FALSE;
 		if (!map_supports_map(state, req_nokey.domain, req_nokey.map,
 				      &supported) ||
 		    !supported) {
