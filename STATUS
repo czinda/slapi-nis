@@ -1,4 +1,3 @@
 Incomplete.
-- Map updates are not thread-safe.
 - Maps can not (yet) be created and destroyed after the server has been started.
 - No support for securenet or secure maps.
