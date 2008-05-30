@@ -76,7 +76,7 @@ struct dispatch_client {
 	ssize_t client_query_size;
 	void *client_query_cookie;
 	/* The reply to the client, when we're sending one. */
-	char client_outbuf[8192];
+	char client_outbuf[32768];
 	ssize_t client_outbuf_used;
 	/* This is a linked list. */
 	struct dispatch_client *client_next;
