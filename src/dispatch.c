@@ -70,7 +70,7 @@ struct dispatch_client {
 		client_replying_final,
 	} client_state;
 	/* The client's request while we're reading it. */
-	char client_inbuf[8192];
+	char client_inbuf[4096];
 	ssize_t client_inbuf_used;
 	char *client_query;
 	ssize_t client_query_size;
