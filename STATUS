@@ -1,4 +1,3 @@
 Incomplete.
-- Maps can not (yet) be created and destroyed after the server has been started.
 - Cross-entry updates don't work right.
 - No support for securenet or secure maps.
