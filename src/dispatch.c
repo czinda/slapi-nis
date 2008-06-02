@@ -126,6 +126,20 @@ dispatch_reply_fragment_dgram(struct plugin_state *state,
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
 				"error sending datagram reply -- too large?\n");
+		xdr_setpos(reply_xdrs, 0);
+		reply->rm_reply.rp_acpt.ar_stat = SYSTEM_ERR;
+		reply->rm_reply.rp_acpt.ar_results.proc = (xdrproc_t) &xdr_void;
+		reply->rm_reply.rp_acpt.ar_results.where = NULL;
+		if (xdr_replymsg(reply_xdrs, reply)) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"sending system-error response\n");
+			sendto(cdata->dgram.client_fd,
+			       cdata->dgram.reply_buf, xdr_getpos(reply_xdrs),
+			       0,
+			       &cdata->dgram.client_addr,
+			       cdata->dgram.client_addrlen);
+		}
 	}
 	return TRUE;
 }
