@@ -246,7 +246,7 @@ format_list(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 }
 
 /* Look up the entry matching a DN stored in the attribute named by the second
- * argument, pull out the values for the attribute named by the thirdd
+ * argument, pull out the values for the attribute named by the third
  * argument, and create a list separated by the first argument. */
 static int
 format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
@@ -1088,6 +1088,7 @@ format_format(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 			if (i == -ENOBUFS) {
 				if (buflen < MAX_BUFFER_SIZE) {
 					buflen *= 2;
+#if 0
 					slapi_log_error(SLAPI_LOG_PLUGIN,
 							spd_id,
 							"expansion of \"%s\" "
@@ -1096,6 +1097,7 @@ format_format(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 							fmt,
 							slapi_entry_get_ndn(e),
 							strerror(-i));
+#endif
 				} else {
 					slapi_log_error(SLAPI_LOG_PLUGIN,
 							spd_id,
