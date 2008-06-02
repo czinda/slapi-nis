@@ -383,6 +383,7 @@ struct nis_all_cookie {
 		cookie_first,
 		cookie_next,
 		cookie_this,
+		cookie_end0,
 		cookie_end1,
 		cookie_end2,
 	} state;
@@ -405,6 +406,7 @@ nis_all_make_cookie(enum nis_all_cookie_state state,
 		switch (cookie->state) {
 		case cookie_bad:
 		case cookie_first:
+		case cookie_end0:
 		case cookie_end1:
 		case cookie_end2:
 			break;
@@ -528,7 +530,7 @@ nis_all(struct plugin_state *state,
 							req_nokey.domain,
 							req_nokey.map);
 					skip = TRUE;
-					next_state = cookie_end1;
+					next_state = cookie_end0;
 				}
 				/* Try to queue the packet. */
 				nis_all_free_cookie(cookie);
@@ -538,8 +540,8 @@ nis_all(struct plugin_state *state,
 							 reply_xdrs,
 							 TRUE, FALSE)) {
 					/* Leave a note to choose the next
-					 * entry or send end1, whichever is
-					 * appropriate. */
+					 * entry or send end0 or end1,
+					 * whichever is appropriate. */
 					cookie = nis_all_make_cookie(next_state,
 								     reply_key->keydat_len,
 								     reply_key->keydat_val);
@@ -673,8 +675,35 @@ nis_all(struct plugin_state *state,
 							     reply_key->keydat_len,
 							     reply_key->keydat_val);
 				break;
+			case cookie_end0:
+				/* Send the end-of-map message as the first
+				 * result. */
+				memset(reply_key, 0, sizeof(*reply_key));
+				memset(reply_val, 0, sizeof(*reply_key));
+				reply_all->more = TRUE;
+				reply_all->ypresp_all_u.val.status = YP_NOMORE;
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+						state->plugin_desc->spd_id,
+						"all(%s/%s) no entries\n",
+						req_nokey.domain,
+						req_nokey.map);
+				if ((*reply_fragment_fn)(state, cdata,
+							 reply,
+							 reply_xdrs,
+							 TRUE, FALSE)) {
+					/* Leave a note to finish the reply. */
+					nis_all_free_cookie(cookie);
+					cookie = nis_all_make_cookie(cookie_end2,
+								     0, NULL);
+				} else {
+					/* Leave the note alone, so that we'll
+					 * have to try again. */
+					stop = TRUE;
+				}
+				break;
 			case cookie_end1:
-				/* Send the end-of-map message. */
+				/* Send the end-of-map message after having
+				 * sent one or more results. */
 				memset(reply_key, 0, sizeof(*reply_key));
 				memset(reply_val, 0, sizeof(*reply_key));
 				reply_all->more = TRUE;
