@@ -1042,19 +1042,28 @@ static char *
 format_format(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	      const char *fmt, char ***visited_ndns)
 {
-	char buf[YPMAXRECORD], *tmp;
+	char *buf, *tmp, *ret;
 	const char *match, *fmtstart, *fmtend;
-	unsigned int i, j;
+	unsigned int i, j, buflen;
 	int exp_len;
 
-	i = format_expand(state, pb, e, fmt, buf, sizeof(buf),
-			  visited_ndns, TRUE);
-	if (i < sizeof(buf)) {
-		buf[i] = '\0';
-		return strdup(buf);
-	} else {
+	buflen = state->max_value_size;
+	buf = malloc(buflen);
+	if (buf == NULL) {
 		return NULL;
 	}
+
+	i = format_expand(state, pb, e, fmt, buf, buflen, visited_ndns, TRUE);
+	if (i < buflen) {
+		buf[i] = '\0';
+		ret = strdup(buf);
+	} else {
+		ret = NULL;
+	}
+
+	free(buf);
+
+	return ret;
 }
 
 char *

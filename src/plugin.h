@@ -30,6 +30,7 @@ struct plugin_state {
 	Slapi_ComponentId *plugin_identity;
 	Slapi_PluginDesc *plugin_desc;
 	int pmap_client_socket;
+	int max_dgram_size, max_value_size;
 	int n_listeners;
 	struct {
 		int fd, port, pf, type;

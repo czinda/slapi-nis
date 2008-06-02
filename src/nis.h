@@ -31,6 +31,7 @@ void nis_process_request(struct plugin_state *state,
 			 dispatch_reply_fragment *reply_fragment,
 			 dispatch_reply *reply,
 			 struct dispatch_client_data *cdata,
+			 char *reply_buf, size_t reply_buf_size,
 			 void **continuation_cookie);
 
 #endif

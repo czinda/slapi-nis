@@ -46,8 +46,8 @@ dirsrv)
 	AC_DEFINE(USE_PTHREADS,1,[Define to use POSIX threading functions.])
 esac
 
-mylibdir=`eval echo "$libdir" | sed "s,NONE,$ac_default_prefix,g"`
-mylibdir=`eval echo "$mylibdir" | sed "s,NONE,$ac_prefix,g"`
+mylibdir=`eval echo "$libdir" | sed "s,NONE,${ac_default_prefix},g"`
+mylibdir=`eval echo "$mylibdir" | sed "s,NONE,${ac_prefix},g"`
 case "$server" in
 dirsrv)
 	myplugindir="$mylibdir/dirsrv/plugins"
@@ -63,6 +63,10 @@ esac
 AC_SUBST(myplugindir)
 AC_SUBST(mydomain)
 AC_SUBST(mysuffix)
+
+AC_DEFINE(DEFAULT_MAX_DGRAM_SIZE,YPMAXRECORD,[Define to the default maximum datagram reply size.])
+AC_DEFINE(DEFAULT_MAX_VALUE_SIZE,(256 * 1024),[Define to the default maximum map entry key and value size.])
+AC_DEFINE(DEFAULT_TARGET_REPLY_SIZE,(4 * 1024),[Define to the default target size for a connected reply fragment.])
 
 AC_CONFIG_HEADER(config.h)
 AC_OUTPUT(Makefile src/Makefile plugin.ldif)
