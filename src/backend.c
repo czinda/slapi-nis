@@ -50,7 +50,7 @@
 /* The data we ask the map cache to keep, for us, for each map. */
 struct backend_map_data {
 	struct plugin_state *state;
-	char *domain, *map, **bases, *filter, *key_fmt, *value_fmt;
+	char *domain, *map, **bases, *entry_filter, *key_format, *value_format;
 };
 
 /* Read the name of the NIS master. */
@@ -151,18 +151,23 @@ backend_dup_strlist(char **strlist)
 }
 
 static void
-backend_free_map_data(void *data)
+backend_free_map_data_contents(void *data)
 {
 	struct backend_map_data *map_data = data;
 	if (map_data != NULL) {
 		free(map_data->domain);
 		free(map_data->map);
 		free(map_data->bases);
-		free(map_data->filter);
-		free(map_data->key_fmt);
-		free(map_data->value_fmt);
-		free(map_data);
+		free(map_data->entry_filter);
+		free(map_data->key_format);
+		free(map_data->value_format);
 	}
+}
+static void
+backend_free_map_data(void *data)
+{
+	backend_free_map_data_contents(data);
+	free(data);
 }
 
 static struct backend_map_data *
@@ -177,15 +182,15 @@ backend_copy_cb_data(const struct backend_map_data *data)
 	ret->domain = strdup(data->domain);
 	ret->map = strdup(data->map);
 	ret->bases = backend_dup_strlist(data->bases);
-	ret->filter = strdup(data->filter);
-	ret->key_fmt = strdup(data->key_fmt);
-	ret->value_fmt = strdup(data->value_fmt);
+	ret->entry_filter = strdup(data->entry_filter);
+	ret->key_format = strdup(data->key_format);
+	ret->value_format = strdup(data->value_format);
 	if ((ret->domain == NULL) ||
 	    (ret->map == NULL) ||
 	    (ret->bases == NULL) ||
-	    (ret->filter == NULL) ||
-	    (ret->key_fmt == NULL) ||
-	    (ret->value_fmt == NULL)) {
+	    (ret->entry_filter == NULL) ||
+	    (ret->key_format == NULL) ||
+	    (ret->value_format == NULL)) {
 		backend_free_map_data(ret);
 		return NULL;
 	} return ret;
@@ -204,9 +209,9 @@ backend_map_entry_cb(Slapi_Entry *e, void *callback_data)
 	/* Pull out the key and value for the entry. */
 	visited_dn_list = NULL;
 	key = format_get_data(data->state, NULL, e,
-			      data->key_fmt, &visited_dn_list);
+			      data->key_format, &visited_dn_list);
 	value = format_get_data(data->state, NULL, e,
-				data->value_fmt, &visited_dn_list);
+				data->value_format, &visited_dn_list);
 	/* Pull out the NDN of this entry. */
 	dn = slapi_entry_get_ndn(e);
 	/* If we actually generated a value, then set it, otherwise clear it in
@@ -248,14 +253,15 @@ backend_map_entry_cb(Slapi_Entry *e, void *callback_data)
  * %% -> literal '%'
  */
 static char *
-backend_map_config_filter(const char *fmt, const char *domain, const char *map)
+backend_map_config_filter(const char *format,
+			  const char *domain, const char *map)
 {
 	char *ret;
 	int i, j, l;
 	l = 0;
-	for (i = 0; fmt[i] != '\0'; i++) {
-		if (fmt[i] == '%') {
-			switch (fmt[i + 1]) {
+	for (i = 0; format[i] != '\0'; i++) {
+		if (format[i] == '%') {
+			switch (format[i + 1]) {
 			case 'd':
 				l += strlen(domain);
 				i++;
@@ -277,9 +283,9 @@ backend_map_config_filter(const char *fmt, const char *domain, const char *map)
 		}
 	}
 	ret = malloc(l + 1);
-	for (i = j = 0; fmt[i] != '\0'; i++) {
-		if (fmt[i] == '%') {
-			switch (fmt[i + 1]) {
+	for (i = j = 0; format[i] != '\0'; i++) {
+		if (format[i] == '%') {
+			switch (format[i + 1]) {
 			case 'd':
 				strcpy(ret + j, domain);
 				i++;
@@ -292,18 +298,65 @@ backend_map_config_filter(const char *fmt, const char *domain, const char *map)
 				break;
 			case '%':
 				i++;
-				ret[j++] = fmt[i];
+				ret[j++] = format[i];
 				break;
 			default:
-				ret[j++] = fmt[i];
+				ret[j++] = format[i];
 				break;
 			}
 		} else {
-			ret[j++] = fmt[i];
+			ret[j++] = format[i];
 		}
 	}
 	ret[j] = '\0';
 	return ret;
+}
+
+/* Given an entry, read the map configuration. */
+static void
+backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
+			       const char *domain, const char *map,
+			       struct backend_map_data *ret)
+{
+	const char *default_filter, *default_key_format, *default_value_format;
+	char **bases, *entry_filter, *key_format, *value_format;
+	char **use_bases, *use_entry_filter, *use_key_format, *use_value_format;
+	/* Read the hard-coded defaults for a map with this name. */
+	defaults_get_map_config(map, &default_filter,
+				&default_key_format, &default_value_format);
+	/* Read the values from the configuration entry. */
+	bases = slapi_entry_attr_get_charray(e, "base");
+	entry_filter = slapi_entry_attr_get_charptr(e, "filter");
+	key_format = slapi_entry_attr_get_charptr(e, "keyFormat");
+	value_format = slapi_entry_attr_get_charptr(e, "valueFormat");
+	/* Build a filter, using either the configured value or the default as
+	 * a template, we need to do this because RFC2307bis sometimes stores
+	 * the map name in each entry, so it's useful to be able to filter on
+	 * it. */
+	use_entry_filter = backend_map_config_filter(entry_filter ?
+						     entry_filter :
+						     default_filter,
+						     domain, map);
+	use_key_format = key_format ?
+			 strdup(key_format) :
+			 strdup(default_key_format);
+	use_value_format = value_format ?
+			   strdup(value_format) :
+			   strdup(default_value_format);
+	use_bases = backend_dup_strlist(bases);
+	/* Free the values we read from the entry. */
+	slapi_ch_free_string(&value_format);
+	slapi_ch_free_string(&key_format);
+	slapi_ch_free_string(&entry_filter);
+	slapi_ch_array_free(bases);
+	/* Populate the returned structure. */
+	ret->state = state;
+	ret->domain = strdup(domain);
+	ret->map = strdup(map);
+	ret->bases = use_bases;
+	ret->entry_filter = use_entry_filter;
+	ret->key_format = use_key_format;
+	ret->value_format = use_value_format;
 }
 
 /* Given a directory server entry which represents a map's configuration, set
@@ -313,42 +366,11 @@ backend_map_config_entry(struct plugin_state *state, Slapi_Entry *e,
 			 const char *domain, const char *map)
 {
 	Slapi_PBlock *pb;
-	char **base;
 	int i;
-	char *entry_filter, *use_entry_filter, *key_format, *value_format;
-	const char *use_key_format, *use_value_format;
-	const char *default_filter, *default_key_format, *default_value_format;
 	struct backend_map_data cb_data;
 
 	pb = slapi_pblock_new();
-	/* Read the NIS entry search base, entry search filter, and the key and
-	 * value formats. */
-	defaults_get_map_config(map, &default_filter,
-				&default_key_format, &default_value_format);
-	base = slapi_entry_attr_get_charray(e, "base");
-	entry_filter = slapi_entry_attr_get_charptr(e, "filter");
-	key_format = slapi_entry_attr_get_charptr(e, "keyFormat");
-	value_format = slapi_entry_attr_get_charptr(e, "valueFormat");
-	/* Perform substitutions on the filter, so that it can include the map
-	 * name without having to explicitly list it.  We need this because
-	 * RFC2307bis actually stores the map name in each entry, so it's
-	 * useful to be able to filter on it. */
-	use_entry_filter = backend_map_config_filter(entry_filter ?
-						     entry_filter :
-						     default_filter,
-						     domain, map);
-	/* If the key and value formats aren't set, we'll use compiled-in
-	 * defaults. */
-	use_key_format = key_format ?  key_format : default_key_format;
-	use_value_format = value_format ? value_format : default_value_format;
-	/* Now get ready to search for entries which need to be in the map. */
-	cb_data.state = state;
-	cb_data.domain = (char *) domain;
-	cb_data.map = (char *) map;
-	cb_data.key_fmt = strdup(use_key_format);
-	cb_data.value_fmt = strdup(use_value_format);
-	cb_data.filter = use_entry_filter;
-	cb_data.bases = base;
+	backend_map_config_read_config(state, e, domain, map, &cb_data);
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			state->plugin_desc->spd_id,
 			"initializing map %s in %s (2)\n",
@@ -359,15 +381,17 @@ backend_map_config_entry(struct plugin_state *state, Slapi_Entry *e,
 	map_data_clear_map(state, domain, map);
 	/* Search under each base in turn, adding the matching directory
 	 * entries to the NIS maps. */
-	for (i = 0; (base != NULL) && (base[i] != NULL); i++) {
+	for (i = 0;
+	     (cb_data.bases != NULL) && (cb_data.bases[i] != NULL);
+	     i++) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
 				"searching %s for %s\n",
-				base[i], use_entry_filter);
+				cb_data.bases[i], cb_data.entry_filter);
 		slapi_search_internal_set_pb(pb,
-					     base[i],
+					     cb_data.bases[i],
 					     LDAP_SCOPE_SUB,
-					     use_entry_filter,
+					     cb_data.entry_filter,
 					     NULL, 0,
 					     NULL,
 					     NULL,
@@ -380,10 +404,7 @@ backend_map_config_entry(struct plugin_state *state, Slapi_Entry *e,
 		slapi_free_search_results_internal(pb);
 	}
 	/* Clean up. */
-	slapi_ch_free_string(&value_format);
-	slapi_ch_free_string(&key_format);
-	slapi_ch_free_string(&entry_filter);
-	slapi_ch_array_free(base);
+	backend_free_map_data_contents(&cb_data);
 	slapi_pblock_destroy(pb);
 	return 0;
 }
@@ -581,7 +602,7 @@ backend_entry_matches_map(struct backend_map_data *map_data,
 		}
 	}
 	/* If it's contained by a search base, compare it to the filter. */
-	filter = slapi_str2filter(map_data->filter);
+	filter = slapi_str2filter(map_data->entry_filter);
 	if (filter == NULL) {
 		return FALSE;
 	} else {
@@ -679,9 +700,9 @@ backend_add_entry_cb(const char *domain, const char *map, void *backend_data,
 	/* Pull out the key and value. */
 	visited_dn_list = NULL;
 	key = format_get_data(cbdata->state, cbdata->pb, cbdata->e,
-			      map_data->key_fmt, &visited_dn_list);
+			      map_data->key_format, &visited_dn_list);
 	value = format_get_data(cbdata->state, cbdata->pb, cbdata->e,
-				map_data->value_fmt, &visited_dn_list);
+				map_data->value_format, &visited_dn_list);
 
 	/* If we actually generated a value, then set it for all keys. */
 	if ((key != NULL) && (value != NULL)) {
@@ -783,10 +804,10 @@ backend_modify_entry_cb(const char *domain, const char *map, void *backend_data,
 		visited_dn_list = NULL;
 		key = format_get_data(cbdata->state, cbdata->pb,
 				      cbdata->e_post,
-				      map_data->key_fmt, &visited_dn_list);
+				      map_data->key_format, &visited_dn_list);
 		value = format_get_data(cbdata->state, cbdata->pb,
 					cbdata->e_post,
-					map_data->value_fmt, &visited_dn_list);
+					map_data->value_format, &visited_dn_list);
 		/* If we actually generated a value, then set it for all keys.
 		 * */
 		if ((key != NULL) && (value != NULL)) {
@@ -901,16 +922,16 @@ backend_modrdn_entry_cb(const char *domain, const char *map, void *backend_data,
 
 	/* Pull out the key and value for the old entry. */
 	key_pre = format_get_data(cbdata->state, cbdata->pb, cbdata->e_pre,
-				  map_data->key_fmt, NULL);
+				  map_data->key_format, NULL);
 	value_pre = format_get_data(cbdata->state, cbdata->pb, cbdata->e_pre,
-				    map_data->value_fmt, NULL);
+				    map_data->value_format, NULL);
 
 	/* Pull out the key and value for the new entry. */
 	visited_dn_list = NULL;
 	key_post = format_get_data(cbdata->state, cbdata->pb, cbdata->e_post,
-				   map_data->key_fmt, &visited_dn_list);
+				   map_data->key_format, &visited_dn_list);
 	value_post = format_get_data(cbdata->state, cbdata->pb, cbdata->e_post,
-				     map_data->value_fmt, &visited_dn_list);
+				     map_data->value_format, &visited_dn_list);
 
 	/* Now decide what to set, or unset, in this map. */
 	if (!matched_post || (key_post == NULL) || (value_post == NULL)) {
