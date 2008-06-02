@@ -428,8 +428,8 @@ backend_read_params(struct plugin_state *state)
 	int disposition, buffer_flags, ivalue, i;
 	unsigned int uvalue;
 	char *attrs[] = {
-		"max_value_size",
-		"max_dgram_size",
+		"nis-plugin-max-value-size",
+		"nis-plugin-max-dgram-size",
 		NULL,
 	};
 	/* Try to read our name from the top-level configuration node. */
@@ -458,7 +458,8 @@ backend_read_params(struct plugin_state *state)
 					   &disposition, &actual_attr,
 					   0, &buffer_flags) == 0) {
 			if (slapi_valueset_first_value(values, &value) == 0) {
-				if (strcmp(attrs[i], "max_value_size") == 0) {
+				switch (i) {
+				case 0: /* max value size */
 					uvalue = slapi_value_get_uint(value);
 					if (uvalue != 0) {
 						state->max_value_size = uvalue;
@@ -466,8 +467,14 @@ backend_read_params(struct plugin_state *state)
 						state->max_value_size =
 							DEFAULT_MAX_VALUE_SIZE;
 					}
-				} else
-				if (strcmp(attrs[i], "max_dgram_size") == 0) {
+					slapi_log_error(SLAPI_LOG_PLUGIN,
+							state->plugin_desc->spd_id,
+							"backend_read_params: "
+							"setting max value "
+							"size %u\n",
+							state->max_value_size);
+					break;
+				case 1: /* max dgram size */
 					uvalue = slapi_value_get_uint(value);
 					if (uvalue != 0) {
 						state->max_dgram_size = uvalue;
@@ -475,6 +482,15 @@ backend_read_params(struct plugin_state *state)
 						state->max_dgram_size =
 							DEFAULT_MAX_DGRAM_SIZE;
 					}
+					slapi_log_error(SLAPI_LOG_PLUGIN,
+							state->plugin_desc->spd_id,
+							"backend_read_params: "
+							"setting max dgram "
+							"size %u\n",
+							state->max_dgram_size);
+					break;
+				default:
+					break;
 				}
 			}
 			slapi_vattr_values_free(&values, &actual_attr,
