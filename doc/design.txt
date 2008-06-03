@@ -102,14 +102,14 @@ server has not yet dropped privileges, and the portmapper will not allow
 registrations to unprivileged clients.)  The plugin then starts a
 listening thread to handle its clients.
 
-[The plugin listens for datagram queries from clients, processing them
- as they come in, as well as answering connections from clients.
- Because connected clients may not always transmit an entire request at
- once, and because the server may find itself unable to transmit an
- entire response at once, it buffers traffic for connected clients,
- multiplexing the work it does for all of its clients from inside of the
- thread.]  The actual protocol datagram parsing is performed by libnsl,
- which is provided as a part of the C library.
+The plugin listens for datagram queries from clients, processing them
+as they come in, as well as answering connections from clients.
+Because connected clients may not always transmit an entire request at
+once, and because the server may find itself unable to transmit an
+entire response at once, it buffers traffic for connected clients,
+multiplexing the work it does for all of its clients from inside of the
+thread.]  The actual protocol datagram parsing is performed by libnsl,
+which is provided as a part of the C library.
 
 [Unless explicitly disabled in the module's configuration or in a
  map's configuration, the local /etc/securenets file is consulted to
@@ -128,13 +128,7 @@ configurable via internal APIs -- the map cache itself has no forehand
 knowledge of domain names, map names, or formats, as it merely models
 data in the way that a NIS server might.
 
-[While currently the cache is implemented in a prototyping-friendly list
- of lists structure, I anticipate that searching through maps of larger
- than trivial size will be expensive enough that a better internal
- representation will need to be used.  The main requirement from the NIS
- protocol-handler side is the ability to find a given key and/or the
- successor key for a given key, and their matching data items.  The
- backend requires that the cache also be able to track one or more DNs
+[The backend requires that the cache also be able to track one or more DNs
  which are relevant to the value which is being stored for a given key
  in the map, so that it can be updated if a directory entry with that DN
  is added, removed, modified, or renamed.]
@@ -155,8 +149,8 @@ cache.  At startup time, it configures the map cache with the list of
 domains and maps, and populates the maps with initial data.  Using
 postoperation plugin hooks, the backend interface also notes when
 entries are added, modified, renamed (modrdn'd), or deleted from the
-directory server.  It uses this information to [create or destroy maps in
-the map cache, and to] add, remove, or update entries in the map cache's
+directory server.  It uses this information to create or destroy maps in
+the map cache, and to add, remove, or update entries in the map cache's
 maps, thereby ensuring that the map cache always reflects the current
 contents of the directory server.
 
@@ -167,16 +161,15 @@ plugin's entry, the backend checks for entries with these attributes:
  * map
  * base
  * filter
- * key[Format]
- * value[Format]
+ * keyFormat
+ * valueFormat
 The backend then instructs the map cache to prepare to hold a map in the
 given domain with the given map name, and then performs a subtree search
 under the specified base for entries which match the provided filter.
-Each found entry is then "added" to the map, using the value of the
-attribute named by the "key[Format]" as the key for the entry in the
-map, with the corresponding value in the map being the value of the
-attribute named by the "value" [being constructed using the format
-specifier given as the "valueFormat"].
+Each found entry is then "added" to the map, using the format specifier
+stored in "keyFormat" to construct the key for the entry in the map,
+with the corresponding value in the map being constructed using the
+format specifier given as the "valueFormat".
 
 The "valueFormat" specifier resembles an RPM format specifier, and can
 include the values of multiple attributes in any part of the specifier.
@@ -208,13 +201,18 @@ processes zero or more values of the "memberUid" attribute and
 concatenates them together with a "," separator, to generate the list
 of group members.
 
-[The filter, key, and value have sensible defaults for the maps which we
- expect to be using -- this is important because it's easy to subtly
- construct malformed result strings which could trigger undefined
- behavior on clients -- for example by leaving the user's numeric UID
- empty in a passwd entry, which may be treated as "0" by inattentive
- clients.]
+The filter, key, and value have sensible defaults for the maps which we
+expect to be using -- this is important because it's easy to subtly
+construct malformed result strings which could trigger undefined
+behavior on clients -- for example by leaving the user's numeric UID
+empty in a passwd entry, which may be treated as "0" by inattentive
+clients.
 
-[The format specifier includes function-like invocations to allow the
- backend to be instructed to chase references to other entries, for
- example to handle flattening of nested groups or netgroups.]
+The format specifier includes function-like invocations to allow the
+backend to be instructed to chase references to other entries, for
+example to handle flattening of nested groups or netgroups.
+
+A function-like invocation expects a comma-separated list of
+double-quoted arguments. and any arguments which contain a double-quote
+need to escape the double-quote using a '\' character -- this character
+itself also needs to be escaped whenever it appears.

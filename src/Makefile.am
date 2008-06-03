@@ -1,27 +1,43 @@
 AM_CFLAGS = $(RUNTIME_CFLAGS)
 AM_LDFLAGS = -module -avoid-version -export-symbols-regex nis_plugin_init
+LIBPTHREAD = @LIBPTHREAD@
 LIBWRAP = @LIBWRAP@
 
 plugindir = $(libdir)/dirsrv/plugins
+dist_noinst_SCRIPTS = ypmaplist.py
 
 plugin_LTLIBRARIES = nis-plugin.la
 nis_plugin_la_SOURCES = \
 	backend.c \
-	dispatch.c \
-	format.c \
+	backend.h \
 	defaults.c \
+	defaults.h \
+	dispatch.c \
+	dispatch.h \
+	format.c \
+	format.h \
 	map.c \
+	map.h \
 	nis.c \
+	nis.h \
 	plugin.c \
+	plugin.h \
 	portmap.c \
-	wrap.c
-nis_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBWRAP) -lnsl -lpthread
+	portmap.h \
+	wrap.c \
+	wrap.h
+nis_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBWRAP) -lnsl $(LIBPTHREAD)
 
 noinst_LTLIBRARIES = dummy-nis-plugin.la
 dummy_nis_plugin_la_SOURCES = \
 	dispatch.c \
+	dispatch.h \
 	dummymap.c \
+	map.h \
 	nis.c \
+	nis.h \
 	plugin.c \
-	portmap.c
+	plugin.h \
+	portmap.c \
+	portmap.h
 dummy_nis_plugin_la_LIBADD = $(RUNTIME_LIBS) -lnsl -lpthread

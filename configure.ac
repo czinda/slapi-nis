@@ -64,7 +64,13 @@ dirsrv)
 		AC_ERROR([<slapi-plugin.h> not found])
 	fi
 	AC_DEFINE(USE_PTHREADS,1,[Define to use POSIX threading functions.])
+	saved_LIBS="$LIBS"
+	LIBS=
+	AC_CHECK_FUNC(pthread_create,,AC_CHECK_LIB(pthread,pthread_create))
+	LIBPTHREAD="$LIBS"
+	LIBS="$saved_LIBS"
 esac
+AC_SUBST(LIBPTHREAD)
 
 mylibdir=`eval echo "$libdir" | sed "s,NONE,${ac_default_prefix},g"`
 mylibdir=`eval echo "$mylibdir" | sed "s,NONE,${ac_prefix},g"`
