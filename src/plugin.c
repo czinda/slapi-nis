@@ -40,6 +40,10 @@
 #include <rpc/pmap_clnt.h>
 #include <rpcsvc/yp_prot.h>
 
+#ifdef HAVE_TCPD_H
+#include <tcpd.h>
+#endif
+
 #ifdef HAVE_DIRSRV_SLAPI_PLUGIN_H
 #include <nspr.h>
 #include <nss.h>
@@ -160,6 +164,22 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 	state->max_dgram_size = DEFAULT_MAX_DGRAM_SIZE;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_IDENTITY, &state->plugin_identity);
 	slapi_pblock_get(pb, SLAPI_TARGET_DN, &state->plugin_base);
+
+#ifdef HAVE_TCPD_H
+	state->request_info = malloc(sizeof(*(state->request_info)));
+	if ((state->request_info == NULL) ||
+	    (request_init(state->request_info, 0) != state->request_info) ||
+	    (request_set(state->request_info,
+			 RQ_DAEMON, plugin_description.spd_id,
+			 0) != state->request_info)) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error initializing tcp_wrappers for \"%s\"\n",
+				plugin_description.spd_id);
+		return state;
+	}
+#else
+	state->request_info = NULL;
+#endif
 
 	/* Create a socket for use in communicating with the portmapper. */
 	sockfd = socket(PF_INET, SOCK_DGRAM, 0);

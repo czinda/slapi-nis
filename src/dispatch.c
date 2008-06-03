@@ -35,6 +35,10 @@
 #include <syslog.h>
 #include <unistd.h>
 
+#ifdef HAVE_TCPD_H
+#include <tcpd.h>
+#endif
+
 #ifdef HAVE_DIRSRV_SLAPI_PLUGIN_H
 #include <nspr.h>
 #include <nss.h>
@@ -53,6 +57,10 @@
 #include "portmap.h"
 
 #define MAX_CLIENT_IDLE (60 * 1000)
+
+#ifndef TCPD_H
+struct request_info;
+#endif
 
 /* Handle all incoming data. */
 struct dispatch_client {
@@ -241,6 +249,18 @@ dispatch_dgram(struct plugin_state *state, int fd)
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"datagram request (%d bytes)\n", reqsize);
 
+	if ((request_set(state->request_info,
+			 RQ_CLIENT_SIN, &cdata.dgram.client_addr,
+			 0) == NULL) ||
+	    (fromhost(state->request_info),
+	     hosts_access(state->request_info) == 0)) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"datagram request denied by tcp_wrappers\n");
+	} else {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"datagram request permitted by tcp_wrappers\n");
+	}
+
 	/* Handle the request. */
 	nis_process_request(state, dgram, reqsize,
 			    &dispatch_reply_fragment_dgram,
@@ -306,9 +326,29 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 	}
 	fd = accept(fd, &client->client_addr, &client->client_addrlen);
 	if (fd == -1) {
+		free(workbuf);
+		free(outbuf);
 		free(client);
 		return NULL;
 	}
+#ifdef HAVE_TCPD_H
+	if ((request_set(state->request_info,
+			 RQ_CLIENT_SIN, &client->client_addr,
+			 0) == NULL) ||
+	    (fromhost(state->request_info),
+	     hosts_access(state->request_info) == 0)) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"tcp_wrappers rejected client on %d\n", fd);
+		close(fd);
+		free(workbuf);
+		free(outbuf);
+		free(client);
+		return NULL;
+	} else {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"tcp_wrappers allows client on %d\n", fd);
+	}
+#endif
 	flags = fcntl(fd, F_GETFL);
 	if ((flags & O_NONBLOCK) == 0) {
 		fcntl(fd, F_SETFL, flags | O_NONBLOCK);
@@ -564,6 +604,7 @@ dispatch_thread(struct wrapped_thread *t)
 	struct dispatch_client *clients, *client, *next, **list;
 	struct dispatch_client_data client_data;
 	struct plugin_state *state = wrap_thread_arg(t);
+	struct request_info *request_info;
 	struct pollfd *fds;
 	int i, n_fds, client_count;
 	ssize_t count;

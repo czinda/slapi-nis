@@ -24,6 +24,8 @@
 
 #include "wrap.h"
 
+struct request_info;
+
 struct plugin_state {
 	struct wrapped_thread *tid;
 	char *plugin_base;
@@ -31,6 +33,7 @@ struct plugin_state {
 	Slapi_PluginDesc *plugin_desc;
 	int pmap_client_socket;
 	int max_dgram_size, max_value_size;
+	struct request_info *request_info;
 	int n_listeners;
 	struct {
 		int fd, port, pf, type;
