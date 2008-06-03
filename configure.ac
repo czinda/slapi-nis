@@ -4,6 +4,26 @@ AC_PROG_LIBTOOL
 AM_CONDITIONAL(GCC,[test x$GCC = xyes])
 AM_MAINTAINER_MODE
 
+AC_ARG_WITH(tcp-wrappers,
+	    AS_HELP_STRING([--with-tcp-wrappers=AUTO]
+	    		   [use tcp-wrappers]),
+	    tcp_wrappers=$withval,tcp_wrappers=AUTO)
+AC_CHECK_HEADERS(tcpd.h)
+if test x$ac_cv_header_tcpd_h != xyes ; then
+	if test x$tcp_wrappers = xyes ; then
+		AC_MSG_ERROR([tcp-wrappers enabled but tcpd.h not found])
+	elif test x$tcp_wrappers != xno ; then
+		AC_MSG_WARN([tcp-wrappers enabled but tcpd.h not found])
+	fi
+else
+	saved_LIBS="$LIBS"
+	LIBS=
+	AC_CHECK_FUNC(hosts_access,,AC_CHECK_LIB(wrap,hosts_access))
+	LIBWRAP="$LIBS"
+	LIBS="$saved_LIBS"
+fi
+AC_SUBST(LIBWRAP)
+
 AC_ARG_WITH(domain,
 	    AS_HELP_STRING([--with-domain=[[example.com]]],
 	    		   [select a default domain name]),

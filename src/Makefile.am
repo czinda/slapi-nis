@@ -1,5 +1,6 @@
 AM_CFLAGS = $(RUNTIME_CFLAGS)
 AM_LDFLAGS = -module -avoid-version -export-symbols-regex nis_plugin_init
+LIBWRAP = @LIBWRAP@
 
 plugindir = $(libdir)/dirsrv/plugins
 
@@ -14,7 +15,7 @@ nis_plugin_la_SOURCES = \
 	plugin.c \
 	portmap.c \
 	wrap.c
-nis_plugin_la_LIBADD = $(RUNTIME_LIBS) -lnsl -lpthread
+nis_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBWRAP) -lnsl -lpthread
 
 noinst_LTLIBRARIES = dummy-nis-plugin.la
 dummy_nis_plugin_la_SOURCES = \
