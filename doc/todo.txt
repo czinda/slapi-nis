@@ -1,4 +1,1 @@
 * Speed up searches in the in-memory map more.
-* Add a "regmatch" function which will allow pulling the string
-  "hashhashhashh" out of a "{CRYPT}hashhashhashh" value for a multi-valued
-  userPassword attribute.
