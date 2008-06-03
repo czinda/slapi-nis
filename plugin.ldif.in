@@ -17,26 +17,46 @@ objectclass: top
 objectclass: extensibleObject
 domain: @mydomain@
 map: passwd.byname
-base: cn=People, @mysuffix@
+base: ou=People, @mysuffix@
 
 dn: domain=@mydomain@+map=passwd.bynumber, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
 objectclass: extensibleObject
 domain: @mydomain@
 map: passwd.bynumber
-base: cn=People, @mysuffix@
+base: ou=People, @mysuffix@
 
 dn: domain=@mydomain@+map=group.byname, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
 objectclass: extensibleObject
 domain: @mydomain@
 map: group.byname
-base: cn=Groups, @mysuffix@
+base: ou=Groups, @mysuffix@
 
 dn: domain=@mydomain@+map=group.bynumber, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
 objectclass: extensibleObject
 domain: @mydomain@
 map: group.bynumber
-base: cn=Groups, @mysuffix@
+base: ou=Groups, @mysuffix@
+
+dn: domain=@mydomain@+map=principals.byname, cn=NIS Server, cn=plugins, cn=config
+objectclass: top
+objectclass: extensibleObject
+domain: @mydomain@
+map: principals.byname
+base: ou=People, @mysuffix@
+filter: (&(krbPrincipalName=*)(uid=*))
+keyFormat: %{uid}
+valueFormat: %{uid}:%{krbPrincipalName}
+
+dn: domain=@mydomain@+map=principals.byprincipal, cn=NIS Server, cn=plugins, cn=config
+objectclass: top
+objectclass: extensibleObject
+domain: @mydomain@
+map: principals.byprincipal
+base: ou=People, @mysuffix@
+filter: (&(krbPrincipalName=*)(uid=*))
+keyFormat: %{krbPrincipalName}
+valueFormat: %{uid}:%{krbPrincipalName}
 
