@@ -1,10 +1,4 @@
-* Update the NIS protocol handler to multiplex work for clients in a
-  single thread.
 * Speed up searches in the in-memory map more.
-* Add/reconfigure/remove maps when entries in the configuration area are
-  added/modified/renamed/deleted.
-* Make map updates thread-safe.
-* Switch to autotools.
 * Add a "regmatch" function which will allow pulling the string
   "hashhashhashh" out of a "{CRYPT}hashhashhashh" value for a multi-valued
   userPassword attribute.
