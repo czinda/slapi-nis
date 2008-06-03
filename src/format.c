@@ -67,7 +67,7 @@ format_free_ndn_list(char **ndn_list)
 	}
 }
 
-/* Parse an argument list. */
+/* Parse an argument string into an array of arguments. */
 static void
 format_free_parsed_args(char **argv)
 {
@@ -449,21 +449,23 @@ format_merge(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 /* Look up the entry's values for the attribute named by the first argument,
  * and use the callback to check if they match the second argument.  If we find
  * exactly one match, store it in the output buffer, otherwise store the text
- * of the third argument if given, or return an error if no third argument was
- * given. */
+ * of the default_arg'th argument if given, or return an error if no
+ * default_arg'th argument was given. */
 static int
 format_match_generic(struct plugin_state *state,
 		     Slapi_PBlock *pb, Slapi_Entry *e,
-		     const char *args, char *outbuf, int outbuf_len,
+		     const char *args, int min_args, int default_arg,
+		     char *outbuf, int outbuf_len,
 		     char ***visited_ndns,
 		     const char *fnname,
-		     bool_t (*match_fn)(const char *pattern, const char *value))
+		     char * (*match_fn)(const char *pattern, const char *value,
+		     			char **argv))
 {
 	Slapi_ValueSet *values;
 	Slapi_Value *value;
-	const char *cvalue, *matched;
-	char *actual_attr, **argv;
-	int i, count, argc, disposition, buffer_flags, ret, len;
+	const char *cvalue;
+	char *actual_attr, **argv, *tmp, *matched;
+	int i, count, matched_index, argc, disposition, buffer_flags, ret, len;
 
 	ret = format_parse_args(state, args, &argc, &argv);
 	if (ret != 0) {
@@ -471,9 +473,10 @@ format_match_generic(struct plugin_state *state,
 				"%s: error parsing arguments\n", fnname);
 		return -EINVAL;
 	}
-	if (argc < 2) {
+	if (argc < min_args) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"%s: requires at least 2 arguments\n", fnname);
+				"%s: requires at least %d arguments\n",
+				fnname, min_args);
 		format_free_parsed_args(argv);
 		return -EINVAL;
 	}
@@ -488,23 +491,25 @@ format_match_generic(struct plugin_state *state,
 		     i != -1;
 		     i = slapi_valueset_next_value(values, i, &value)) {
 			cvalue = slapi_value_get_string(value);
-			if (match_fn(argv[1], cvalue)) {
+			tmp = match_fn(argv[1], cvalue, argv + 2);
+			if (tmp != NULL) {
 				count++;
 				if (count > 1) {
 					break;
 				}
-				matched = cvalue;
+				free(matched);
+				matched = tmp;
 			}
 		}
 	} else {
-		if (argv[2] != NULL) {
+		if (argv[default_arg] != NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"%s: no values found for "
 					"\"%s\", using default value \"%s\"\n",
-					fnname, argv[1], argv[2]);
+					fnname, argv[1], argv[default_arg]);
 			count = 1;
-			matched = argv[2];
+			matched = strdup(argv[default_arg]);
 		} else {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
@@ -518,13 +523,13 @@ format_match_generic(struct plugin_state *state,
 	switch (count) {
 	case 0:
 		/* No matches. */
-		if (argv[2] != NULL) {
+		if (argv[default_arg] != NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"%s: no matching values for "
 					"\"%s\", using default value \"%s\"\n",
-					fnname, argv[1], argv[2]);
-			matched = argv[2];
+					fnname, argv[1], argv[default_arg]);
+			matched = strdup(argv[default_arg]);
 		} else {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
@@ -544,13 +549,14 @@ format_match_generic(struct plugin_state *state,
 		break;
 	default:
 		/* Too many matches. */
-		if (argv[2] != NULL) {
+		if (argv[default_arg] != NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"%s: too many matching values for "
 					"\"%s\", using default value \"%s\"\n",
-					fnname, argv[1], argv[2]);
-			matched = argv[2];
+					fnname, argv[1], argv[default_arg]);
+			free(matched);
+			matched = strdup(argv[default_arg]);
 		} else {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
@@ -561,6 +567,7 @@ format_match_generic(struct plugin_state *state,
 				slapi_vattr_values_free(&values, &actual_attr,
 							buffer_flags);
 			}
+			free(matched);
 			format_free_parsed_args(argv);
 			return -ENOENT;
 		}
@@ -574,6 +581,7 @@ format_match_generic(struct plugin_state *state,
 			slapi_vattr_values_free(&values, &actual_attr,
 						buffer_flags);
 		}
+		free(matched);
 		format_free_parsed_args(argv);
 		return -ENOBUFS;
 	}
@@ -581,15 +589,16 @@ format_match_generic(struct plugin_state *state,
 	if (values != NULL) {
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 	}
+	free(matched);
 	format_free_parsed_args(argv);
 	return len;
 }
 
 /* Check for glob-style matched values. */
-static bool_t
-format_match_cb(const char *pattern, const char *value)
+static char *
+format_match_cb(const char *pattern, const char *value, char **argv)
 {
-	return fnmatch(pattern, value, 0) == 0;
+	return (fnmatch(pattern, value, 0) == 0) ? strdup(value) : NULL;
 }
 static int
 format_match(struct plugin_state *state,
@@ -597,25 +606,25 @@ format_match(struct plugin_state *state,
 	     const char *args, char *outbuf, int outbuf_len,
 	     char ***visited_ndns)
 {
-	return format_match_generic(state, pb, e, args,
+	return format_match_generic(state, pb, e, args, 2, 2,
 				    outbuf, outbuf_len, visited_ndns,
 				    "format_match", format_match_cb);
 }
 
 /* Check for a regex match. */
-static bool_t
-format_regmatch_cb(const char *pattern, const char *value)
+static char *
+format_regmatch_cb(const char *pattern, const char *value, char **argv)
 {
 	regex_t reg;
 	regmatch_t matches;
 	bool_t matched;
 	memset(&reg, 0, sizeof(reg));
-	if (regcomp(&reg, pattern, REG_NOSUB) != 0) {
-		return PR_FALSE;
+	if (regcomp(&reg, pattern, REG_EXTENDED | REG_NOSUB) != 0) {
+		return NULL;
 	}
 	matched = (regexec(&reg, value, 1, &matches, 0) == 0);
 	regfree(&reg);
-	return matched;
+	return matched ? strdup(value) : NULL;
 }
 static int
 format_regmatch(struct plugin_state *state,
@@ -623,9 +632,128 @@ format_regmatch(struct plugin_state *state,
 	        const char *args, char *outbuf, int outbuf_len,
 	        char ***visited_ndns)
 {
-	return format_match_generic(state, pb, e, args,
+	return format_match_generic(state, pb, e, args, 2, 2,
 				    outbuf, outbuf_len, visited_ndns,
 				    "format_regmatch", format_regmatch_cb);
+}
+
+/* Check for a regex match and build a custom result from the matching value. */
+static char *
+format_regsub_cb(const char *pattern, const char *value, char **argv)
+{
+	regex_t reg;
+	regmatch_t matches[10];
+	bool_t matched;
+	int i, j, m, len;
+	char *template, *ret;
+	memset(&reg, 0, sizeof(reg));
+	if (regcomp(&reg, pattern, REG_EXTENDED) != 0) {
+		return NULL;
+	}
+	memset(&matches, 0, sizeof(matches));
+	i = regexec(&reg, value,
+		    sizeof(matches) / sizeof(matches[0]), &matches[0],
+		    0);
+	matched = (i == 0);
+	regfree(&reg);
+	if (!matched) {
+		return NULL;
+	}
+	template = argv[0];
+	for (i = 0, len = 0; (template != NULL) && (template[i] != '\0'); i++) {
+		switch (template[i]) {
+		case '%':
+			i++;
+			switch (template[i]) {
+			case '%':
+				len++;
+				continue;
+				break;
+			case '0':
+			case '1':
+			case '2':
+			case '3':
+			case '4':
+			case '5':
+			case '6':
+			case '7':
+			case '8':
+			case '9':
+				m = template[i] - '0';
+				if (matches[m].rm_so != -1) {
+					len += (matches[m].rm_eo -
+					        matches[m].rm_so);
+				}
+				continue;
+				break;
+			default:
+				len++;
+				break;
+			}
+			break;
+		default:
+			len++;
+			break;
+		}
+	}
+	ret = malloc(len + 1);
+	if (ret == NULL) {
+		return NULL;
+	}
+	for (i = 0, j = 0;
+	     (template != NULL) && (template[i] != '\0') && (j < len);
+	     i++) {
+		switch (template[i]) {
+		case '%':
+			i++;
+			switch (template[i]) {
+			case '%':
+				ret[j++] = template[i];
+				continue;
+				break;
+			case '0':
+			case '1':
+			case '2':
+			case '3':
+			case '4':
+			case '5':
+			case '6':
+			case '7':
+			case '8':
+			case '9':
+				m = template[i] - '0';
+				if (matches[m].rm_so != -1) {
+					memcpy(ret + j,
+					       value + matches[m].rm_so,
+					       matches[m].rm_eo -
+					       matches[m].rm_so);
+					j += (matches[m].rm_eo -
+					      matches[m].rm_so);
+				}
+				continue;
+				break;
+			default:
+				ret[j++] = template[i];
+				break;
+			}
+			break;
+		default:
+			ret[j++] = template[i];
+			break;
+		}
+	}
+	ret[j] = '\0';
+	return ret;
+}
+static int
+format_regsub(struct plugin_state *state,
+	      Slapi_PBlock *pb, Slapi_Entry *e,
+	      const char *args, char *outbuf, int outbuf_len,
+	      char ***visited_ndns)
+{
+	return format_match_generic(state, pb, e, args, 3, 3,
+				    outbuf, outbuf_len, visited_ndns,
+				    "format_regsub", format_regsub_cb);
 }
 
 /* Choose a formatting function by name. */
@@ -647,6 +775,7 @@ format_lookup_fn(const char *fnname)
 		{"merge", format_merge},
 		{"match", format_match},
 		{"regmatch", format_regmatch},
+		{"regsub", format_regsub},
 	};
 	for (i = 0; i < sizeof(fns) / sizeof(fns[0]); i++) {
 		if ((fns[i].name != NULL) &&
