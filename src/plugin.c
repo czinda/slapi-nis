@@ -175,7 +175,7 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"error initializing tcp_wrappers for \"%s\"\n",
 				plugin_description.spd_id);
-		return state;
+		return -1;
 	}
 #else
 	state->request_info = NULL;
