@@ -213,9 +213,9 @@ backend_map_config_entry_add_one_cb(Slapi_Entry *e, void *callback_data)
 	data = callback_data;
 	/* Pull out the key and value for the entry. */
 	visited_dn_list = NULL;
-	key = format_get_data(data->state, NULL, e,
+	key = format_get_data(data->state, NULL, e, data->domain, data->map,
 			      data->key_format, &visited_dn_list);
-	value = format_get_data(data->state, NULL, e,
+	value = format_get_data(data->state, NULL, e, data->domain, data->map,
 				data->value_format, &visited_dn_list);
 	/* Pull out the NDN of this entry. */
 	ndn = slapi_entry_get_ndn(e);
@@ -626,6 +626,44 @@ backend_map_config_entry_delete_cb(Slapi_Entry *e, void *callback_data)
 	slapi_ch_array_free(maps);
 	slapi_ch_array_free(domains);
 	return 0;
+}
+
+struct backend_get_map_config_cb {
+	const char *domain, *map;
+	struct backend_map_data *map_data;
+};
+
+static bool_t
+backend_get_map_config_cb(const char *domain, const char *map,
+			  void *backend_data, void *callback_data)
+{
+	struct backend_get_map_config_cb *cbdata;
+	cbdata = callback_data;
+	if ((strcmp(domain, cbdata->domain) == 0) &&
+	    (strcmp(map, cbdata->map) == 0)) {
+		cbdata->map_data = backend_data;
+		return FALSE;
+	}
+	return TRUE;
+}
+
+void
+backend_get_map_config(struct plugin_state *state,
+		       const char *domain, const char *map,
+		       const char ***bases, const char **entry_filter)
+{
+	struct backend_get_map_config_cb cbdata;
+	cbdata.domain = domain;
+	cbdata.map = map;
+	cbdata.map_data = NULL;
+	map_data_foreach_map(state, NULL, backend_get_map_config_cb, &cbdata);
+	if (cbdata.map_data != NULL) {
+		*bases = (const char **) cbdata.map_data->bases;
+		*entry_filter = cbdata.map_data->entry_filter;
+	} else {
+		*bases = NULL;
+		*entry_filter = NULL;
+	}
 }
 
 /* Our postoperation callbacks. */
