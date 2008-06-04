@@ -496,6 +496,19 @@ map_next(struct plugin_state *state,
 	return TRUE;
 }
 
+/* Check if there's an entry with a specific ID. */
+bool_t
+map_data_check_entry(struct plugin_state *state,
+		     const char *domain_name, const char *map_name,
+		     const char *id)
+{
+	return (map_data_find_map_entry_id(state,
+					   map_data_find_map(state,
+					   		     domain_name,
+							     map_name),
+					   id) != NULL);
+}
+
 /* Remove all of the entries in a map. */
 static void
 map_data_clear_map_map(struct plugin_state *state, struct map *map)
