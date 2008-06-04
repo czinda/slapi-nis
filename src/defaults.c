@@ -33,8 +33,8 @@
 #define DEFAULT_VALUE_FORMAT "%{nisMapEntry}"
 #define DEFAULT_REFERRED NULL
 
-static char *user_referred[] = {"member", NULL};
-static char *group_referred[] = {"memberOf", NULL};
+static char *user_referred[] = {"memberOf", NULL};
+static char *group_referred[] = {"member", "uniqueMember", NULL};
 
 static struct configuration {
 	char *map;

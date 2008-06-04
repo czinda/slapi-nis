@@ -309,7 +309,7 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		if (ref == NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"deref: failure reading entry \"%s\"",
+					"deref: failure reading entry \"%s\"\n",
 					slapi_sdn_get_ndn(refdn));
 			slapi_sdn_free(&refdn);
 			continue;
