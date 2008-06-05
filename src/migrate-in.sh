@@ -74,6 +74,7 @@ migrate_passwd() {
 		if $rfc2307bis || $ipa ; then
 			grep -v '^$' <<- EOF
 			objectClass: inetOrgPerson
+			objectClass: inetUser
 			objectClass: organizationalPerson
 			objectClass: person
 			cn: ${cn:-$uid}
