@@ -45,7 +45,7 @@
 #include "plugin.h"
 #include "map.h"
 
-#define MAP_CONFIGURATION_FILTER "(objectClass=*)(base=*)(domain=*)(map=*)"
+#define MAP_CONFIGURATION_FILTER "(objectClass=*)(" MAP_CONFIGURATION_BASE_ATTR "=*)(" MAP_CONFIGURATION_DOMAIN_ATTR "=*)(" MAP_CONFIGURATION_MAP_ATTR "=*)"
 
 /* The data we ask the map cache to keep, for us, for each map. */
 struct backend_map_data {
@@ -786,7 +786,7 @@ backend_get_map_config_entry_cb(Slapi_Entry *e, void *callback_data)
 
 	values = NULL;
 	value = NULL;
-	if (slapi_vattr_values_get(e, "base", &values,
+	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_BASE_ATTR, &values,
 				   &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		count = slapi_valueset_count(values);
@@ -802,7 +802,7 @@ backend_get_map_config_entry_cb(Slapi_Entry *e, void *callback_data)
 		}
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 	}
-	if (slapi_vattr_values_get(e, "filter", &values,
+	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_FILTER_ATTR, &values,
 				   &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		if (slapi_valueset_first_value(values, &value) != -1) {
@@ -830,7 +830,10 @@ backend_get_map_config(struct plugin_state *state,
 	struct backend_get_map_config_cb cbdata;
 
 	/* Build the search filter. */
-	filter = malloc(strlen("(&(domain=)(map=)(base=*))") +
+	filter = malloc(strlen("(&("
+			       MAP_CONFIGURATION_DOMAIN_ATTR "=)("
+			       MAP_CONFIGURATION_MAP_ATTR "=)("
+			       MAP_CONFIGURATION_BASE_ATTR "=*))") +
 			strlen(domain) + strlen(map) +
 			strlen(MAP_CONFIGURATION_FILTER) + 1);
 	if (filter == NULL) {
@@ -840,7 +843,10 @@ backend_get_map_config(struct plugin_state *state,
 				"\"%s\"/\"%s\"!\n", domain, map);
 		return;
 	}
-	sprintf(filter, "(&(domain=%s)(map=%s)(base=*)%s)",
+	sprintf(filter, "(&("
+		MAP_CONFIGURATION_DOMAIN_ATTR "=%s)("
+		MAP_CONFIGURATION_MAP_ATTR "=%s)("
+		MAP_CONFIGURATION_BASE_ATTR "=*)%s)",
 		domain, map, MAP_CONFIGURATION_FILTER);
 
 	/* Perform the search. */
