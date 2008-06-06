@@ -33,47 +33,38 @@
 #define DEFAULT_VALUE_FORMAT "%{nisMapEntry}"
 #define DEFAULT_REFERRED NULL
 
-static char *user_referred[] = {"memberOf", NULL};
-static char *group_referred[] = {"member", "uniqueMember", NULL};
-
 static struct configuration {
 	char *map;
 	enum { config_exact, config_glob } config_match;
-	char *filter, *key_format, *value_format, **referred;
+	char *filter, *key_format, *value_format;
 } config[] = {
 	{"passwd.byname", config_exact,
 	 "(objectClass=posixAccount)",
 	 "%{uid}",
-	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn}}:%{homeDirectory:-/}:%{loginShell:-}",
-	 user_referred},
+	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn}}:%{homeDirectory:-/}:%{loginShell:-}"},
 	{"passwd.bynumber", config_exact,
 	 "(objectClass=posixAccount)",
 	 "%{uidNumber}",
-	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn}}:%{homeDirectory:-/}:%{loginShell:-}",
-	 user_referred},
+	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn}}:%{homeDirectory:-/}:%{loginShell:-}"},
 	{"group.byname", config_exact,
 	 "(objectClass=posixGroup)",
 	 "%{cn}",
-	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"member\\\",\\\"uid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\",\"%referred(\\\",\\\",\\\"passwd.byname\\\",\\\"memberOf\\\",\\\"uid\\\")\")",
-	 group_referred},
+	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"member\\\",\\\"uid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\",\"%referred(\\\",\\\",\\\"passwd.byname\\\",\\\"memberOf\\\",\\\"uid\\\")\")"},
 	{"group.bynumber", config_exact,
 	 "(objectClass=posixGroup)",
 	 "%{gidNumber}",
-	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"member\\\",\\\"uid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\",\"%referred(\\\",\\\",\\\"passwd.bynumber\\\",\\\"memberOf\\\",\\\"uid\\\")\")",
-	 group_referred},
+	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"member\\\",\\\"uid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\",\"%referred(\\\",\\\",\\\"passwd.bynumber\\\",\\\"memberOf\\\",\\\"uid\\\")\")"},
 	{"auto.*", config_glob,
 	 "(objectClass=automount)",
 	 "%{automountKey}",
-	 "%{automountInformation}",
-	 NULL},
+	 "%{automountInformation}"},
 };
 
 void
 defaults_get_map_config(const char *mapname,
 			const char **filter,
 			const char **key_format,
-			const char **value_format,
-			const char ***referred)
+			const char **value_format)
 {
 	unsigned int i;
 	if (filter) {
@@ -98,9 +89,6 @@ defaults_get_map_config(const char *mapname,
 				if (value_format) {
 					*value_format = config[i].value_format;
 				}
-				if (referred) {
-					*referred = (const char **) config[i].referred;
-				}
 			}
 			break;
 		case config_glob:
@@ -114,9 +102,6 @@ defaults_get_map_config(const char *mapname,
 				}
 				if (value_format) {
 					*value_format = config[i].value_format;
-				}
-				if (referred) {
-					*referred = (const char **) config[i].referred;
 				}
 			}
 			break;
