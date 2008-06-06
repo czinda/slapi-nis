@@ -24,10 +24,23 @@
 struct slapi_pblock;
 struct slapi_entry;
 struct plugin_state;
+
+struct format_inref_attr {
+	char *domain, *map, *attribute;
+};
+
+void format_free_attr_list(char **attr_list);
+char **format_dup_attr_list(char **attr_list);
+
+void format_free_inref_attrs(struct format_inref_attr **);
+struct format_inref_attr **format_dup_inref_attrs(struct format_inref_attr **);
+
 void format_free_data(char *data);
-void format_free_ndn_list(char **ndn_list);
 char *format_get_data(struct plugin_state *state,
 		      struct slapi_pblock *pb, struct slapi_entry *e,
 		      const char *domain, const char *map,
-		      const char *fmt, char ***visited_ndn_list);
+		      const char *fmt,
+		      char ***ref_attrs,
+		      struct format_inref_attr ***inref_attrs);
+
 #endif
