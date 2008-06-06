@@ -43,4 +43,5 @@ char *format_get_data(struct plugin_state *state,
 		      char ***ref_attrs,
 		      struct format_inref_attr ***inref_attrs);
 
+char *format_escape_for_filter(const char *unescaped);
 #endif

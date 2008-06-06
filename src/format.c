@@ -638,7 +638,7 @@ format_referred(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	Slapi_Value *ref_value, *value;
 	Slapi_PBlock *local_pb;
 	int disposition, ref_disposition, buffer_flags, ref_buffer_flags;
-	char **argv, *attrs[2], *actual_attr, *actual_ref_attr, *filter;
+	char **argv, *attrs[2], *actual_attr, *actual_ref_attr, *filter, *tndn;
 	const char *sep, *cvalue, *cref;
 	char *map_filter, **map_bases;
 	struct format_referred_cbdata cbdata;
@@ -695,11 +695,22 @@ format_referred(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		format_add_inref_attrs(inref_attrs, domain, argv[1], argv[2]);
 	}
 
+	tndn = format_escape_for_filter(slapi_entry_get_ndn(e));
+	if (tndn == NULL) {
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				state->plugin_desc->spd_id,
+				"referred: out of memory\n");
+		backend_free_map_config(map_bases, map_filter);
+		slapi_pblock_destroy(local_pb);
+		format_free_parsed_args(argv);
+		return -ENOMEM;
+	}
+
 	/* Now just search through the entries used for the map. */
 	for (i = 0; (map_bases != NULL) && (map_bases[i] != NULL); i++) {
 		/* Build the search filter. */
 		filter = malloc(strlen(map_filter) + strlen(argv[2]) +
-				strlen(slapi_entry_get_ndn(e)) + 7);
+				strlen(tndn) + 7);
 		if (filter == NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
@@ -709,8 +720,7 @@ format_referred(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 			format_free_parsed_args(argv);
 			return -ENOMEM;
 		}
-		sprintf(filter, "(&(%s=%s)%s)", argv[2], slapi_entry_get_ndn(e),
-			map_filter);
+		sprintf(filter, "(&(%s=%s)%s)", argv[2], tndn, map_filter);
 		/* Set up the search. */
 		slapi_search_internal_set_pb(local_pb,
 					     map_bases[i], LDAP_SCOPE_SUB,
@@ -732,6 +742,7 @@ format_referred(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 			break;
 		}
 	}
+	free(tndn);
 
 	backend_free_map_config(map_bases, map_filter);
 	slapi_pblock_destroy(local_pb);
@@ -1648,5 +1659,56 @@ format_get_data(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		slapi_pblock_destroy(local_pb);
 	}
 
+	return ret;
+}
+
+char *
+format_escape_for_filter(const char *unescaped)
+{
+	int i, j, count;
+	char *ret;
+	for (i = 0, count = 0; unescaped[i] != 0; i++) {
+		switch (unescaped[i]) {
+		case '*':
+		case '(':
+		case ')':
+		case '\\':
+			count++;
+			break;
+		default:
+			break;
+		}
+	}
+	ret = malloc(i + (2 * count) + 1);
+	if (ret != NULL) {
+		for (i = 0, j = 0; unescaped[i] != 0; i++) {
+			switch (unescaped[i]) {
+			case '*':
+				ret[j++] = '\\';
+				ret[j++] = '2';
+				ret[j++] = 'a';
+				break;
+			case '(':
+				ret[j++] = '\\';
+				ret[j++] = '2';
+				ret[j++] = '8';
+				break;
+			case ')':
+				ret[j++] = '\\';
+				ret[j++] = '2';
+				ret[j++] = '9';
+				break;
+			case '\\':
+				ret[j++] = '\\';
+				ret[j++] = '5';
+				ret[j++] = 'c';
+				break;
+			default:
+				ret[j++] = unescaped[i];
+				break;
+			}
+		}
+		ret[j] = '\0';
+	}
 	return ret;
 }
