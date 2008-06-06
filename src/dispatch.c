@@ -103,6 +103,14 @@ struct dispatch_client_data {
 	} dgram;
 };
 
+/* Perform securenets access control. */
+static bool_t
+dispatch_access(struct plugin_state *state, struct sockaddr *client_addr)
+{
+	/* XXX */
+	return TRUE;
+}
+
 /* Send a reply, unbuffered datagram version. */
 static bool_t
 dispatch_reply_fragment_dgram(struct plugin_state *state,
@@ -248,7 +256,7 @@ dispatch_dgram(struct plugin_state *state, int fd)
 			   &cdata.dgram.client_addrlen);
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"datagram request (%d bytes)\n", reqsize);
-
+#ifdef HAVE_TCPD
 	if ((request_set(state->request_info,
 			 RQ_CLIENT_SIN, &cdata.dgram.client_addr,
 			 0) == NULL) ||
@@ -259,6 +267,14 @@ dispatch_dgram(struct plugin_state *state, int fd)
 	} else {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"datagram request permitted by tcp_wrappers\n");
+	}
+#endif
+	if (dispatch_access(state, &cdata.dgram.client_addr) == 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"datagram request denied by securenets\n");
+	} else {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"datagram request permitted by securenets\n");
 	}
 
 	/* Handle the request. */
@@ -349,6 +365,13 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 				"tcp_wrappers allows client on %d\n", fd);
 	}
 #endif
+	if (dispatch_access(state, &client->client_addr) == 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"securenets rejected client on %d\n", fd);
+	} else {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"securenets allows client on %d\n", fd);
+	}
 	flags = fcntl(fd, F_GETFL);
 	if ((flags & O_NONBLOCK) == 0) {
 		fcntl(fd, F_SETFL, flags | O_NONBLOCK);
