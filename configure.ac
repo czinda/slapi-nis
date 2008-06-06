@@ -23,6 +23,13 @@ else
 	LIBS="$saved_LIBS"
 fi
 AC_SUBST(LIBWRAP)
+AC_ARG_WITH(tcp-wrappers-name,
+	    AS_HELP_STRING([--with-tcp-wrappers-name=nis-plugin]
+	    		   [tcp-wrappers server name]),
+	    tcpwrapname=$withval,tcpwrapname=nis-plugin)
+AC_DEFINE_UNQUOTED(DEFAULT_TCPWRAPNAME,"tcpwrapname",
+		   [Define to the default application name to use when evaluating hosts.allow and hosts.deny.])
+AC_SUBST(tcpwrapname)
 
 AC_ARG_WITH(domain,
 	    AS_HELP_STRING([--with-domain=[[example.com]]],
@@ -114,22 +121,42 @@ AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_FILTER_ATTR,"$filterattr",
 		   [Define to name of the attribute which holds the filter for selecting entries for a given map.])
 keyformatattr=keyFormat
 AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_KEY_ATTR,"$keyformatattr",
-		   [Define to name of the attribute which holds the format specifier for the key for a map entry.])
+		   [Define to name of the map configuration attribute which holds the format specifier for the key for a map entry.])
 valueformatattr=valueFormat
 AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_VALUE_ATTR,"$valueformatattr",
-		   [Define to name of the attribute which holds the format specifier for the value for a map entry.])
+		   [Define to name of the map configuration attribute which holds the format specifier for the value for a map entry.])
 domainattr=domain
 AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_DOMAIN_ATTR,"$domainattr",
-		   [Define to name of the attribute which holds the name of the domain of the map.])
+		   [Define to name of the map configuration attribute which holds the name of the domain of the map.])
 mapattr=map
 AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_MAP_ATTR,"$mapattr",
-		   [Define to name of the attribute which holds the name of the map.])
+		   [Define to name of the map configuration attribute which holds the name of the map.])
+maxvalue_attr=nis-plugin-max-value-size
+AC_DEFINE_UNQUOTED(PLUGIN_CONFIGURATION_MAXVALUE_ATTR,"$maxvalue_attr",
+		   [Define to the name of the plugin configuration attribute which holds the maximum size for a NIS entry value.])
+maxdgram_attr=nis-plugin-max-dgram-size
+AC_DEFINE_UNQUOTED(PLUGIN_CONFIGURATION_MAXDGRAM_ATTR,"$maxdgram_attr",
+		   [Define to the name of the plugin configuration attribute which holds the maximum size for a NIS datagram response.])
+securenet_attr=nis-plugin-securenet
+AC_DEFINE_UNQUOTED(PLUGIN_CONFIGURATION_SECURENET_ATTR,"$securenet_attr",
+		   [Define to the name of the plugin configuration attribute which holds a securenets entry.])
+tcpwrapname_attr=nis-plugin-tcp-wrappers-name
+AC_DEFINE_UNQUOTED(PLUGIN_CONFIGURATION_TCPWRAPNAME_ATTR,"$tcpwrapname_attr",
+		   [Define to the name of the plugin configuration attribute which holds service name that will be used when evaluating hosts.allow and hosts.deny.])
+port_attr=nis-plugin-port
+AC_DEFINE_UNQUOTED(PLUGIN_CONFIGURATION_PORT_ATTR,"$port_attr",
+		   [Define to the name of the plugin configuration attribute which holds the port which the server should use by default.  If none is specified, the server will attempt to use any available port.])
 AC_SUBST(domainattr)
 AC_SUBST(mapattr)
 AC_SUBST(baseattr)
 AC_SUBST(filterattr)
 AC_SUBST(keyformatattr)
 AC_SUBST(valueformatattr)
+AC_SUBST(maxvalue_attr)
+AC_SUBST(maxdgram_attr)
+AC_SUBST(securenet_attr)
+AC_SUBST(tcpwrapname)
+AC_SUBST(port_attr)
 
 AC_CONFIG_HEADER(config.h)
 AC_OUTPUT(Makefile src/Makefile plugin.ldif)

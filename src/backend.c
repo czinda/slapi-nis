@@ -39,6 +39,10 @@
 #include <rpc/xdr.h>
 #include <rpcsvc/yp_prot.h>
 
+#ifdef HAVE_TCPD_H
+#include <tcpd.h>
+#endif
+
 #include "backend.h"
 #include "defaults.h"
 #include "format.h"
@@ -603,13 +607,15 @@ backend_read_params(struct plugin_state *state)
 	Slapi_Entry *our_entry;
 	Slapi_ValueSet *values;
 	Slapi_Value *value;
-	char *actual_attr, *cvalue;
+	char *actual_attr;
+	const char *cvalue;
 	int disposition, buffer_flags, ivalue, i, j;
 	unsigned int uvalue;
 	char *attrs[] = {
-		"nis-plugin-max-value-size",
-		"nis-plugin-max-dgram-size",
-		"nis-plugin-securenet",
+		PLUGIN_CONFIGURATION_MAXVALUE_ATTR,
+		PLUGIN_CONFIGURATION_MAXDGRAM_ATTR,
+		PLUGIN_CONFIGURATION_SECURENET_ATTR,
+		PLUGIN_CONFIGURATION_TCPWRAPNAME_ATTR,
 		NULL,
 	};
 	/* Try to read our name from the top-level configuration node. */
@@ -673,8 +679,16 @@ backend_read_params(struct plugin_state *state)
 					break;
 				case 2: /* securenet entry */
 					while (j != -1) {
+						/* XXX */
 						j = slapi_valueset_next_value(values, j, &value);
 					}
+					break;
+				case 3: /* tcp-wrappers name */
+#ifdef HAVE_TCPD_H
+					cvalue = slapi_value_get_string(value);
+					request_set(state->request_info,
+						    RQ_DAEMON, cvalue);
+#endif
 					break;
 				default:
 					break;
