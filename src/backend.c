@@ -368,18 +368,68 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			       struct backend_map_data *ret)
 {
 	const char *default_filter, *default_key_format, *default_value_format;
-	char **bases, *entry_filter, *key_format, *value_format;
+	char **bases, *entry_filter, *key_format, *value_format, *actual_attr;
 	char **ref_attrs;
 	struct format_inref_attr **inref_attrs;
 	char **use_bases, *use_entry_filter, *use_key_format, *use_value_format;
+	const char *cvalue;
+	int i, disposition, buffer_flags, count;
+	Slapi_ValueSet *values;
+	Slapi_Value *value;
 	/* Read the hard-coded defaults for a map with this name. */
 	defaults_get_map_config(map, &default_filter,
 				&default_key_format, &default_value_format);
 	/* Read the values from the configuration entry. */
-	bases = slapi_entry_attr_get_charray(e, "base");
-	entry_filter = slapi_entry_attr_get_charptr(e, "filter");
-	key_format = slapi_entry_attr_get_charptr(e, "keyFormat");
-	value_format = slapi_entry_attr_get_charptr(e, "valueFormat");
+	bases = NULL;
+	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_BASE_ATTR, &values,
+				   &disposition, &actual_attr,
+				   0, &buffer_flags) == 0) {
+		count = slapi_valueset_count(values);
+		bases = malloc(sizeof(char *) * (count + 1));
+		if (bases != NULL) {
+			for (i = slapi_valueset_first_value(values, &value);
+			     i != -1;
+			     i = slapi_valueset_next_value(values, i, &value)) {
+				cvalue = slapi_value_get_string(value);
+				bases[i] = strdup(cvalue);
+			}
+			bases[count] = NULL;
+		}
+		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
+	}
+	entry_filter = NULL;
+	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_FILTER_ATTR, &values,
+				   &disposition, &actual_attr,
+				   0, &buffer_flags) == 0) {
+		i = slapi_valueset_first_value(values, &value);
+		if (i != -1) {
+			cvalue = slapi_value_get_string(value);
+			entry_filter = strdup(cvalue);
+		}
+		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
+	}
+	key_format = NULL;
+	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_KEY_ATTR, &values,
+				   &disposition, &actual_attr,
+				   0, &buffer_flags) == 0) {
+		i = slapi_valueset_first_value(values, &value);
+		if (i != -1) {
+			cvalue = slapi_value_get_string(value);
+			key_format = strdup(cvalue);
+		}
+		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
+	}
+	value_format = NULL;
+	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_VALUE_ATTR, &values,
+				   &disposition, &actual_attr,
+				   0, &buffer_flags) == 0) {
+		i = slapi_valueset_first_value(values, &value);
+		if (i != -1) {
+			cvalue = slapi_value_get_string(value);
+			value_format = strdup(cvalue);
+		}
+		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
+	}
 	/* Build a filter, using either the configured value or the default as
 	 * a template, we need to do this because RFC2307bis sometimes stores
 	 * the map name in each entry, so it's useful to be able to filter on
@@ -396,10 +446,15 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			   strdup(default_value_format);
 	use_bases = backend_dup_strlist(bases);
 	/* Free the values we read from the entry. */
-	slapi_ch_free_string(&value_format);
-	slapi_ch_free_string(&key_format);
-	slapi_ch_free_string(&entry_filter);
-	slapi_ch_array_free(bases);
+	free(value_format);
+	free(key_format);
+	free(entry_filter);
+	if (bases) {
+		for (i = 0; bases[i] != NULL; i++) {
+			free(bases[i]);
+		}
+		free(bases);
+	}
 	/* Populate the returned structure. */
 	ret->state = state;
 	ret->domain = strdup(domain);
@@ -477,13 +532,48 @@ backend_map_config_entry_add_one(struct plugin_state *state, Slapi_Entry *e,
 static int
 backend_map_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 {
-	char **domains, **maps;
-	int i, j, ret;
+	char **domains, **maps, *actual_attr;
+	const char *cvalue;
+	Slapi_ValueSet *values;
+	Slapi_Value *value;
+	int i, j, ret, disposition, buffer_flags, count;
 	struct plugin_state *state;
 
 	state = callback_data;
-	domains = slapi_entry_attr_get_charray(e, "domain");
-	maps = slapi_entry_attr_get_charray(e, "map");
+	domains = NULL;
+	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_DOMAIN_ATTR, &values,
+				   &disposition, &actual_attr,
+				   0, &buffer_flags) == 0) {
+		count = slapi_valueset_count(values);
+		domains = malloc(sizeof(char *) * (count + 1));
+		if (domains != NULL) {
+			for (i = slapi_valueset_first_value(values, &value);
+			     i != -1;
+			     i = slapi_valueset_next_value(values, i, &value)) {
+				cvalue = slapi_value_get_string(value);
+				domains[i] = strdup(cvalue);
+			}
+			domains[count] = NULL;
+		}
+		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
+	}
+	maps = NULL;
+	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_MAP_ATTR, &values,
+				   &disposition, &actual_attr,
+				   0, &buffer_flags) == 0) {
+		count = slapi_valueset_count(values);
+		maps = malloc(sizeof(char *) * (count + 1));
+		if (maps != NULL) {
+			for (i = slapi_valueset_first_value(values, &value);
+			     i != -1;
+			     i = slapi_valueset_next_value(values, i, &value)) {
+				cvalue = slapi_value_get_string(value);
+				maps[i] = strdup(cvalue);
+			}
+			maps[count] = NULL;
+		}
+		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
+	}
 	for (i = 0; (domains != NULL) && (domains[i] != NULL); i++) {
 		for (j = 0; (maps != NULL) && (maps[j] != NULL); j++) {
 			ret = backend_map_config_entry_add_one(state, e,
@@ -491,8 +581,18 @@ backend_map_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 							       maps[j]);
 		}
 	}
-	slapi_ch_array_free(maps);
-	slapi_ch_array_free(domains);
+	if (domains != NULL) {
+		for (i = 0; (domains != NULL) && (domains[i] != NULL); i++) {
+			free(domains[i]);
+		}
+		free(domains);
+	}
+	if (maps != NULL) {
+		for (i = 0; (maps != NULL) && (maps[i] != NULL); i++) {
+			free(maps[i]);
+		}
+		free(maps);
+	}
 	return 0;
 }
 

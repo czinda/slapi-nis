@@ -35,7 +35,6 @@ AC_ARG_WITH(server,
 	    		   [select a specific server implementation (dirsrv)]),
 	    server=$withval,
 	    server=dirsrv)
-
 case "$server" in
 dirsrv)
 	PKG_CHECK_MODULES(RUNTIME,nss nspr)
@@ -90,9 +89,47 @@ AC_SUBST(myplugindir)
 AC_SUBST(mydomain)
 AC_SUBST(mysuffix)
 
+AC_ARG_WITH(users,
+	    AS_HELP_STRING([--with-users=[[ou=People]]],
+	    		   [select a specific user entry container (ou=People)]),
+	    people=$withval,
+	    people=ou=People)
+AC_SUBST(people)
+AC_ARG_WITH(groups,
+	    AS_HELP_STRING([--with-groups=[[ou=Groups]]],
+	    		   [select a specific group entry container (ou=Groups)]),
+	    groups=$withval,
+	    groups=ou=Groups)
+AC_SUBST(groups)
+
 AC_DEFINE(DEFAULT_MAX_DGRAM_SIZE,YPMAXRECORD,[Define to the default maximum datagram reply size.])
 AC_DEFINE(DEFAULT_MAX_VALUE_SIZE,(256 * 1024),[Define to the default maximum map entry key and value size.])
 AC_DEFINE(DEFAULT_TARGET_REPLY_SIZE,(4 * 1024),[Define to the default target size for a connected reply fragment.])
+
+baseattr=base
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_BASE_ATTR,"$baseattr",
+		   [Define to name of the attribute which lists the containers for entries for a given map.])
+filterattr=filter
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_FILTER_ATTR,"$filterattr",
+		   [Define to name of the attribute which holds the filter for selecting entries for a given map.])
+keyformatattr=keyFormat
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_KEY_ATTR,"$keyformatattr",
+		   [Define to name of the attribute which holds the format specifier for the key for a map entry.])
+valueformatattr=valueFormat
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_VALUE_ATTR,"$valueformatattr",
+		   [Define to name of the attribute which holds the format specifier for the value for a map entry.])
+domainattr=domain
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_DOMAIN_ATTR,"$domainattr",
+		   [Define to name of the attribute which holds the name of the domain of the map.])
+mapattr=map
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_MAP_ATTR,"$mapattr",
+		   [Define to name of the attribute which holds the name of the map.])
+AC_SUBST(domainattr)
+AC_SUBST(mapattr)
+AC_SUBST(baseattr)
+AC_SUBST(filterattr)
+AC_SUBST(keyformatattr)
+AC_SUBST(valueformatattr)
 
 AC_CONFIG_HEADER(config.h)
 AC_OUTPUT(Makefile src/Makefile plugin.ldif)
