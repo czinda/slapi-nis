@@ -25,6 +25,7 @@
 #include "wrap.h"
 
 struct request_info;
+struct securenet_info;
 
 struct plugin_state {
 	struct wrapped_thread *tid;
@@ -34,6 +35,7 @@ struct plugin_state {
 	int pmap_client_socket;
 	int max_dgram_size, max_value_size;
 	struct request_info *request_info;
+	struct securenet_info *securenet_info;
 	int n_listeners;
 	struct {
 		int fd, port, pf, type;
