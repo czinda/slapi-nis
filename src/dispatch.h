@@ -33,4 +33,6 @@ typedef bool_t (dispatch_reply_fragment)(struct plugin_state *state,
 typedef void (dispatch_reply)(struct plugin_state *state,
 			      struct dispatch_client_data *cdata,
 			      struct rpc_msg *reply, XDR *reply_xdrs);
+void dispatch_securenets_clear(struct plugin_state *state);
+void dispatch_securenets_add(struct plugin_state *state, const char *value);
 #endif

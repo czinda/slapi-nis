@@ -45,6 +45,7 @@
 
 #include "backend.h"
 #include "defaults.h"
+#include "dispatch.h"
 #include "format.h"
 #include "plugin.h"
 #include "map.h"
@@ -614,6 +615,7 @@ backend_read_params(struct plugin_state *state)
 	char *attrs[] = {
 		PLUGIN_CONFIGURATION_MAXVALUE_ATTR,
 		PLUGIN_CONFIGURATION_MAXDGRAM_ATTR,
+		PLUGIN_CONFIGURATION_PORT_ATTR,
 		PLUGIN_CONFIGURATION_SECURENET_ATTR,
 		PLUGIN_CONFIGURATION_TCPWRAPNAME_ATTR,
 		NULL,
@@ -677,13 +679,16 @@ backend_read_params(struct plugin_state *state)
 							"size %u\n",
 							state->max_dgram_size);
 					break;
-				case 2: /* securenet entry */
+				case 3: /* securenet entry */
+					dispatch_securenets_clear(state);
 					while (j != -1) {
-						/* XXX */
+						cvalue = slapi_value_get_string(value);
+						dispatch_securenets_add(state,
+									cvalue);
 						j = slapi_valueset_next_value(values, j, &value);
 					}
 					break;
-				case 3: /* tcp-wrappers name */
+				case 4: /* tcp-wrappers name */
 #ifdef HAVE_TCPD_H
 					cvalue = slapi_value_get_string(value);
 					request_set(state->request_info,
@@ -1314,6 +1319,7 @@ backend_modify_entry_cb(const char *domain, const char *map, void *backend_data,
 static int
 backend_modify_cb(Slapi_PBlock *pb)
 {
+	Slapi_DN *sdn;
 	struct backend_modify_entry_cbdata cbdata;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_MODIFY_TARGET, &cbdata.ndn);
@@ -1367,6 +1373,17 @@ backend_modify_cb(Slapi_PBlock *pb)
 				"modified entry \"%s\" is now a map\n",
 				cbdata.ndn);
 		backend_map_config_entry_add_cb(cbdata.e_post, cbdata.state);
+	}
+	/* Lastly, if the entry is our own entry, re-read parameters. */
+	sdn = slapi_sdn_new_dn_byref(cbdata.state->plugin_base);
+	if (sdn != NULL) {
+		if ((strcmp(slapi_entry_get_ndn(cbdata.e_pre),
+			    slapi_sdn_get_ndn(sdn)) == 0) ||
+		    (strcmp(slapi_entry_get_ndn(cbdata.e_post),
+			    slapi_sdn_get_ndn(sdn)) == 0)) {
+			backend_read_params(cbdata.state);
+		}
+		slapi_sdn_free(&sdn);
 	}
 	map_unlock();
 	return 0;
