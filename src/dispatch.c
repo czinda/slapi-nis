@@ -233,7 +233,8 @@ dispatch_access(struct plugin_state *state, struct sockaddr *client_addr)
 {
 	struct securenet_info *sn;
 	struct in_addr addr;
-	struct in6_addr addr6;
+	struct in6_addr addr6, mask6, masked6;
+	int i;
 	for (sn = state->securenet_info; sn != NULL; sn = sn->sn_next) {
 		switch (client_addr->sa_family) {
 		case AF_INET:
@@ -256,6 +257,20 @@ dispatch_access(struct plugin_state *state, struct sockaddr *client_addr)
 				     sn->sn_addr.sin.netmask.s_addr) ==
 				    (sn->sn_addr.sin.address.s_addr &
 				     sn->sn_addr.sin.netmask.s_addr)) {
+					return TRUE;
+				}
+			}
+			if (sn->sn_family == AF_INET6) {
+				mask6 = sn->sn_addr.sin6.netmask;
+				for (i = 0; i < 16; i++) {
+					addr6.s6_addr[i] &= mask6.s6_addr[i];
+					masked6.s6_addr[i] &= mask6.s6_addr[i];
+					if (addr6.s6_addr[i] !=
+					    masked6.s6_addr[i]) {
+						break;
+					}
+				}
+				if (i == 16) {
 					return TRUE;
 				}
 			}
