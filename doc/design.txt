@@ -183,7 +183,9 @@ something like this:
 The syntax borrows from RPM's syntax, which in turn borrows from shell
 syntax, to allow the specification of alternate values to be used when
 the directory server entry doesn't include a "userPassword" or "gecos"
-attribute.
+attribute.  Additional operators include "#", "##", "%", "%%", "/",
+"//", which operate in ways similar to their shell counterparts, and
+"!", which rejects values containing any characters which follow it.
 
 To ensure safety, any reference to an attribute value which does not
 also specify an alternate value will cause the directory server entry
