@@ -226,16 +226,16 @@ get_map() {
 migrate_map() {
 	case "$1" in
 	passwd*)
-		$entries && get_map "$1" || echo | migrate_passwd
+		$entries && (get_map "$1" || echo) | migrate_passwd
 		;;
 	group*)
-		$entries && get_map "$1" || echo | migrate_group
+		$entries && (get_map "$1" || echo) | migrate_group
 		;;
 	auto.*|auto_*)
-		$entries && get_map "$1" || echo | migrate_automount "$1"
+		$entries && (get_map "$1" || echo) | migrate_automount "$1"
 		;;
 	*)
-		$entries && get_map "$1" || echo | migrate_nis "$1"
+		$entries && (get_map "$1" || echo) | migrate_nis "$1"
 		;;
 	esac
 }
