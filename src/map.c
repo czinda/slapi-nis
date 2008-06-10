@@ -346,13 +346,14 @@ map_master_name(struct plugin_state *state, const char **master)
  * decrease. */
 bool_t
 map_order(struct plugin_state *state,
-	  const char *domain_name, const char *map_name,
+	  const char *domain_name, const char *map_name, bool_t *map_secure,
 	  unsigned int *order)
 {
 	struct map *map;
 	map = map_data_find_map(state, domain_name, map_name);
 	if (map != NULL) {
 		*order = map->last_changed & 0xffffffff;
+		*map_secure = map->secure;
 		return TRUE;
 	} else {
 		return FALSE;

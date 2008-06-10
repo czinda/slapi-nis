@@ -158,10 +158,11 @@ map_supports_map(struct plugin_state *state,
 
 bool_t
 map_order(struct plugin_state *state,
-	  const char *domain, const char *map,
+	  const char *domain, const char *map, bool_t *secure,
 	  unsigned int *order)
 {
 	*order = 1;
+	*secure = FALSE;
 	return TRUE;
 }
 

@@ -49,7 +49,7 @@ bool_t map_next(struct plugin_state *state,
 		unsigned int *next_key_len, char **next_key,
 		unsigned int *next_value_len, char **next_value);
 bool_t map_order(struct plugin_state *state,
-		 const char *domain, const char *map,
+		 const char *domain, const char *map, bool_t *map_secure,
 		 unsigned int *order);
 /* Functions to push data into maps. */
 void map_data_clear_map(struct plugin_state *state,
