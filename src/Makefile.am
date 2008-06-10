@@ -6,8 +6,8 @@ LIBWRAP = @LIBWRAP@
 plugindir = $(libdir)/dirsrv/plugins
 dist_noinst_SCRIPTS = ypmaplist.py
 
-plugin_LTLIBRARIES = nis-plugin.la
-nis_plugin_la_SOURCES = \
+plugin_LTLIBRARIES = nisserver-plugin.la
+nisserver_plugin_la_SOURCES = \
 	backend.c \
 	backend.h \
 	defaults.c \
@@ -26,7 +26,7 @@ nis_plugin_la_SOURCES = \
 	portmap.h \
 	wrap.c \
 	wrap.h
-nis_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBWRAP) -lnsl $(LIBPTHREAD)
+nisserver_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBWRAP) -lnsl $(LIBPTHREAD)
 
 noinst_LTLIBRARIES = dummy-nis-plugin.la
 dummy_nis_plugin_la_SOURCES = \
