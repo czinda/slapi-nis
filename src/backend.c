@@ -622,6 +622,7 @@ backend_map_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 	return 0;
 }
 
+/* Update/initialize parameters stored in the plugin's configuration entry. */
 static void
 backend_read_params(struct plugin_state *state)
 {
@@ -641,13 +642,16 @@ backend_read_params(struct plugin_state *state)
 		PLUGIN_CONFIGURATION_TCPWRAPNAME_ATTR,
 		NULL,
 	};
-	/* Try to read our name from the top-level configuration node. */
 	our_dn = slapi_sdn_new_dn_byval(state->plugin_base);
 	if (our_dn == NULL) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
 				"backend_read_params: "
-				"error parsing \"%s\"\n", state->plugin_base);
+				"error parsing %s%s%s\n",
+				state->plugin_base ? "\"" : "",
+				state->plugin_base ?
+				state->plugin_base : "NULL",
+				state->plugin_base ? "\"" : "");
 		return;
 	}
 	slapi_search_internal_get_entry(our_dn, attrs, &our_entry,
