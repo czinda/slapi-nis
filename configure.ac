@@ -97,16 +97,16 @@ AC_SUBST(mydomain)
 AC_SUBST(mysuffix)
 
 AC_ARG_WITH(users,
-	    AS_HELP_STRING([--with-users=[[ou=People]]],
-	    		   [select a specific user entry container (ou=People)]),
+	    AS_HELP_STRING([--with-users=[[cn=Users,cn=Accounts]]],
+	    		   [select a specific user entry container (cn=Users,cn=Accounts)]),
 	    people=$withval,
-	    people=ou=People)
+	    people=[cn=Users,cn=Accounts])
 AC_SUBST(people)
 AC_ARG_WITH(groups,
-	    AS_HELP_STRING([--with-groups=[[ou=Groups]]],
-	    		   [select a specific group entry container (ou=Groups)]),
+	    AS_HELP_STRING([--with-groups=[[cn=Groups,cn=Accounts]]],
+	    		   [select a specific group entry container (cn=Groups,cn=Accounts)]),
 	    groups=$withval,
-	    groups=ou=Groups)
+	    groups=[cn=Groups,cn=Accounts])
 AC_SUBST(groups)
 
 AC_DEFINE(DEFAULT_MAX_DGRAM_SIZE,YPMAXRECORD,[Define to the default maximum datagram reply size.])
