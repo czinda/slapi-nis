@@ -29,6 +29,6 @@ void backend_startup(struct plugin_state *state);
 void backend_init(struct slapi_pblock *pb, struct plugin_state *state);
 void backend_get_map_config(struct plugin_state *state,
 			    const char *domain, const char *map,
-			    char ***bases, char **entry_filter);
+			    bool_t *secure, char ***bases, char **entry_filter);
 void backend_free_map_config(char **bases, char *entry_filter);
 #endif
