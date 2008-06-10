@@ -23,6 +23,7 @@
 #include "../config.h"
 #endif
 
+#include <rpc/xdr.h>
 #include <fnmatch.h>
 #include <string.h>
 
@@ -31,34 +32,35 @@
 #define DEFAULT_ENTRY_FILTER "(&(nisMapName=%m)(objectClass=nisObject))"
 #define DEFAULT_KEY_FORMAT "%{cn}"
 #define DEFAULT_VALUE_FORMAT "%{nisMapEntry}"
-#define DEFAULT_REFERRED NULL
+#define DEFAULT_MAP_SECURE FALSE
 
 static struct configuration {
 	char *map;
 	enum { config_exact, config_glob } config_match;
+	bool_t secure;
 	char *filter, *key_format, *value_format;
 } config[] = {
-	{"passwd.byname", config_exact,
+	{"passwd.byname", config_exact, FALSE,
 	 "(objectClass=posixAccount)",
 	 "%{uid}",
 	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn}}:%{homeDirectory:-/}:%{loginShell:-}"},
-	{"passwd.bynumber", config_exact,
+	{"passwd.bynumber", config_exact, FALSE,
 	 "(objectClass=posixAccount)",
 	 "%{uidNumber}",
 	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn}}:%{homeDirectory:-/}:%{loginShell:-}"},
-	{"group.byname", config_exact,
+	{"group.byname", config_exact, FALSE,
 	 "(objectClass=posixGroup)",
 	 "%{cn}",
 	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"member\\\",\\\"uid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\",\"%referred(\\\",\\\",\\\"passwd.byname\\\",\\\"memberOf\\\",\\\"uid\\\")\")"},
-	{"group.bynumber", config_exact,
+	{"group.bynumber", config_exact, FALSE,
 	 "(objectClass=posixGroup)",
 	 "%{gidNumber}",
 	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"member\\\",\\\"uid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\",\"%referred(\\\",\\\",\\\"passwd.bynumber\\\",\\\"memberOf\\\",\\\"uid\\\")\")"},
-	{"netgroup", config_exact,
+	{"netgroup", config_exact, FALSE,
 	 "(objectClass=nisNetgroup)",
 	 "%{cn}",
 	 "%list(\" \",\"nisNetgroupTriple\",\"memberNisNetgroup\")"},
-	{"auto.*", config_glob,
+	{"auto.*", config_glob, FALSE,
 	 "(objectClass=automount)",
 	 "%{automountKey}",
 	 "%{automountInformation}"},
@@ -66,6 +68,7 @@ static struct configuration {
 
 void
 defaults_get_map_config(const char *mapname,
+			bool_t *secure,
 			const char **filter,
 			const char **key_format,
 			const char **value_format)
@@ -73,6 +76,9 @@ defaults_get_map_config(const char *mapname,
 	unsigned int i;
 	if (filter) {
 		*filter = DEFAULT_ENTRY_FILTER;
+	}
+	if (secure) {
+		*secure = DEFAULT_MAP_SECURE;
 	}
 	if (key_format) {
 		*key_format = DEFAULT_KEY_FORMAT;
@@ -84,6 +90,9 @@ defaults_get_map_config(const char *mapname,
 		switch (config[i].config_match) {
 		case config_exact:
 			if (strcmp(config[i].map, mapname) == 0) {
+				if (secure) {
+					*secure = config[i].secure;
+				}
 				if (filter) {
 					*filter = config[i].filter;
 				}
@@ -98,6 +107,9 @@ defaults_get_map_config(const char *mapname,
 		case config_glob:
 			if (fnmatch(config[i].map, mapname,
 				    FNM_NOESCAPE) == 0) {
+				if (secure) {
+					*secure = config[i].secure;
+				}
 				if (filter) {
 					*filter = config[i].filter;
 				}
