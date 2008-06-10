@@ -239,12 +239,13 @@ processes zero or more values of the "memberUid" attribute and
 concatenates them together with a "," separator, to generate the list
 of group members.
 
-The "nis-filter", "nis-key-format", "nis-value-format", and "nis-secure"
-settings have sensible defaults for the maps which we expect to be
-commonly used -- this is important because it's easy to subtly construct
-malformed result specifiers which could trigger undefined behavior on
-clients -- for example by leaving the user's numeric UID empty in a
-passwd entry, which may be treated as "0" by inattentive clients.
+The "nis-filter", "nis-key-format", and "nis-value-format" settings have
+sensible defaults for the maps which we expect to be commonly used --
+this is important because it's easy to subtly construct malformed result
+specifiers which could trigger undefined behavior on clients -- for
+example by leaving the user's numeric UID empty in a passwd entry, which
+may be treated as "0" by inattentive clients.  The "nis-secure" setting
+defaults to "no".
 
 The format specifier includes function-like invocations to allow the
 backend to be instructed to chase references to other entries, for
