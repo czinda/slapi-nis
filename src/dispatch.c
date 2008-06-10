@@ -456,11 +456,11 @@ dispatch_dgram(struct plugin_state *state, int fd)
 	struct sockaddr_in6 *sin6;
 	case AF_INET:
 		sin = (struct sockaddr_in *) &cdata.dgram.client_addr;
-		cdata.dgram.client_secure = sin->sin_port < 1024;
+		cdata.dgram.client_secure = ntohs(sin->sin_port) < 1024;
 		break;
 	case AF_INET6:
 		sin6 = (struct sockaddr_in6 *) &cdata.dgram.client_addr;
-		cdata.dgram.client_secure = sin6->sin6_port < 1024;
+		cdata.dgram.client_secure = ntohs(sin6->sin6_port) < 1024;
 		break;
 	default:
 		cdata.dgram.client_secure = FALSE;
@@ -543,11 +543,11 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 	struct sockaddr_in6 *sin6;
 	case AF_INET:
 		sin = (struct sockaddr_in *) &client->client_addr;
-		client->client_secure = sin->sin_port < 1024;
+		client->client_secure = ntohs(sin->sin_port) < 1024;
 		break;
 	case AF_INET6:
 		sin6 = (struct sockaddr_in6 *) &client->client_addr;
-		client->client_secure = sin6->sin6_port < 1024;
+		client->client_secure = ntohs(sin6->sin6_port) < 1024;
 		break;
 	default:
 		client->client_secure = FALSE;

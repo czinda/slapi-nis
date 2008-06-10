@@ -250,7 +250,7 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 		 * directory server's database. */
 		serv = getservbyname("ypserv", (i & 1) ? "tcp" : "udp");
 		if (serv != NULL) {
-			port = serv->s_port;
+			port = ntohs(serv->s_port);
 		}
 		if (port == 0) {
 			ret = (pf == PF_INET6) ? bindresvport(sockfd,
@@ -258,8 +258,8 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 						 bindresvport(sockfd,
 							      &sin);
 		} else {
-			sin.sin_port = ntohs(port);
-			sin6.sin6_port = ntohs(port);
+			sin.sin_port = htons(port);
+			sin6.sin6_port = htons(port);
 			ret = (pf == PF_INET6) ? bind(sockfd,
 						      (struct sockaddr*) &sin6,
 						      sizeof(sin6)) :
@@ -277,8 +277,8 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 			continue;
 		}
 		/* Pick out the port number that we got back. */
-		port = (pf == PF_INET6) ? htons(sin6.sin6_port) :
-					  htons(sin.sin_port);
+		port = (pf == PF_INET6) ? ntohs(sin6.sin6_port) :
+					  ntohs(sin.sin_port);
 		/* If it's a listening socket, let the kernel know that we're
 		 * ready to accept client connections. */
 		if (type == SOCK_STREAM) {
