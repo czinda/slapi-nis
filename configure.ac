@@ -25,9 +25,9 @@ fi
 AC_SUBST(LIBWRAP)
 AC_ARG_WITH(tcp-wrappers-name,
 	    AS_HELP_STRING([--with-tcp-wrappers-name=nis-plugin]
-	    		   [tcp-wrappers server name]),
+	    		   [tcp-wrappers and network service name]),
 	    tcpwrapname=$withval,tcpwrapname=nis-plugin)
-AC_DEFINE_UNQUOTED(DEFAULT_TCPWRAPNAME,"$tcpwrapname",
+AC_DEFINE_UNQUOTED(DEFAULT_TCPWRAP_NAME,"$tcpwrapname",
 		   [Define to the default application name to use when evaluating hosts.allow and hosts.deny.])
 AC_SUBST(tcpwrapname)
 

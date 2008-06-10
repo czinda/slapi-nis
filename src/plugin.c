@@ -29,6 +29,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <netdb.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <stdlib.h>
@@ -149,7 +150,8 @@ plugin_shutdown(Slapi_PBlock *pb)
 static int
 plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 {
-	int port = 0, sockfd = -1, err, i;
+	struct servent *serv;
+	int port, sockfd = -1, err, i;
 	struct plugin_state *state = NULL;
 	struct sockaddr_in sin;
 	struct sockaddr_in6 sin6;
@@ -170,7 +172,7 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 	if ((state->request_info == NULL) ||
 	    (request_init(state->request_info, 0) != state->request_info) ||
 	    (request_set(state->request_info,
-			 RQ_DAEMON, plugin_description.spd_id,
+			 RQ_DAEMON, DEFAULT_TCPWRAP_NAME,
 			 0) != state->request_info)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"error initializing tcp_wrappers for \"%s\"\n",
@@ -244,6 +246,12 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 		memset(&sin6, 0, sizeof(sin6));
 		sin.sin_family = AF_INET;
 		sin6.sin6_family = AF_INET6;
+		/* Oh, pain.  But at this stage we can't read from the
+		 * directory server's database. */
+		serv = getservbyname("ypserv", (i & 1) ? "tcp" : "udp");
+		if (serv != NULL) {
+			port = serv->s_port;
+		}
 		if (port == 0) {
 			ret = (pf == PF_INET6) ? bindresvport(sockfd,
 							      (struct sockaddr_in*) &sin6) :
