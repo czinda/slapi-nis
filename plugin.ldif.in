@@ -11,6 +11,7 @@ nsslapd-pluginid: nis-server
 nsslapd-version: @PACKAGE_VERSION@
 nsslapd-pluginvendor: redhat.com
 nsslapd-plugindescription: NIS Server Plugin
+nis-tcp-wrappers-name: nis-server
 
 dn: @domainattr@=@mydomain@+@mapattr@=passwd.byname, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
@@ -18,6 +19,7 @@ objectclass: extensibleObject
 @domainattr@: @mydomain@
 @mapattr@: passwd.byname
 @baseattr@: @people@, @mysuffix@
+nis-secure: no
 
 dn: @domainattr@=@mydomain@+@mapattr@=passwd.bynumber, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
@@ -25,6 +27,7 @@ objectclass: extensibleObject
 @domainattr@: @mydomain@
 @mapattr@: passwd.bynumber
 @baseattr@: @people@, @mysuffix@
+nis-secure: no
 
 dn: @domainattr@=@mydomain@+@mapattr@=group.byname, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
@@ -32,6 +35,7 @@ objectclass: extensibleObject
 @domainattr@: @mydomain@
 @mapattr@: group.byname
 @baseattr@: @groups@, @mysuffix@
+nis-secure: no
 
 dn: @domainattr@=@mydomain@+@mapattr@=group.bynumber, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
@@ -39,6 +43,7 @@ objectclass: extensibleObject
 @domainattr@: @mydomain@
 @mapattr@: group.bynumber
 @baseattr@: @groups@, @mysuffix@
+nis-secure: no
 
 dn: @domainattr@=@mydomain@+@mapattr@=principals.byname, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
@@ -49,6 +54,7 @@ objectclass: extensibleObject
 @filterattr@: (&(krbPrincipalName=*)(uid=*))
 @keyformatattr@: %{uid}
 @valueformatattr@: %{uid}:%{krbPrincipalName}
+nis-secure: no
 
 dn: @domainattr@=@mydomain@+@mapattr@=principals.byprincipal, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
@@ -59,4 +65,5 @@ objectclass: extensibleObject
 @filterattr@: (&(krbPrincipalName=*)(uid=*))
 @keyformatattr@: %{krbPrincipalName}
 @valueformatattr@: %{uid}:%{krbPrincipalName}
+nis-secure: no
 

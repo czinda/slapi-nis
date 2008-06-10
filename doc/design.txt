@@ -98,11 +98,11 @@ reflected in the map cache.
 == Protocol Handler ==
 
 This NIS protocol handler module takes the opportunity to set up
-listening sockets and register with the local portmapper at module
-initialization time.  (It does so at this point because the directory
-server has not yet dropped privileges, and the portmapper will not allow
-registrations to unprivileged clients.)  The plugin then starts a
-listening thread to handle its clients.
+listening sockets (listening on the port specified in the plugin
+configuration entry's "nsslapd-pluginarg0" attribute, or an unused port
+if none is specified) and register with the local portmapper at module
+initialization time.  The plugin then starts a listening thread to
+service its clients.
 
 The plugin listens for datagram queries from clients, processing them as
 they come in, as well as answering connections from clients.  Because
@@ -113,13 +113,20 @@ it does for all of its clients from inside of the single thread.  The
 actual protocol datagram parsing is performed by libnsl, which is
 provided as a part of the C library.
 
+Datagram responses which exceed the "nis-max-dgram-size" threshold (by
+default, 1024 bytes, or 1 kilobyte) are simply dropped.  Response
+records larger than "nis-max-value-size" (by default, 256 kilobytes) are
+also ignored, even for connected clients.
+
 Client access is limited by the local tcp_wrappers configuration on the
 directory server, with a tcp_wrappers service name as dictated by the
+"nis-tcp-wrappers-name" attribute (by default, "nis-plugin") in the
 plugin's configuration.
 
 Client requests are also limited based on a client's address using
-"securenet"-style settings in the module's configuration entry.  If no
-values are specified, access is allowed to all clients.
+"securenet"-style settings in the module's configuration entry's
+"nis-securenet" attribute.  If no values are specified, access is
+allowed to all clients.
 
 Client requests are further classed as "secure" or not, based on the
 query's originating port.  This information is used elsewhere for
@@ -172,29 +179,37 @@ contents of the directory server.
 The backend interface reads the configuration it should use for the map
 cache from its configuration area in the directory server.  Beneath the
 plugin's entry, the backend checks for entries with these attributes:
- * domain
- * map
- * secure
- * base
- * filter
- * keyFormat
- * valueFormat
+ * nis-domain
+ * nis-map
+ * nis-secure
+ * nis-base
+ * nis-filter
+ * nis-key-format
+ * nis-value-format
 The backend then instructs the map cache to prepare to hold a map in the
-given domain with the given map name, and then performs a subtree search
-under the specified base for entries which match the provided filter.
-Each found entry is then "added" to the map, using the format specifier
-stored in "keyFormat" to construct the key for the entry in the map,
-with the corresponding value in the map being constructed using the
-format specifier given as the "valueFormat".
+given domain (or domains) with the given map name (or names), and then
+performs a subtree search under the specified base (or bases, if there's
+more than one "nis-base" value) for entries which match the provided
+filter.  Each entry found is then "added" to the map, using the format
+specifier stored in "nis-key-format" to construct the key for the entry
+in the map, with the corresponding value in the map being constructed
+using the format specifier given as the "nis-value-format".
+
+Should one of the directory server entries which was used to construct
+one or more NIS map entries be modified or removed, the corresponding
+entry in every applicable NIS map is updated or removed.  Likewise, if
+an entry is added to the directory server which would correspond to an
+entry in a NIS map, an entry is created in that NIS map.
 
 == Formatting Data for NIS ==
 
-The "valueFormat" specifier resembles an RPM format specifier, and can
-include the values of multiple attributes in any part of the specifier.
-The backend composes the string using the attribute values stored in
-the directory server entry, using the format specifier as a guide.  In
-this way, the NIS map's contents can be constructed to almost any
-specification, and can make use of data stored using any schema.
+The "nis-key-format" and "nis-value-format" specifiers resemble an RPM
+format specifier, and can include the values of multiple attributes in
+any part of the specifier.  The backend composes the string using the
+attribute values stored in the directory server entry, using the format
+specifier as a guide.  In this way, the NIS map's contents can be
+constructed to almost any specification, and can make use of data stored
+using any schema.
 
 An example specification for the value for a user's entry could look
 something like this:
@@ -208,13 +223,13 @@ one notable exception being that patterns for the "/" operator can not
 currently be anchored to the beginning or end of the string), and "!",
 which rejects values containing any characters which follow it.
 
-To ensure safety, any reference to an attribute value which does not
-also specify an alternate value will cause the directory server entry
-to be ignored if the referenced attribute has no value defined for that
-entry, or contains multiple values.  In the above example, the entry
-would be ignored if the "uid", "uidNumber", "gidNumber", or
-"homeDirectory" attributes of the entry did not each contain exactly
-one value.
+As a safety precaution, any reference to an attribute value which does
+not also specify an alternate value will cause the directory server
+entry to be ignored if the referenced attribute has no value defined for
+that entry, or contains multiple values.  In the above example, the
+entry would be ignored if the "uid", "uidNumber", "gidNumber", or
+"homeDirectory" attributes of the entry did not each contain exactly one
+value.
 
 The syntax further defines "functions" which can be used to concatenate
 lists of multiple values into a single result, for example for groups:
@@ -224,12 +239,12 @@ processes zero or more values of the "memberUid" attribute and
 concatenates them together with a "," separator, to generate the list
 of group members.
 
-The filter, keyFormat, valueFormat, and secure settings have sensible
-defaults for the maps which we expect to be using -- this is important
-because it's easy to subtly construct malformed result specifiers which
-could trigger undefined behavior on clients -- for example by leaving
-the user's numeric UID empty in a passwd entry, which may be treated as
-"0" by inattentive clients.
+The "nis-filter", "nis-key-format", "nis-value-format", and "nis-secure"
+settings have sensible defaults for the maps which we expect to be
+commonly used -- this is important because it's easy to subtly construct
+malformed result specifiers which could trigger undefined behavior on
+clients -- for example by leaving the user's numeric UID empty in a
+passwd entry, which may be treated as "0" by inattentive clients.
 
 The format specifier includes function-like invocations to allow the
 backend to be instructed to chase references to other entries, for
@@ -249,7 +264,7 @@ itself also needs to be escaped whenever it appears.
     - Selects the value of ATTRIBUTE which matches the globbing pattern
       PATTERN.  If zero or two or more values match, and a DEFAULT was
       specified, the DEFAULT is produced, otherwise an error occurs.
-    - Example: 
+    - Example (examining "cn=group"):
         dn: cn=group
 	member: bob
 	member: dave
@@ -262,7 +277,7 @@ itself also needs to be escaped whenever it appears.
       expression PATTERN.  If zero or two or more values match, and a
       DEFAULT was specified, the DEFAULT is produced, otherwise an error
       occurs.
-    - Example: 
+    - Example (examining "cn=group"):
         dn: cn=group
 	member: bob
 	member: dave
@@ -278,7 +293,7 @@ itself also needs to be escaped whenever it appears.
       DEFAULT is produced, otherwise an error occurs.  The template is
       used to construct a result using the n'th substring from the
       matched value by using the sequence "%n" in the template.
-    - Example: 
+    - Example (examining "cn=group"):
         dn: cn=group
 	member: bob
 	member: dave
@@ -293,7 +308,7 @@ itself also needs to be escaped whenever it appears.
     - Creates a separated list of the values of the named attributes for
       the current entry.  If an attribute has multiple or no values,
       they are either included or skipped.
-    - Example: 
+    - Example (examining "cn=group"):
         dn: cn=group
 	member: bob
 	member: dave
@@ -301,7 +316,7 @@ itself also needs to be escaped whenever it appears.
   * deref(SEPARATOR,THISATTRIBUTE,THATATTRIBUTE)
     - Creates a separated list of the values of THATATTRIBUTE for
       directory entries named by this entry's THISATTRIBUTE.
-    - Example: 
+    - Example (examining "cn=group"):
         dn: cn=group
 	member: uid=bob
 	member: uid=pete
@@ -316,7 +331,7 @@ itself also needs to be escaped whenever it appears.
     - Creates a separated list of the values of THATOTHERATTRIBUTE for
       directory entries which have entries in the named MAP and which
       also have this entry's name as a value for THATATTRIBUTE.
-    - Example: 
+    - Example (examining "cn=group"):
         dn: cn=group
         -
 	dn: uid=bob
@@ -329,7 +344,7 @@ itself also needs to be escaped whenever it appears.
       %referred(",","memberof","uid") -> bob,pete
   * merge(SEPARATOR,EXPRESSION[,...])
     - Evaluates and then creates a list using multiple expressions.
-    - Example: 
+    - Example (examining "cn=group"):
         dn: cn=group
 	membername: jim
 	member: uid=bob
