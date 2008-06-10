@@ -131,6 +131,9 @@ AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_DOMAIN_ATTR,"$domainattr",
 mapattr=map
 AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_MAP_ATTR,"$mapattr",
 		   [Define to name of the map configuration attribute which holds the name of the map.])
+secureattr=secure
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_SECURE_ATTR,"$secureattr",
+		   [Define to name of the map configuration attribute which determines whether or not the map is treated a 'secure' map.])
 maxvalue_attr=nis-plugin-max-value-size
 AC_DEFINE_UNQUOTED(PLUGIN_CONFIGURATION_MAXVALUE_ATTR,"$maxvalue_attr",
 		   [Define to the name of the plugin configuration attribute which holds the maximum size for a NIS entry value.])
