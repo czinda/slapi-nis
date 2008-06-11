@@ -95,4 +95,4 @@ AC_DEFINE(DEFAULT_MAX_VALUE_SIZE,(256 * 1024),[Define to the default maximum map
 AC_DEFINE(DEFAULT_TARGET_REPLY_SIZE,(4 * 1024),[Define to the default target size for a connected reply fragment.])
 
 AC_CONFIG_HEADER(config.h)
-AC_OUTPUT(Makefile src/Makefile plugin.ldif)
+AC_OUTPUT(Makefile src/Makefile doc/plugin.ldif)
