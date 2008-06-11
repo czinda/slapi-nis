@@ -1,0 +1,70 @@
+There are two classes of configuration information which the plugin
+uses: configuration for the plugin as a whole, and configuration for
+individual maps.
+
+Configuration for the plugin as a whole is stored in the same entry
+which instructs the server to load the plugin.  These attributes are
+recognized:
+
+ * nis-max-dgram-size
+   This sets the maximum size of a response that the server will attempt
+   to send to clients which issued a query over UDP.  The default value
+   is 1024 bytes.
+ * nis-max-value-size
+   This sets the maximum size of a value that the server will attempt to
+   send to clients which issued a query over TCP.  This primarily comes
+   into play when the client attempts to enumerate the contents of a map
+   using the yp_all() function.  While the server attempts to respond in
+   chunks of roughly 4 kB at a time, exceptions are made up to a point.
+   The default value is 262144 (256 kB).
+ * nis-tcp-wrappers-name
+   This sets the name the server will use when evaluating hosts.allow
+   and hosts.deny files to determine if the client should be allowed
+   access.  The default is "nis-plugin".
+ * nis-securenet
+   This multi-valued attribute provides information about which networks
+   are allowed to access the service.  If no values are present (this is
+   the default), all clients are allowed access.  Any values which are
+   present are interpreted as a netmask and a network block address.
+   The value "255.0.0.0 127.0.0.0" is one valid example.
+ * nsslapd-pluginarg0
+   This sets the port on which the server should listen for client
+   request.  By default, the server will use an arbitrariliy-chosen
+   privileged port, but this option is provided to allow administrators
+   to run the service on systems which have firewalls configured.
+
+Configuration for individual maps should be stored in entries directly
+beneath the plugin's entry.  These attributes are recognized:
+
+ * nis-domain
+   The NIS domain in which this map appears.  The server will claim to
+   support any domain for which it has at least one map configured.
+   There is no default value, and a single map will appear in multiple
+   domains if this attribute has multiple values.
+ * nis-map
+   The name of this map in the domain.  There is no default value, and a
+   single map will appear with multiple names if this attribute has
+   multiple values.
+ * nis-base
+   The entry under which directory server entries which should be
+   converted into NIS map entries can be found.  There is no default
+   setting.  If this attribute has more than one value, the resulting
+   NIS map will include every entry which can be found by searching
+   under any of the specified entries.
+ * nis-secure
+   Indicates that the contents of this map should only be visible to
+   clients whose queries originated from port numbers below 1024.  The
+   default setting for all maps is "no".
+ * nis-filter
+   The filter which is used to select entries for conversion.
+ * nis-key-format
+   A format specifier which the plugin will use to convert the contents
+   of the directory server entry into the corresponding key in the NIS
+   map.
+ * nis-value-format
+   A format specifier which the plugin will use to convert the contents
+   of the directory server entry into the corresponding value in the NIS
+   map.
+ The nis-filter, nis-key-format, and nis-value-format all have default
+ settings which vary based on the name of the NIS map, but they can be
+ overridden.
