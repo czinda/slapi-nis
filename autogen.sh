@@ -4,4 +4,4 @@ libarch=`gcc --print-multi-os-directory`
 usrlibarch=`cd /usr/lib/$libarch; /bin/pwd`
 libarch=`basename $usrlibarch`
 autoreconf -f -i
-./configure --prefix=/usr --sysconfdir=/etc --libdir=/usr/$libarch --enable-maintainer-mode --with-server=dirsrv "$@"
+./configure --prefix=/usr --sysconfdir=/etc --libdir=/usr/$libarch --enable-maintainer-mode --with-server=dirsrv --with-users="cn=Users, cn=Accounts" --with-groups="cn=Groups, cn=Accounts" "$@"

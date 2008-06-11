@@ -23,35 +23,44 @@
 #include "../config.h"
 #endif
 
+#include <rpc/xdr.h>
 #include <fnmatch.h>
 #include <string.h>
+
+#include "defaults.h"
 
 #define DEFAULT_ENTRY_FILTER "(&(nisMapName=%m)(objectClass=nisObject))"
 #define DEFAULT_KEY_FORMAT "%{cn}"
 #define DEFAULT_VALUE_FORMAT "%{nisMapEntry}"
+#define DEFAULT_MAP_SECURE FALSE
 
 static struct configuration {
 	char *map;
 	enum { config_exact, config_glob } config_match;
+	bool_t secure;
 	char *filter, *key_format, *value_format;
 } config[] = {
-	{"passwd.byname", config_exact,
+	{"passwd.byname", config_exact, FALSE,
 	 "(objectClass=posixAccount)",
 	 "%{uid}",
-	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn}}:%{homeDirectory:-/}:%{loginShell:-}"},
-	{"passwd.bynumber", config_exact,
+	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{cn!:}:%{homeDirectory:-/}:%{loginShell!:}"},
+	{"passwd.bynumber", config_exact, FALSE,
 	 "(objectClass=posixAccount)",
 	 "%{uidNumber}",
-	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn}}:%{homeDirectory:-/}:%{loginShell:-}"},
-	{"group.byname", config_exact,
+	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{cn!:}:%{homeDirectory:-/}:%{loginShell!:}"},
+	{"group.byname", config_exact, FALSE,
 	 "(objectClass=posixGroup)",
 	 "%{cn}",
-	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\")"},
-	{"group.bynumber", config_exact,
+	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"member\\\",\\\"uid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\",\"%referred(\\\",\\\",\\\"passwd.byname\\\",\\\"memberOf\\\",\\\"uid\\\")\")"},
+	{"group.bynumber", config_exact, FALSE,
 	 "(objectClass=posixGroup)",
 	 "%{gidNumber}",
-	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\")"},
-	{"auto.*", config_glob,
+	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"member\\\",\\\"uid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\",\"%referred(\\\",\\\",\\\"passwd.bynumber\\\",\\\"memberOf\\\",\\\"uid\\\")\")"},
+	{"netgroup", config_exact, FALSE,
+	 "(objectClass=nisNetgroup)",
+	 "%{cn}",
+	 "%list(\" \",\"nisNetgroupTriple\",\"memberNisNetgroup\")"},
+	{"auto.*", config_glob, FALSE,
 	 "(objectClass=automount)",
 	 "%{automountKey}",
 	 "%{automountInformation}"},
@@ -59,29 +68,57 @@ static struct configuration {
 
 void
 defaults_get_map_config(const char *mapname,
+			bool_t *secure,
 			const char **filter,
 			const char **key_format,
 			const char **value_format)
 {
 	unsigned int i;
-	*filter = DEFAULT_ENTRY_FILTER;
-	*key_format = DEFAULT_KEY_FORMAT;
-	*value_format = DEFAULT_VALUE_FORMAT;
+	if (filter) {
+		*filter = DEFAULT_ENTRY_FILTER;
+	}
+	if (secure) {
+		*secure = DEFAULT_MAP_SECURE;
+	}
+	if (key_format) {
+		*key_format = DEFAULT_KEY_FORMAT;
+	}
+	if (value_format) {
+		*value_format = DEFAULT_VALUE_FORMAT;
+	}
 	for (i = 0; i < sizeof(config) / sizeof(config[0]); i++) {
 		switch (config[i].config_match) {
 		case config_exact:
 			if (strcmp(config[i].map, mapname) == 0) {
-				*filter = config[i].filter;
-				*key_format = config[i].key_format;
-				*value_format = config[i].value_format;
+				if (secure) {
+					*secure = config[i].secure;
+				}
+				if (filter) {
+					*filter = config[i].filter;
+				}
+				if (key_format) {
+					*key_format = config[i].key_format;
+				}
+				if (value_format) {
+					*value_format = config[i].value_format;
+				}
 			}
 			break;
 		case config_glob:
 			if (fnmatch(config[i].map, mapname,
 				    FNM_NOESCAPE) == 0) {
-				*filter = config[i].filter;
-				*key_format = config[i].key_format;
-				*value_format = config[i].value_format;
+				if (secure) {
+					*secure = config[i].secure;
+				}
+				if (filter) {
+					*filter = config[i].filter;
+				}
+				if (key_format) {
+					*key_format = config[i].key_format;
+				}
+				if (value_format) {
+					*value_format = config[i].value_format;
+				}
 			}
 			break;
 		}

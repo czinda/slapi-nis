@@ -33,22 +33,23 @@ bool_t map_supports_domain(struct plugin_state *state,
 bool_t map_supports_map(struct plugin_state *state,
 			const char *domain,
 			const char *map,
-			bool_t *supported);
+			bool_t *supported,
+			bool_t *secure);
 bool_t map_match(struct plugin_state *state,
-		 const char *domain, const char *map,
+		 const char *domain, const char *map, bool_t *secure,
 		 unsigned int key_len, char *key,
 		 unsigned int *value_len, char **value);
 bool_t map_first(struct plugin_state *state,
-		 const char *domain, const char *map,
+		 const char *domain, const char *map, bool_t *secure,
 		 unsigned int *first_key_len, char **first_key,
 		 unsigned int *first_value_len, char **first_value);
 bool_t map_next(struct plugin_state *state,
-		const char *domain, const char *map,
+		const char *domain, const char *map, bool_t *secure,
 		unsigned int prev_len, const char *prev,
 		unsigned int *next_key_len, char **next_key,
 		unsigned int *next_value_len, char **next_value);
 bool_t map_order(struct plugin_state *state,
-		 const char *domain, const char *map,
+		 const char *domain, const char *map, bool_t *map_secure,
 		 unsigned int *order);
 /* Functions to push data into maps. */
 void map_data_clear_map(struct plugin_state *state,
@@ -57,6 +58,7 @@ void map_data_unset_map(struct plugin_state *state,
 			const char *domain_name, const char *map_name);
 void map_data_set_map(struct plugin_state *state,
 		      const char *domain_name, const char *map_name,
+		      bool_t secure,
 		      void *backend_data, void (*free_backend_data)(void *p));
 void map_data_unset_entry_key(struct plugin_state *state,
 			      const char *domain_name, const char *map_name,
@@ -66,32 +68,26 @@ void map_data_unset_entry_id(struct plugin_state *state,
 			     const char *id);
 void map_data_set_entry(struct plugin_state *state,
 			const char *domain_name, const char *map_name,
-			const char *id, const char **related_ids,
+			const char *id,
 			unsigned int key_len, char *key,
 			unsigned int value_len, char *value);
+bool_t map_data_check_entry(struct plugin_state *state,
+			    const char *domain_name, const char *map_name,
+			    const char *id);
 bool_t map_data_foreach_entry_id(struct plugin_state *state, const char *id,
 				 bool_t (*fn)(const char *domain,
 					      const char *map,
+					      bool_t secure,
 					      const char *key,
 					      unsigned int key_len,
 					      const char *value,
 					      unsigned int value_len,
 					      const char *id, void *cbdata),
 				 void *cbdata);
-bool_t map_data_foreach_entry_related_id(struct plugin_state *state,
-					 const char *related_id,
-					 bool_t (*fn)(const char *domain,
-						      const char *map,
-						      const char *key,
-						      unsigned int key_len,
-						      const char *value,
-						      unsigned int value_len,
-						      const char *id,
-						      void *cbdata),
-					 void *cbdata);
 bool_t map_data_foreach_map(struct plugin_state *state, const char *domain_name,
 			    bool_t (*fn)(const char *domain,
 			   		 const char *map,
+					 bool_t secure,
 					 void *backend_data,
 					 void *cbdata),
 			    void *cbdata);

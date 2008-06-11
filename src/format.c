@@ -28,6 +28,7 @@
 #include <fnmatch.h>
 #include <regex.h>
 #include <stdlib.h>
+#include <string.h>
 
 #ifdef HAVE_DIRSRV_SLAPI_PLUGIN_H
 #include <nspr.h>
@@ -39,6 +40,7 @@
 
 #include <rpcsvc/yp.h>
 
+#include "backend.h"
 #include "defaults.h"
 #include "format.h"
 #include "plugin.h"
@@ -47,9 +49,11 @@
 #define MAX_BUFFER_SIZE     0x100000
 static int format_expand(struct plugin_state *state,
 			 Slapi_PBlock *pb, Slapi_Entry *e,
-			 const char *fmt,
+			 const char *domain, const char *map, const char *fmt,
 			 char *outbuf, int outbuf_len,
-			 char ***visited_ndns, bool_t contains_literals);
+			 char ***ref_attrs,
+			 struct format_inref_attr ***inref_attrs,
+			 bool_t is_simple_expression);
 
 void
 format_free_data(char *data)
@@ -59,11 +63,157 @@ format_free_data(char *data)
 	}
 }
 
-void
-format_free_ndn_list(char **ndn_list)
+char **
+format_dup_attr_list(char **attr_list)
 {
-	if (ndn_list != NULL) {
-		free(ndn_list);
+	int i, elements, length;
+	char **ret, *p;
+	length = 0;
+	elements = 0;
+	if (*attr_list != NULL) {
+		for (i = 0; attr_list[i] != NULL; i++) {
+			length += (strlen(attr_list[i] + 1));
+		}
+		elements = i;
+	}
+	ret = malloc(((elements + 1) * sizeof(char *)) + length);
+	if (ret != NULL) {
+		p = (char *) ret;
+		p += (elements + 1) * sizeof(char *);
+		for (i = 0; i < elements; i++) {
+			ret[i] = p;
+			strcpy(p, attr_list[i]);
+			p += (strlen(attr_list[i]) + 1);
+		}
+		ret[i] = NULL;
+	}
+	return ret;
+}
+
+void
+format_add_attr_list(char ***attr_list, const char *value)
+{
+	int i, elements, length;
+	char **ret, *p;
+
+	length = strlen(value) + 1;
+	elements = 0;
+	if (*attr_list != NULL) {
+		for (i = 0; (*attr_list)[i] != NULL; i++) {
+			if (strcmp(value, (*attr_list)[i]) == 0) {
+				return;
+			}
+			length += (strlen((*attr_list)[i] + 1));
+			elements++;
+		}
+	}
+
+	ret = malloc(((elements + 2) * sizeof(char *)) + length);
+	if (ret != NULL) {
+		p = (char *) ret;
+		p += (elements + 2) * sizeof(char *);
+		for (i = 0; i < elements; i++) {
+			ret[i] = p;
+			strcpy(p, (*attr_list)[i]);
+			p += (strlen((*attr_list)[i]) + 1);
+		}
+		ret[i++] = p;
+		strcpy(p, value);
+		p += (strlen(value) + 1);
+		ret[i] = NULL;
+		format_free_attr_list(*attr_list);
+	}
+	*attr_list = ret;
+}
+
+void
+format_free_attr_list(char **attr_list)
+{
+	if (attr_list != NULL) {
+		free(attr_list);
+	}
+}
+
+struct format_inref_attr **
+format_dup_inref_attrs(struct format_inref_attr **attrs)
+{
+	int i, j, elements;
+	struct format_inref_attr **ret;
+
+	elements = 0;
+	ret = NULL;
+	if (attrs != NULL) {
+		for (i = 0; attrs[i] != NULL; i++) {
+			continue;
+		}
+		elements = i;
+		ret = malloc(sizeof(*ret) * (elements + 1));
+		if (ret != NULL) {
+			for (i = 0, j = 0; i < elements; i++) {
+				ret[j] = malloc(sizeof(**attrs));
+				if (ret[j] != NULL) {
+					ret[j]->domain =
+						strdup(attrs[i]->domain);
+					ret[j]->map = strdup(attrs[i]->map);
+					ret[j]->attribute =
+						strdup(attrs[i]->attribute);
+					if ((ret[j]->map != NULL) &&
+					    (ret[j]->attribute != NULL)) {
+						j++;
+					}
+				}
+			}
+			ret[j] = NULL;
+		}
+	}
+	return ret;
+}
+void
+format_add_inref_attrs(struct format_inref_attr ***attrs,
+		       const char *domain, const char *map,
+		       const char *attribute)
+{
+	struct format_inref_attr **ret;
+	int i, elements;
+	elements = 0;
+	ret = NULL;
+	if (*attrs != NULL) {
+		for (i = 0; (*attrs)[i] != NULL; i++) {
+			if ((strcmp((*attrs)[i]->domain, domain) == 0) &&
+			    (strcmp((*attrs)[i]->map, map) == 0) &&
+			    (strcmp((*attrs)[i]->attribute, attribute) == 0)) {
+				return;
+			}
+		}
+		elements = i;
+	}
+	ret = malloc(sizeof(*ret) * (elements + 2));
+	if (ret != NULL) {
+		memcpy(ret, *attrs, elements * sizeof(**attrs));
+		ret[elements] = malloc(sizeof(**ret));
+		if (ret[elements] != NULL) {
+			ret[elements]->domain = strdup(domain);
+			ret[elements]->map = strdup(map);
+			ret[elements]->attribute = strdup(attribute);
+			ret[elements + 1] = NULL;
+		}
+		free(*attrs);
+		*attrs = ret;
+	}
+}
+
+void
+format_free_inref_attrs(struct format_inref_attr **attrs)
+{
+	int i;
+	if (attrs != NULL) {
+		for (i = 0; attrs[i] != NULL; i++) {
+			free(attrs[i]->domain);
+			free(attrs[i]->map);
+			free(attrs[i]->attribute);
+			free(attrs[i]);
+		}
+		free(attrs);
 	}
 }
 
@@ -133,8 +283,9 @@ format_parse_args(struct plugin_state *state, const char *args,
 /* Echo the parameter text. */
 static int
 format_echo(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
+	    const char *domain, const char *map,
 	    const char *args, char *outbuf, int outbuf_len,
-	    char ***visited_ndns)
+	    char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
 	int ret, i, argc, len;
 	char **argv;
@@ -172,8 +323,9 @@ format_echo(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
  * joined by a separator given as the first argument. */
 static int
 format_list(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
+	    const char *domain, const char *map,
 	    const char *args, char *outbuf, int outbuf_len,
-	    char ***visited_ndns)
+	    char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
 	int ret, i, j, len, slen, count, argc;
 	Slapi_ValueSet *values;
@@ -250,8 +402,9 @@ format_list(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
  * argument, and create a list separated by the first argument. */
 static int
 format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
+	     const char *domain, const char *map,
 	     const char *args, char *outbuf, int outbuf_len,
-	     char ***visited_ndns)
+	     char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
 	int i, j, len, slen, ret, count, argc;
 	Slapi_Entry *ref;
@@ -272,6 +425,10 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 				"deref: requires 3 arguments\n");
 		format_free_parsed_args(argv);
 		return -EINVAL;
+	}
+	/* Note that the attribute in this entry refers to other entries. */
+	if (ref_attrs != NULL) {
+		format_add_attr_list(ref_attrs, argv[1]);
 	}
 	/* Get the names of the reference attribute. */
 	if (slapi_vattr_values_get(e, argv[1], &ref_values,
@@ -299,8 +456,8 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		if (refdn == NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"deref: internal error reading \"%s\"",
-					cref);
+					"deref: internal error reading "
+					"\"%s\"\n", cref);
 			continue;
 		}
 		ref = NULL;
@@ -309,7 +466,7 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		if (ref == NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"deref: failure reading entry \"%s\"",
+					"deref: failure reading entry \"%s\"\n",
 					slapi_sdn_get_ndn(refdn));
 			slapi_sdn_free(&refdn);
 			continue;
@@ -386,12 +543,221 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	return ret;
 }
 
+/* Look up entries in the map named by the second argument, which have the
+ * entry's DN stored in the attribute named by the third argument, pull out the
+ * values for the attribute named by the fourth argument, and create a list
+ * separated by the first argument. */
+struct format_referred_cbdata {
+	struct plugin_state *state;
+	char *attr, *separator;
+	char *outbuf;
+	int outbuf_len;
+	int count;
+	int ret;
+};
+static int
+format_referred_entry_cb(Slapi_Entry *e, void *callback_data)
+{
+	Slapi_ValueSet *values;
+	Slapi_Value *value;
+	int i, j, disposition, buffer_flags, len, slen;
+	char *actual_attr;
+	const char *cvalue;
+	struct format_referred_cbdata *cbdata;
+
+	cbdata = callback_data;
+
+	slapi_log_error(SLAPI_LOG_PLUGIN,
+			cbdata->state->plugin_desc->spd_id,
+			"referred: examining \"%s\" in \%s\"\n",
+			cbdata->attr, slapi_entry_get_ndn(e));
+
+	/* Iterate through the values for the specified attribute. */
+	if (slapi_vattr_values_get(e, cbdata->attr, &values,
+				   &disposition, &actual_attr,
+				   0, &buffer_flags) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				cbdata->state->plugin_desc->spd_id,
+				"referred: no values for \"%s\" in \"%s\"?\n",
+				cbdata->attr, slapi_entry_get_ndn(e));
+		return 0;
+	}
+	for (i = slapi_valueset_first_value(values, &value);
+	     i != -1;
+	     i = slapi_valueset_next_value(values, i, &value)) {
+		/* Pull up the value. */
+		cvalue = slapi_value_get_string(value);
+		if (cvalue == NULL) {
+			continue;
+		}
+		len = strlen(cvalue);
+		if (len == 0) {
+			continue;
+		}
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				cbdata->state->plugin_desc->spd_id,
+				"referred: got value \"%s\"\n", cvalue);
+		slen = strlen(cbdata->separator);
+		/* Check if there's space for the value. */
+		if (len + (cbdata->count ? slen : 0) > cbdata->outbuf_len) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					cbdata->state->plugin_desc->spd_id,
+					"referred: out of space\n");
+			slapi_vattr_values_free(&values,
+						&actual_attr,
+						buffer_flags);
+			cbdata->ret = -ENOBUFS;
+			return -1;
+		}
+		/* Store the value. */
+		if (cbdata->count > 0) {
+			memcpy(cbdata->outbuf, cbdata->separator, slen);
+		}
+		memcpy(cbdata->outbuf + (cbdata->count ? slen : 0),
+		       cvalue, len);
+		cbdata->outbuf += (len + (cbdata->count ? slen : 0));
+		cbdata->outbuf_len -= (len + (cbdata->count ? slen : 0));
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				cbdata->state->plugin_desc->spd_id,
+				"referred: stored value \"%s\"\n", cvalue);
+		cbdata->count++;
+	}
+	slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
+	return 0;
+}
+static int
+format_referred(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
+	        const char *domain, const char *map,
+		const char *args, char *outbuf, int outbuf_len,
+	        char ***ref_attrs, struct format_inref_attr ***inref_attrs)
+{
+	int i, j, len, slen, ret, count, argc;
+	Slapi_Entry *ref;
+	Slapi_DN *refdn;
+	Slapi_ValueSet *ref_values, *values;
+	Slapi_Value *ref_value, *value;
+	Slapi_PBlock *local_pb;
+	int disposition, ref_disposition, buffer_flags, ref_buffer_flags;
+	char **argv, *attrs[2], *actual_attr, *actual_ref_attr, *filter, *tndn;
+	const char *sep, *cvalue, *cref;
+	char *map_filter, **map_bases;
+	struct format_referred_cbdata cbdata;
+
+	ret = format_parse_args(state, args, &argc, &argv);
+	if (ret != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"referred: error parsing arguments\n");
+		return -EINVAL;
+	}
+	if (argc < 4) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"referred: requires 4 arguments\n");
+		format_free_parsed_args(argv);
+		return -EINVAL;
+	}
+
+	/* Build the attribute list. */
+	attrs[0] = argv[3];
+	attrs[1] = NULL;
+
+	/* Set up to search for matches. */
+	local_pb = slapi_pblock_new();
+	if (local_pb == NULL) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"referred: out of memory\n");
+		format_free_parsed_args(argv);
+		return -ENOMEM;
+	}
+	cbdata.state = state;
+	cbdata.attr = argv[3];
+	cbdata.separator = argv[0];
+	cbdata.outbuf = outbuf;
+	cbdata.outbuf_len = outbuf_len;
+	cbdata.count = 0;
+	cbdata.ret = 0;
+
+	/* Retrieve the map-specific paramters. */
+	map_filter = NULL;
+	map_bases = NULL;
+	backend_get_map_config(state, domain, argv[1], NULL,
+			       &map_bases, &map_filter);
+	if (map_filter == NULL) {
+		map_filter = "(objectClass=*)";
+	}
+	if (map_bases == NULL) {
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				state->plugin_desc->spd_id,
+				"no search bases defined for \"%s\"/\"%s\"?\n",
+				domain, argv[1]);
+	}
+
+	/* Note that the attribute in this map refers to this entry. */
+	if (inref_attrs != NULL) {
+		format_add_inref_attrs(inref_attrs, domain, argv[1], argv[2]);
+	}
+
+	tndn = format_escape_for_filter(slapi_entry_get_ndn(e));
+	if (tndn == NULL) {
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				state->plugin_desc->spd_id,
+				"referred: out of memory\n");
+		backend_free_map_config(map_bases, map_filter);
+		slapi_pblock_destroy(local_pb);
+		format_free_parsed_args(argv);
+		return -ENOMEM;
+	}
+
+	/* Now just search through the entries used for the map. */
+	for (i = 0; (map_bases != NULL) && (map_bases[i] != NULL); i++) {
+		/* Build the search filter. */
+		filter = malloc(strlen(map_filter) + strlen(argv[2]) +
+				strlen(tndn) + 7);
+		if (filter == NULL) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"referred: out of memory\n");
+			backend_free_map_config(map_bases, map_filter);
+			slapi_pblock_destroy(local_pb);
+			format_free_parsed_args(argv);
+			return -ENOMEM;
+		}
+		sprintf(filter, "(&(%s=%s)%s)", argv[2], tndn, map_filter);
+		/* Set up the search. */
+		slapi_search_internal_set_pb(local_pb,
+					     map_bases[i], LDAP_SCOPE_SUB,
+					     filter, attrs, FALSE,
+					     NULL, NULL,
+					     state->plugin_identity, 0);
+		/* Let the callback do the work. */
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				state->plugin_desc->spd_id,
+				"searching under \"%s\" for \"%s\"\n",
+				map_bases[i], filter);
+		slapi_search_internal_callback_pb(local_pb, &cbdata,
+						  NULL,
+						  format_referred_entry_cb,
+						  NULL);
+		free(filter);
+		/* If the callback left an error code for us, then stop. */
+		if (cbdata.ret != 0) {
+			break;
+		}
+	}
+	free(tndn);
+
+	backend_free_map_config(map_bases, map_filter);
+	slapi_pblock_destroy(local_pb);
+	format_free_parsed_args(argv);
+	return cbdata.outbuf - outbuf;
+}
+
 /* Evaluate each argument, after the first, in turn, and merge them, using the
  * first argument as a separator. */
 static int
 format_merge(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
+	     const char *domain, const char *map,
 	     const char *args, char *outbuf, int outbuf_len,
-	     char ***visited_ndns)
+	     char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
 	int ret, i, argc, len, slen, count;
 	char **argv;
@@ -412,10 +778,10 @@ format_merge(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		/* Expand this argument. */
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"merge: expanding ->%s<-\n", argv[i]);
-		len = format_expand(state, pb, e, argv[i],
+		len = format_expand(state, pb, e, domain, map, argv[i],
 				    outbuf + ret + (count ? slen : 0),
 				    outbuf_len - (ret + (count ? slen : 0)),
-				    visited_ndns, TRUE);
+				    ref_attrs, inref_attrs, FALSE);
 		if (len < 0) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
@@ -454,9 +820,11 @@ format_merge(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 static int
 format_match_generic(struct plugin_state *state,
 		     Slapi_PBlock *pb, Slapi_Entry *e,
+		     const char *domain, const char *map,
 		     const char *args, int min_args, int default_arg,
 		     char *outbuf, int outbuf_len,
-		     char ***visited_ndns,
+		     char ***ref_attrs,
+		     struct format_inref_attr ***inref_attrs,
 		     const char *fnname,
 		     char * (*match_fn)(const char *pattern, const char *value,
 		     			char **argv))
@@ -603,11 +971,12 @@ format_match_cb(const char *pattern, const char *value, char **argv)
 static int
 format_match(struct plugin_state *state,
 	     Slapi_PBlock *pb, Slapi_Entry *e,
+	     const char *domain, const char *map,
 	     const char *args, char *outbuf, int outbuf_len,
-	     char ***visited_ndns)
+	     char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
-	return format_match_generic(state, pb, e, args, 2, 2,
-				    outbuf, outbuf_len, visited_ndns,
+	return format_match_generic(state, pb, e, domain, map, args, 2, 2,
+				    outbuf, outbuf_len, ref_attrs, inref_attrs,
 				    "format_match", format_match_cb);
 }
 
@@ -629,11 +998,12 @@ format_regmatch_cb(const char *pattern, const char *value, char **argv)
 static int
 format_regmatch(struct plugin_state *state,
 	        Slapi_PBlock *pb, Slapi_Entry *e,
+		const char *domain, const char *map,
 	        const char *args, char *outbuf, int outbuf_len,
-	        char ***visited_ndns)
+		char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
-	return format_match_generic(state, pb, e, args, 2, 2,
-				    outbuf, outbuf_len, visited_ndns,
+	return format_match_generic(state, pb, e, domain, map, args, 2, 2,
+				    outbuf, outbuf_len, ref_attrs, inref_attrs,
 				    "format_regmatch", format_regmatch_cb);
 }
 
@@ -748,11 +1118,12 @@ format_regsub_cb(const char *pattern, const char *value, char **argv)
 static int
 format_regsub(struct plugin_state *state,
 	      Slapi_PBlock *pb, Slapi_Entry *e,
+	      const char *domain, const char *map,
 	      const char *args, char *outbuf, int outbuf_len,
-	      char ***visited_ndns)
+	      char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
-	return format_match_generic(state, pb, e, args, 3, 3,
-				    outbuf, outbuf_len, visited_ndns,
+	return format_match_generic(state, pb, e, domain, map, args, 3, 3,
+				    outbuf, outbuf_len, ref_attrs, inref_attrs,
 				    "format_regsub", format_regsub_cb);
 }
 
@@ -765,13 +1136,16 @@ format_lookup_fn(const char *fnname)
 		const char *name;
 		int (*fct_ptr)(struct plugin_state *state,
 			       Slapi_PBlock *pb, Slapi_Entry *e,
+			       const char *domain, const char *map,
 			       const char *args,
 			       char *outbuf, int outbuf_len,
-			       char ***visited_ndns);
+			       char ***ref_attrs,
+			       struct format_inref_attr ***inref_attrs);
 	} fns[] = {
 		{"echo", format_echo},
 		{"list", format_list},
 		{"deref", format_deref},
+		{"referred", format_referred},
 		{"merge", format_merge},
 		{"match", format_match},
 		{"regmatch", format_regmatch},
@@ -790,7 +1164,7 @@ format_lookup_fn(const char *fnname)
  * than one, fail. */
 static char *
 format_single(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
-	      const char *attr, char ***visited_ndns)
+	      const char *attr)
 {
 	Slapi_ValueSet *value_set;
 	Slapi_Value *value;
@@ -874,26 +1248,362 @@ xstrndupp(const char *start, const char *end)
 	return ret;
 }
 
-/* Recursively expand the expression into the output buffer, adding any entries
- * we visit (other than e) to the list of visited NDNs.  Unless it's a literal,
- * treat the entire input format specifier as an expression. */
+/* Trim off prefixes or suffixes which match the given patterns, free the
+ * original, and return the result. */
+static char *
+format_trim_value(struct plugin_state *state, char *input,
+		  const char *shortstart, const char *longstart,
+		  const char *shortend, const char *longend,
+		  const char *replace, const char *replaceall,
+		  const char *replaceval, const char *forbidden)
+{
+	char *ret;
+	int i, j, k, len;
+	ret = strdup(input);
+	len = strlen(input);
+	if (ret != NULL) {
+		if (forbidden) {
+			/* Any forbidden character rejects this value. */
+			if (strcspn(input, forbidden) != (size_t) len) {
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+						state->plugin_desc->spd_id,
+						"trim-f: value \"%s\" contains "
+						"forbidden character '%c'\n",
+						input,
+						input + strcspn(input,
+								forbidden));
+				free(ret);
+				free(input);
+				return NULL;
+			} else {
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+						state->plugin_desc->spd_id,
+						"trim-f: ->%s<- => ->%s<-\n",
+						input, input);
+			}
+		}
+		if (shortstart) {
+			/* The shortest initial substring which matches gets
+			 * skipped. */
+			for (i = 0; i <= len; i++) {
+				memcpy(ret, input, i);
+				ret[i] = '\0';
+				if (fnmatch(shortstart, ret, 0) == 0) {
+					strcpy(ret, input + i);
+					slapi_log_error(SLAPI_LOG_PLUGIN,
+							state->plugin_desc->spd_id,
+							"trim-ss: ->%s<- => "
+							"->%s<-\n",
+							input, ret);
+					free(input);
+					return ret;
+				}
+			}
+		}
+		if (shortend) {
+			/* The shortest ending substring which matches gets
+			 * snipped. */
+			for (i = 0; i <= len; i++) {
+				strcpy(ret, input + len - i);
+				if (fnmatch(shortend, ret, 0) == 0) {
+					strcpy(ret, input);
+					ret[len - i] = '\0';
+					slapi_log_error(SLAPI_LOG_PLUGIN,
+							state->plugin_desc->spd_id,
+							"trim-se: ->%s<- => "
+							"->%s<-\n",
+							input, ret);
+					free(input);
+					return ret;
+				}
+			}
+		}
+		if (longstart) {
+			/* The longest initial substring which matches gets
+			 * skipped. */
+			for (i = 0; i <= len; i++) {
+				memcpy(ret, input, (len - i));
+				ret[len - i] = '\0';
+				if (fnmatch(longstart, ret, 0) == 0) {
+					strcpy(ret, input + (len - i));
+					slapi_log_error(SLAPI_LOG_PLUGIN,
+							state->plugin_desc->spd_id,
+							"trim-ls: ->%s<- => "
+							"->%s<-\n",
+							input, ret);
+					free(input);
+					return ret;
+				}
+			}
+		}
+		if (longend) {
+			/* The longest ending substring which matches gets
+			 * snipped. */
+			for (i = 0; i <= len; i++) {
+				strcpy(ret, input + i);
+				if (fnmatch(longend, ret, 0) == 0) {
+					strcpy(ret, input);
+					ret[i] = '\0';
+					slapi_log_error(SLAPI_LOG_PLUGIN,
+							state->plugin_desc->spd_id,
+							"trim-le: ->%s<- => "
+							"->%s<-\n",
+							input, ret);
+					free(input);
+					return ret;
+				}
+			}
+		}
+		if (replaceval == NULL) {
+			replaceval = "";
+		}
+		if (replace) {
+			/* Every occurrence of the substring which matches gets
+			 * replaced, maybe. */
+			free(ret);
+			ret = malloc(len + strlen(replaceval) + 1);
+			if (ret == NULL) {
+				return input;
+			}
+			for (i = 0, j = 0;
+			     (i < len) && (replaceval != NULL);
+			     i++, j++) {
+				strcpy(ret + j, input + i);
+				for (k = strlen(ret + j); k > 0; k--) {
+					ret[j + k] = '\0';
+					if (fnmatch(replace, ret + j, 0) == 0) {
+						strcpy(ret + j, replaceval);
+						strcat(ret + j, input + i + k);
+						replaceval = NULL;
+						break;
+					}
+				}
+			}
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"trim-r: ->%s<- => ->%s<-\n",
+					input, ret);
+			free(input);
+			return ret;
+		}
+		if (replaceall) {
+			/* Every occurrence of the substring which matches gets
+			 * replaced with the replaceval. */
+			free(ret);
+			ret = malloc(len * strlen(replaceval) + 1);
+			if (ret == NULL) {
+				return input;
+			}
+			for (i = 0, j = 0;
+			     (i < len) && (replaceval != NULL);
+			     i++, j++) {
+				strcpy(ret + j, input + i);
+				for (k = strlen(ret + j); k > 0; k--) {
+					ret[j + k] = '\0';
+					if (fnmatch(replaceall, ret + j,
+						    0) == 0) {
+						strcpy(ret + j, replaceval);
+						j += (strlen(replaceval) - 1);
+						i += (k - 1);
+						break;
+					}
+				}
+			}
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"trim-r+: ->%s<- => ->%s<-\n",
+					input, ret);
+			free(input);
+			return ret;
+		}
+		free(ret);
+	}
+	return input;
+}
+
+/* Expand the simple expression into the output buffer. This is limited to one
+ * attribute value, perhaps with a default or alternate value, perhaps with a
+ * prefix or suffix stripped, perhaps with internal replacements made. */
+static int
+format_expand_simple(struct plugin_state *state,
+		     Slapi_PBlock *pb, Slapi_Entry *e,
+		     const char *domain, const char *map,
+		     const char *fmt, char *outbuf, int outbuf_len,
+		     char ***ref_attrs, struct format_inref_attr ***inref_attrs)
+{
+	char *shortstart, *longstart, *shortend, *longend;
+	char *replace, *replaceall, *replaceval, *forbidden, *tmp, *expr, *p;
+	const char *attribute, *default_value, *alternate_value;
+	size_t spn;
+	int i;
+	shortstart = NULL;
+	longstart = NULL;
+	shortend = NULL;
+	longend = NULL;
+	replace = NULL;
+	replaceall = NULL;
+	replaceval = NULL;
+	forbidden = NULL;
+	expr = strdup(fmt);
+	/* It's a simple expression, so evaluate it.  Check for substitutions
+	 * and text to be stripped if the magic character occurs before the
+	 * default/alternate signals. */
+	if (strcspn(expr, "#%/!") < strcspn(expr, ":")) {
+		spn = strcspn(expr, "#%/!");
+		p = expr + spn;
+		if (strncmp(p, "##", 2) == 0) {
+			longstart = p + 2;
+		}
+		else if (strncmp(p, "%%", 2) == 0) {
+			longend = p + 2;
+		}
+		else if (strncmp(p, "//", 2) == 0) {
+			replaceall = p + 2;
+		}
+		else if (strncmp(p, "#", 1) == 0) {
+			shortstart = p + 1;
+		}
+		else if (strncmp(p, "%", 1) == 0) {
+			shortend = p + 1;
+		}
+		else if (strncmp(p, "/", 1) == 0) {
+			replace = p + 1;
+		}
+		else if (strncmp(p, "!", 1) == 0) {
+			forbidden = p + 1;
+		}
+		expr[spn] = '\0';
+		if ((replace != NULL) || (replaceall != NULL)) {
+			replaceval = NULL;
+			if (replace != NULL) {
+				spn = strcspn(replace, "/");
+				replaceval = replace + spn;
+			}
+			if (replaceall != NULL) {
+				spn = strcspn(replaceall, "/");
+				replaceval = replaceall + spn;
+			}
+			if ((replaceval != NULL) &&
+			    (*replaceval != '\0')) {
+				*replaceval = '\0';
+				replaceval++;
+			}
+		}
+		attribute = expr;
+		alternate_value = NULL;
+		default_value = NULL;
+	} else {
+		/* Check if it uses a default/alternate value. */
+		spn = strcspn(expr, ":");
+		if (spn == strlen(expr)) {
+			/* Plain old variable, no alternate or default value.
+			 * */
+			attribute = expr;
+			alternate_value = NULL;
+			default_value = NULL;
+		} else {
+			/* Make a copy of the attribute name. */
+			expr[spn] = '\0';
+			attribute = expr;
+			alternate_value = NULL;
+			default_value = NULL;
+			/* Figure out if there's an alternate or default value
+			 * given. */
+			switch (expr[spn + 1]) {
+			case '+':
+				alternate_value = expr + spn + 2;
+				break;
+			case '-':
+				default_value = expr + spn + 2;
+				break;
+			default:
+				default_value = expr + spn + 1;
+				break;
+			}
+		}
+	}
+	/* Retrieve the value. */
+	tmp = format_single(state, pb, e, attribute);
+	if (tmp == NULL) {
+		/* The attribute is undefined, or we're treating it as if it
+		 * is. */
+		if (default_value != NULL) {
+			/* Supply the default value, expanding it if needed. */
+			i = format_expand(state, pb, e,
+					  domain, map, default_value,
+					  outbuf, outbuf_len,
+					  ref_attrs, inref_attrs, FALSE);
+			free(expr);
+			return i;
+		} else {
+			/* No value, and no default: FAIL. */
+			free(expr);
+			return -ENOENT;
+		}
+	} else {
+		/* There's no value defined (or it's multi-valued, which is
+		 * usually trouble). */
+		if (alternate_value != NULL) {
+			/* Supply the alternate value. */
+			i = format_expand(state, pb, e,
+					  domain, map, alternate_value,
+					  outbuf, outbuf_len,
+					  ref_attrs, inref_attrs, FALSE);
+			free(tmp);
+			free(expr);
+			return i;
+		} else {
+			/* Munge up the looked-up value. */
+			tmp = format_trim_value(state, tmp,
+						shortstart, longstart,
+						shortend, longend,
+						replace, replaceall,
+						replaceval, forbidden);
+			/* Supply the looked-up value. */
+			if (tmp != NULL) {
+				i = strlen(tmp);
+				if (i <= outbuf_len) {
+					memcpy(outbuf, tmp, i);
+				}
+				free(tmp);
+				free(expr);
+				return i;
+			} else {
+				/* No useful value: FAIL. */
+				free(expr);
+				return -ENOENT;
+			}
+		}
+	}
+	/* not reached */
+}
+
+/* Recursively expand the expression into the output buffer. adding any entries
+ * we visit (other than e) to the list of visited NDNs.  If the result will
+ * also be an expression, treat the entire result as an attribute specifier and
+ * evaluate it, otherwise return it. */
 static int
 format_expand(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
-	      const char *fmt,
+	      const char *domain, const char *map, const char *fmt,
 	      char *outbuf, int outbuf_len,
-	      char ***visited_ndns,
-	      bool_t contains_literals)
+	      char ***ref_attrs, struct format_inref_attr ***inref_attrs,
+	      bool_t is_simple_expression)
 {
 	int i, j;
 	int exp_used, exp_size, level;
 	const char *fmtstart, *fmtend, *match, *attribute;
-	char *tmp, *fnname, *spd_id;
+	char *tmp, *fnname, *spd_id, *p;
 	char *expr;
 	const char *default_value, *alternate_value, *paramstart, *paramend;
+	char *shortstart, *longstart, *shortend, *longend;
+	char *replace, *replaceall, *replaceval, *forbidden;
 	size_t spn;
 	int (*formatfn)(struct plugin_state *state,
-		        Slapi_PBlock *pb, Slapi_Entry *e, const char *args,
-		        char *outbuf, int outbuf_len, char ***visited_ndns);
+		        Slapi_PBlock *pb, Slapi_Entry *e,
+			const char *domain, const char *map, const char *args,
+		        char *outbuf, int outbuf_len,
+			char ***ref_attrs,
+			struct format_inref_attr ***inref_attrs);
 
 	spd_id = state->plugin_desc->spd_id;
 	exp_size = outbuf_len * 2;
@@ -904,11 +1614,11 @@ format_expand(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		return -ENOMEM;
 	}
 
-	/* First, expand any subexpressions and call any "functions". */
+	/* Expand any subexpressions and call any "functions". */
 	level = 0;
 	i = 0;
 	j = 0;
-	while (fmt[i] != '\0') {
+	while ((fmt[i] != '\0') && (j < exp_size)) {
 		switch (fmt[i]) {
 		case '%':
 			/* This might be a subexpression, a "function" call, or
@@ -921,9 +1631,10 @@ format_expand(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 				continue;
 				break;
 			case '{':
-				/* Find the beginning of the subexpression. */
+				/* Find the beginning of the simple expression.
+				 */
 				fmtstart = fmt + i;
-				/* Find the end of the subexpression. */
+				/* Find the end of the simple expression. */
 				match = format_find_closer("{}", fmtstart + 1);
 				if (match == NULL) {
 					slapi_log_error(SLAPI_LOG_PLUGIN,
@@ -934,9 +1645,10 @@ format_expand(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					return -EINVAL;
 				} else {
 					/* Mark the first character after the
-					 * subexpression. */
+					 * simple expression. */
 					fmtend = match + 1;
-					/* Make a copy of the subexpression. */
+					/* Make a copy of the simple
+					 * expression. */
 					tmp = xstrndupp(fmtstart + 2,
 							fmtend - 1);
 					if (tmp == NULL) {
@@ -948,14 +1660,16 @@ format_expand(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 						free(expr);
 						return -ENOMEM;
 					}
-					/* Recursively expand the
-					 * subexpression. */
-					exp_used = format_expand(state, pb, e,
-								 tmp,
-								 expr + j,
-								 exp_size - j,
-								 visited_ndns,
-								 FALSE);
+					/* Expand the simple expression. */
+					exp_used = format_expand_simple(state,
+									pb, e,
+									domain,
+									map,
+									tmp,
+									expr + j,
+									exp_size - j,
+									ref_attrs,
+									inref_attrs);
 					if (exp_used < 0) {
 						/* Miscellaneous failure, FAIL.
 						 */
@@ -1058,10 +1772,10 @@ format_expand(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					return -ENOSYS;
 				}
 				/* Call the "function". */
-				exp_used = (*formatfn)(state, pb, e, tmp,
-						       expr + j,
-						       exp_size - j,
-						       visited_ndns);
+				exp_used = (*formatfn)(state, pb, e,
+						       domain, map, tmp,
+						       expr + j, exp_size - j,
+						       ref_attrs, inref_attrs);
 				free(tmp);
 				if (exp_used < 0) {
 					/* Error in function, FAIL. */
@@ -1102,93 +1816,34 @@ format_expand(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	}
 	expr[j] = '\0';
 
-	if (contains_literals) {
-		/* It's a full format specifier, so we're actually done. */
-		i = strlen(expr);
-		if (i <= outbuf_len) {
-			memcpy(outbuf, expr, i);
+	if (is_simple_expression) {
+		exp_used = format_expand_simple(state, pb, e, domain, map,
+						expr, outbuf, outbuf_len,
+						ref_attrs, inref_attrs);
+		if (exp_used < 0) {
 			free(expr);
-			return i;
+			return exp_used;
 		} else {
 			free(expr);
-			return -ENOBUFS;
+			return j + exp_used;
 		}
 	} else {
-		/* It's a simple expression, so evaluate it.  Check if it uses
-		 * a default/alternate value. */
-		spn = strcspn(expr, ":");
-		if (spn == strlen(expr)) {
-			/* Plain old variable, no alternate or default value. */
-			attribute = expr;
-			alternate_value = NULL;
-			default_value = NULL;
+		if (outbuf_len < j) {
+			free(expr);
+			return -ENOBUFS;
 		} else {
-			/* Make a copy of the attribute name. */
-			expr[spn] = '\0';
-			attribute = expr;
-			alternate_value = NULL;
-			default_value = NULL;
-			/* Figure out if there's an alternate or default value
-			 * given. */
-			switch (expr[spn + 1]) {
-			case '+':
-				alternate_value = expr + spn + 2;
-				break;
-			case '-':
-				default_value = expr + spn + 2;
-				break;
-			default:
-				default_value = expr + spn + 1;
-				break;
-			}
-		}
-		/* Retrieve the value. */
-		tmp = format_single(state, pb, e, attribute, visited_ndns);
-		if (tmp == NULL) {
-			/* The attribute is undefined, or we're treating it as
-			 * if it is. */
-			if (default_value != NULL) {
-				/* Supply the default value. */
-				i = strlen(default_value);
-				if (i <= outbuf_len) {
-					memcpy(outbuf, default_value, i);
-				}
-				free(expr);
-				return i;
-			} else {
-				/* No value, and no default: FAIL. */
-				free(expr);
-				return -ENOENT;
-			}
-		} else {
-			/* There's no value defined (or it's
-			 * multi-valued, which is usually trouble). */
-			if (alternate_value != NULL) {
-				/* Supply the alternate value. */
-				i = strlen(alternate_value);
-				if (i <= outbuf_len) {
-					memcpy(outbuf, alternate_value, i);
-				}
-				free(tmp);
-				free(expr);
-				return i;
-			} else {
-				/* Supply the looked-up value. */
-				i = strlen(tmp);
-				if (i <= outbuf_len) {
-					memcpy(outbuf, tmp, i);
-				}
-				free(tmp);
-				free(expr);
-				return i;
-			}
+			memcpy(outbuf, expr, j);
+			free(expr);
+			return j;
 		}
 	}
 }
 
 static char *
 format_format(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
-	      const char *fmt, char ***visited_ndns)
+	      const char *domain, const char *map,
+	      const char *fmt,
+	      char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
 	char *buf, *tmp, *ret, *spd_id;
 	const char *match, *fmtstart, *fmtend;
@@ -1208,8 +1863,8 @@ format_format(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 			return NULL;
 		}
 
-		i = format_expand(state, pb, e, fmt, buf, buflen,
-				  visited_ndns, TRUE);
+		i = format_expand(state, pb, e, domain, map, fmt, buf, buflen,
+				  ref_attrs, inref_attrs, FALSE);
 		if ((i >= 0) && (i < buflen)) {
 			buf[i] = '\0';
 			ret = strdup(buf);
@@ -1254,18 +1909,13 @@ format_format(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 
 char *
 format_get_data(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
-		const char *fmt, char ***visited_ndns)
+		const char *domain, const char *map,
+		const char *fmt,
+		char ***ref_attrs,
+		struct format_inref_attr ***inref_attrs)
 {
 	Slapi_PBlock *local_pb;
 	char ***ndn_list, **local_ndn_list, *ret;
-
-	/* Supply an NDN list if the caller didn't. */
-	if (visited_ndns != NULL) {
-		ndn_list = visited_ndns;
-	} else {
-		ndn_list = &local_ndn_list;
-		local_ndn_list = NULL;
-	}
 
 	/* Supply a PBlock if the caller didn't. */
 	if (pb == NULL) {
@@ -1275,16 +1925,64 @@ format_get_data(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		local_pb = NULL;
 	}
 
-	ret = format_format(state, pb, e, fmt, ndn_list);
+	ret = format_format(state, pb, e, domain, map, fmt,
+			    ref_attrs, inref_attrs);
 
 	/* If we supplied a PBlock, clean it up. */
 	if (pb == local_pb) {
 		slapi_pblock_destroy(local_pb);
 	}
-	/* If we supplied an NDN list, clean it up. */
-	if (ndn_list == &local_ndn_list) {
-		format_free_ndn_list(local_ndn_list);
-	}
 
+	return ret;
+}
+
+char *
+format_escape_for_filter(const char *unescaped)
+{
+	int i, j, count;
+	char *ret;
+	for (i = 0, count = 0; unescaped[i] != 0; i++) {
+		switch (unescaped[i]) {
+		case '*':
+		case '(':
+		case ')':
+		case '\\':
+			count++;
+			break;
+		default:
+			break;
+		}
+	}
+	ret = malloc(i + (2 * count) + 1);
+	if (ret != NULL) {
+		for (i = 0, j = 0; unescaped[i] != 0; i++) {
+			switch (unescaped[i]) {
+			case '*':
+				ret[j++] = '\\';
+				ret[j++] = '2';
+				ret[j++] = 'a';
+				break;
+			case '(':
+				ret[j++] = '\\';
+				ret[j++] = '2';
+				ret[j++] = '8';
+				break;
+			case ')':
+				ret[j++] = '\\';
+				ret[j++] = '2';
+				ret[j++] = '9';
+				break;
+			case '\\':
+				ret[j++] = '\\';
+				ret[j++] = '5';
+				ret[j++] = 'c';
+				break;
+			default:
+				ret[j++] = unescaped[i];
+				break;
+			}
+		}
+		ret[j] = '\0';
+	}
 	return ret;
 }

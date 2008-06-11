@@ -23,6 +23,13 @@ else
 	LIBS="$saved_LIBS"
 fi
 AC_SUBST(LIBWRAP)
+AC_ARG_WITH(tcp-wrappers-name,
+	    AS_HELP_STRING([--with-tcp-wrappers-name=nis-plugin]
+	    		   [tcp-wrappers and network service name]),
+	    tcpwrapname=$withval,tcpwrapname=nis-plugin)
+AC_DEFINE_UNQUOTED(DEFAULT_TCPWRAP_NAME,"$tcpwrapname",
+		   [Define to the default application name to use when evaluating hosts.allow and hosts.deny.])
+AC_SUBST(tcpwrapname)
 
 AC_ARG_WITH(domain,
 	    AS_HELP_STRING([--with-domain=[[example.com]]],
@@ -35,7 +42,6 @@ AC_ARG_WITH(server,
 	    		   [select a specific server implementation (dirsrv)]),
 	    server=$withval,
 	    server=dirsrv)
-
 case "$server" in
 dirsrv)
 	PKG_CHECK_MODULES(RUNTIME,nss nspr)
@@ -90,9 +96,70 @@ AC_SUBST(myplugindir)
 AC_SUBST(mydomain)
 AC_SUBST(mysuffix)
 
+AC_ARG_WITH(users,
+	    AS_HELP_STRING([--with-users=cn=Users],
+	    		   [select a specific user entry container (cn=Users)]),
+	    people=$withval,
+	    people=[cn=Users])
+AC_SUBST(people)
+AC_ARG_WITH(groups,
+	    AS_HELP_STRING([--with-groups=cn=Groups],
+	    		   [select a specific group entry container (cn=Groups)]),
+	    groups=$withval,
+	    groups=[cn=Groups])
+AC_SUBST(groups)
+
 AC_DEFINE(DEFAULT_MAX_DGRAM_SIZE,YPMAXRECORD,[Define to the default maximum datagram reply size.])
 AC_DEFINE(DEFAULT_MAX_VALUE_SIZE,(256 * 1024),[Define to the default maximum map entry key and value size.])
 AC_DEFINE(DEFAULT_TARGET_REPLY_SIZE,(4 * 1024),[Define to the default target size for a connected reply fragment.])
+
+baseattr=base
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_BASE_ATTR,"$baseattr",
+		   [Define to name of the attribute which lists the containers for entries for a given map.])
+filterattr=nis-filter
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_FILTER_ATTR,"$filterattr",
+		   [Define to name of the attribute which holds the filter for selecting entries for a given map.])
+keyformatattr=nis-key-format
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_KEY_ATTR,"$keyformatattr",
+		   [Define to name of the map configuration attribute which holds the format specifier for the key for a map entry.])
+valueformatattr=nis-value-format
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_VALUE_ATTR,"$valueformatattr",
+		   [Define to name of the map configuration attribute which holds the format specifier for the value for a map entry.])
+domainattr=nis-domain
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_DOMAIN_ATTR,"$domainattr",
+		   [Define to name of the map configuration attribute which holds the name of the domain of the map.])
+mapattr=nis-map
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_MAP_ATTR,"$mapattr",
+		   [Define to name of the map configuration attribute which holds the name of the map.])
+secureattr=nis-secure
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_SECURE_ATTR,"$secureattr",
+		   [Define to name of the map configuration attribute which determines whether or not the map is treated a 'secure' map.])
+maxvalue_attr=nis-max-value-size
+AC_DEFINE_UNQUOTED(PLUGIN_CONFIGURATION_MAXVALUE_ATTR,"$maxvalue_attr",
+		   [Define to the name of the plugin configuration attribute which holds the maximum size for a NIS entry value.])
+maxdgram_attr=nis-max-dgram-size
+AC_DEFINE_UNQUOTED(PLUGIN_CONFIGURATION_MAXDGRAM_ATTR,"$maxdgram_attr",
+		   [Define to the name of the plugin configuration attribute which holds the maximum size for a NIS datagram response.])
+securenet_attr=nis-securenet
+AC_DEFINE_UNQUOTED(PLUGIN_CONFIGURATION_SECURENET_ATTR,"$securenet_attr",
+		   [Define to the name of the plugin configuration attribute which holds a securenets entry.])
+tcpwrapname_attr=nis-tcp-wrappers-name
+AC_DEFINE_UNQUOTED(PLUGIN_CONFIGURATION_TCPWRAPNAME_ATTR,"$tcpwrapname_attr",
+		   [Define to the name of the plugin configuration attribute which holds service name that will be used when evaluating hosts.allow and hosts.deny.])
+port_attr=nsslapd-pluginarg0
+AC_DEFINE_UNQUOTED(PLUGIN_CONFIGURATION_PORT_ATTR,"$port_attr",
+		   [Define to the name of the plugin configuration attribute which holds the port which the server should use by default.  If none is specified, the server will attempt to use any available port.])
+AC_SUBST(domainattr)
+AC_SUBST(mapattr)
+AC_SUBST(baseattr)
+AC_SUBST(filterattr)
+AC_SUBST(keyformatattr)
+AC_SUBST(valueformatattr)
+AC_SUBST(maxvalue_attr)
+AC_SUBST(maxdgram_attr)
+AC_SUBST(securenet_attr)
+AC_SUBST(tcpwrapname)
+AC_SUBST(port_attr)
 
 AC_CONFIG_HEADER(config.h)
 AC_OUTPUT(Makefile src/Makefile doc/plugin.ldif)

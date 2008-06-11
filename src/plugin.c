@@ -63,7 +63,7 @@
 static Slapi_PluginDesc
 plugin_description = {
 	.spd_id = "nis-plugin",
-	.spd_vendor = "badvocacy.net",
+	.spd_vendor = "redhat.com",
 	.spd_version = PACKAGE_VERSION,
 	.spd_description = "NIS Server Plugin",
 };
@@ -144,12 +144,39 @@ plugin_shutdown(Slapi_PBlock *pb)
 	return 0;
 }
 
+/* Read the parameters which we need at initialization-time. */
+static void
+plugin_read_config(Slapi_PBlock *plugin_pb, int *port)
+{
+	Slapi_ComponentId *id;
+	const char *dn, **argv = NULL;
+	int argc = 0, i;
+
+	*port = 0;
+
+	slapi_pblock_get(plugin_pb, SLAPI_PLUGIN_IDENTITY, &id);
+	slapi_pblock_get(plugin_pb, SLAPI_TARGET_DN, &dn);
+	slapi_pblock_get(plugin_pb, SLAPI_PLUGIN_ARGC, &argc);
+	slapi_pblock_get(plugin_pb, SLAPI_PLUGIN_ARGV, &argv);
+	for (i = 0; (i < argc) && (argv != NULL) && (argv[i] != NULL); i++) {
+		switch (i) {
+		case 0:
+			*port = atoi(argv[i]);
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					plugin_description.spd_id,
+					"argument 0 (port) = %d\n", *port);
+			break;
+		}
+	}
+}
+
 /* Handle the part of startup that needs to be done before we drop privileges:
  * bind to listening ports. */
 static int
 plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 {
-	int sockfd = -1, err, i;
+	struct servent *serv;
+	int port, sockfd = -1, err, i;
 	struct plugin_state *state = NULL;
 	struct sockaddr_in sin;
 	struct sockaddr_in6 sin6;
@@ -158,24 +185,31 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 	if (state == NULL) {
 		goto failed;
 	}
+	memset(state, 0, sizeof(*state));
 	state->plugin_base = NULL;
 	state->plugin_desc = &plugin_description;
 	state->max_value_size = DEFAULT_MAX_VALUE_SIZE;
 	state->max_dgram_size = DEFAULT_MAX_DGRAM_SIZE;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_IDENTITY, &state->plugin_identity);
 	slapi_pblock_get(pb, SLAPI_TARGET_DN, &state->plugin_base);
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"init: target-dn is %s%s%s\n",
+			state->plugin_base ? "\"" : "",
+			state->plugin_base ? state->plugin_base : "NULL",
+			state->plugin_base ? "\"" : "");
+	plugin_read_config(pb, &port);
 
 #ifdef HAVE_TCPD_H
 	state->request_info = malloc(sizeof(*(state->request_info)));
 	if ((state->request_info == NULL) ||
 	    (request_init(state->request_info, 0) != state->request_info) ||
 	    (request_set(state->request_info,
-			 RQ_DAEMON, plugin_description.spd_id,
+			 RQ_DAEMON, DEFAULT_TCPWRAP_NAME,
 			 0) != state->request_info)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"error initializing tcp_wrappers for \"%s\"\n",
 				plugin_description.spd_id);
-		return state;
+		return -1;
 	}
 #else
 	state->request_info = NULL;
@@ -198,7 +232,7 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 	 * listeners, over both IPv4 and IPv6. */
 	state->n_listeners = 0;
 	for (i = 0; i < 2; i++) {
-		int pf, type, one, flags, port, ret;
+		int pf, type, one, flags, ret;
 		const char *sock_desc;
 		/* Before we do anything else, on our second trip through, make
 		 * sure that the first socket was created, because we'll need
@@ -238,13 +272,26 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 		if ((flags & O_NONBLOCK) == 0) {
 			fcntl(sockfd, F_SETFL, flags | O_NONBLOCK);
 		}
-		/* Bind to a reserved port, don't really care which one. */
+		/* Bind to the server port. */
 		memset(&sin, 0, sizeof(sin));
 		memset(&sin6, 0, sizeof(sin6));
 		sin.sin_family = AF_INET;
 		sin6.sin6_family = AF_INET6;
-		ret = (pf == PF_INET6) ? bindresvport(sockfd, (struct sockaddr_in*) &sin6) :
-					 bindresvport(sockfd, &sin);
+		if (port == 0) {
+			ret = (pf == PF_INET6) ? bindresvport(sockfd,
+							      (struct sockaddr_in*) &sin6) :
+						 bindresvport(sockfd,
+							      &sin);
+		} else {
+			sin.sin_port = htons(port);
+			sin6.sin6_port = htons(port);
+			ret = (pf == PF_INET6) ? bind(sockfd,
+						      (struct sockaddr*) &sin6,
+						      sizeof(sin6)) :
+						 bind(sockfd,
+						      (struct sockaddr*) &sin,
+						      sizeof(sin));
+		}
 		if (ret != 0) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					plugin_description.spd_id,
@@ -254,9 +301,10 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 			close(sockfd);
 			continue;
 		}
-		/* Pick out the port number that we got back. */
-		port = (pf == PF_INET6) ? htons(sin6.sin6_port) :
-					  htons(sin.sin_port);
+		/* Pick out the port number that we got back, in case we used
+		 * bindresvport[6]. */
+		port = (pf == PF_INET6) ? ntohs(sin6.sin6_port) :
+					  ntohs(sin.sin_port);
 		/* If it's a listening socket, let the kernel know that we're
 		 * ready to accept client connections. */
 		if (type == SOCK_STREAM) {

@@ -66,8 +66,9 @@ struct request_info;
 struct dispatch_client {
 	/* The client socket and address. */
 	int client_fd;
-	struct sockaddr client_addr;
+	struct sockaddr_storage client_addr;
 	socklen_t client_addrlen;
+	bool_t client_secure;
 	/* The client state. */
 	enum {
 		client_invalid,
@@ -96,12 +97,193 @@ struct dispatch_client_data {
 	struct dispatch_client *connected;
 	struct {
 		int client_fd;
-		struct sockaddr client_addr;
+		struct sockaddr_storage client_addr;
 		socklen_t client_addrlen;
+		bool_t client_secure;
 		char *reply_buf;
 		size_t reply_buf_size;
 	} dgram;
 };
+
+struct securenet_info {
+	int sn_family;
+	union {
+		struct {
+			struct in_addr address, netmask;
+		} sin;
+		struct {
+			struct in6_addr address, netmask;
+		} sin6;
+	} sn_addr;
+	struct securenet_info *sn_next;
+};
+
+/* Perform securenets access control. */
+void
+dispatch_securenets_clear(struct plugin_state *state)
+{
+	struct securenet_info *sn, *next;
+	next = state->securenet_info;
+	while (next != NULL) {
+		sn = next;
+		next = sn->sn_next;
+		free(sn);
+	}
+	state->securenet_info = NULL;
+	slapi_log_error(SLAPI_LOG_PLUGIN,
+			state->plugin_desc->spd_id,
+			"cleared securenets access list\n");
+}
+void
+dispatch_securenets_add(struct plugin_state *state, const char *value)
+{
+	struct securenet_info *sn;
+	const char *p, *q;
+	char *tmp;
+	slapi_log_error(SLAPI_LOG_PLUGIN,
+			state->plugin_desc->spd_id,
+			"adding securenets access entry \"%s\"\n", value);
+	sn = malloc(sizeof(*sn));
+	if (sn == NULL) {
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				state->plugin_desc->spd_id,
+				"out of memory parsing securenets entry "
+				"\"%s\"\n", value);
+		return;
+	}
+	tmp = strdup(value);
+	if (tmp == NULL) {
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				state->plugin_desc->spd_id,
+				"out of memory parsing securenets entry "
+				"\"%s\"\n", value);
+		free(sn);
+		return;
+	}
+
+	/* Pull out the first token. */
+	p = value + strspn(value, " \t");
+	q = p + strcspn(p, " \t");
+	strncpy(tmp, p, q - p);
+	tmp[q - p] = '\0';
+
+	/* Try to parse it. */
+	sn->sn_family = AF_UNSPEC;
+	if (inet_pton(AF_INET, tmp, &sn->sn_addr.sin.netmask) > 0) {
+		sn->sn_family = AF_INET;
+	} else {
+		if (inet_pton(AF_INET6, tmp, &sn->sn_addr.sin6.netmask) > 0) {
+			sn->sn_family = AF_INET6;
+		} else {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"error parsing \"%s\" as an address, "
+					"ignoring\n", tmp);
+		}
+	}
+	if (sn->sn_family == AF_UNSPEC) {
+		free(tmp);
+		free(sn);
+		return;
+	}
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"parsed netmask(?) \"%s\" family=%d\n", tmp,
+			sn->sn_family);
+
+	/* Pull out the second token. */
+	p = q + strspn(q, " \t");
+	q = p + strcspn(p, " \t#");
+	strncpy(tmp, p, q - p);
+	tmp[q - p] = '\0';
+	switch (sn->sn_family) {
+	case AF_INET:
+		if (inet_pton(AF_INET, tmp, &sn->sn_addr.sin.address) <= 0) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"error parsing %s as an IPv4 address, "
+					"ignoring\n", tmp);
+			sn->sn_family = AF_UNSPEC;
+		}
+		break;
+	case AF_INET6:
+		if (inet_pton(AF_INET6, tmp, &sn->sn_addr.sin6.address) <= 0) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"error parsing %s as an IPv6 address, "
+					"ignoring\n", tmp);
+			sn->sn_family = AF_UNSPEC;
+		}
+		break;
+	default:
+		break;
+	}
+
+	if (sn->sn_family == AF_UNSPEC) {
+		free(sn);
+	} else {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"parsed address \"%s\" family=%d\n", tmp,
+				sn->sn_family);
+		sn->sn_next = state->securenet_info;
+		state->securenet_info = sn;
+	}
+
+	free(tmp);
+}
+static bool_t
+dispatch_access(struct plugin_state *state,
+		struct sockaddr_storage *client_addr)
+{
+	struct securenet_info *sn;
+	struct in_addr addr;
+	struct in6_addr addr6, mask6, masked6;
+	int i;
+	for (sn = state->securenet_info; sn != NULL; sn = sn->sn_next) {
+		switch (client_addr->ss_family) {
+		case AF_INET:
+			if (sn->sn_family != AF_INET) {
+				continue;
+			}
+			addr = ((struct sockaddr_in*) client_addr)->sin_addr;
+			if ((addr.s_addr &
+			     sn->sn_addr.sin.netmask.s_addr) ==
+			    (sn->sn_addr.sin.address.s_addr &
+			     sn->sn_addr.sin.netmask.s_addr)) {
+				return TRUE;
+			}
+			break;
+		case AF_INET6:
+			addr6 = ((struct sockaddr_in6*) client_addr)->sin6_addr;
+			if ((sn->sn_family == AF_INET) &&
+			    IN6_IS_ADDR_V4MAPPED(&addr6)) {
+				if ((((uint32_t*)addr6.s6_addr)[3] &
+				     sn->sn_addr.sin.netmask.s_addr) ==
+				    (sn->sn_addr.sin.address.s_addr &
+				     sn->sn_addr.sin.netmask.s_addr)) {
+					return TRUE;
+				}
+			}
+			if (sn->sn_family == AF_INET6) {
+				mask6 = sn->sn_addr.sin6.netmask;
+				for (i = 0; i < 16; i++) {
+					addr6.s6_addr[i] &= mask6.s6_addr[i];
+					masked6.s6_addr[i] &= mask6.s6_addr[i];
+					if (addr6.s6_addr[i] !=
+					    masked6.s6_addr[i]) {
+						break;
+					}
+				}
+				if (i == 16) {
+					return TRUE;
+				}
+			}
+			break;
+		default:
+			break;
+		}
+	}
+	return state->securenet_info ? FALSE : TRUE;
+}
 
 /* Send a reply, unbuffered datagram version. */
 static bool_t
@@ -128,7 +310,7 @@ dispatch_reply_fragment_dgram(struct plugin_state *state,
 		sendto(cdata->dgram.client_fd,
 		       cdata->dgram.reply_buf, xdr_getpos(reply_xdrs),
 		       0,
-		       &cdata->dgram.client_addr,
+		       (struct sockaddr *) &cdata->dgram.client_addr,
 		       cdata->dgram.client_addrlen);
 	} else {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
@@ -145,7 +327,7 @@ dispatch_reply_fragment_dgram(struct plugin_state *state,
 			sendto(cdata->dgram.client_fd,
 			       cdata->dgram.reply_buf, xdr_getpos(reply_xdrs),
 			       0,
-			       &cdata->dgram.client_addr,
+			       (struct sockaddr *) &cdata->dgram.client_addr,
 			       cdata->dgram.client_addrlen);
 		}
 	}
@@ -244,11 +426,11 @@ dispatch_dgram(struct plugin_state *state, int fd)
 		return;
 	}
 	reqsize = recvfrom(cdata.dgram.client_fd, dgram, sizeof(dgram), 0,
-			   &cdata.dgram.client_addr,
+			   (struct sockaddr *) &cdata.dgram.client_addr,
 			   &cdata.dgram.client_addrlen);
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"datagram request (%d bytes)\n", reqsize);
-
+#ifdef HAVE_TCPD
 	if ((request_set(state->request_info,
 			 RQ_CLIENT_SIN, &cdata.dgram.client_addr,
 			 0) == NULL) ||
@@ -260,12 +442,36 @@ dispatch_dgram(struct plugin_state *state, int fd)
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"datagram request permitted by tcp_wrappers\n");
 	}
+#endif
+	if (dispatch_access(state, &cdata.dgram.client_addr) == 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"datagram request denied by securenets\n");
+	} else {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"datagram request permitted by securenets\n");
+	}
+
+	switch (cdata.dgram.client_addr.ss_family) {
+	struct sockaddr_in *sin;
+	struct sockaddr_in6 *sin6;
+	case AF_INET:
+		sin = (struct sockaddr_in *) &cdata.dgram.client_addr;
+		cdata.dgram.client_secure = ntohs(sin->sin_port) < 1024;
+		break;
+	case AF_INET6:
+		sin6 = (struct sockaddr_in6 *) &cdata.dgram.client_addr;
+		cdata.dgram.client_secure = ntohs(sin6->sin6_port) < 1024;
+		break;
+	default:
+		cdata.dgram.client_secure = FALSE;
+		break;
+	}
 
 	/* Handle the request. */
 	nis_process_request(state, dgram, reqsize,
 			    &dispatch_reply_fragment_dgram,
 			    &dispatch_reply_dgram,
-			    &cdata,
+			    &cdata, cdata.dgram.client_secure,
 			    cdata.dgram.reply_buf,
 			    cdata.dgram.reply_buf_size,
 			    NULL);
@@ -324,12 +530,28 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 		free(client);
 		return NULL;
 	}
-	fd = accept(fd, &client->client_addr, &client->client_addrlen);
+	fd = accept(fd, (struct sockaddr *)&client->client_addr,
+		    &client->client_addrlen);
 	if (fd == -1) {
 		free(workbuf);
 		free(outbuf);
 		free(client);
 		return NULL;
+	}
+	switch (client->client_addr.ss_family) {
+	struct sockaddr_in *sin;
+	struct sockaddr_in6 *sin6;
+	case AF_INET:
+		sin = (struct sockaddr_in *) &client->client_addr;
+		client->client_secure = ntohs(sin->sin_port) < 1024;
+		break;
+	case AF_INET6:
+		sin6 = (struct sockaddr_in6 *) &client->client_addr;
+		client->client_secure = ntohs(sin6->sin6_port) < 1024;
+		break;
+	default:
+		client->client_secure = FALSE;
+		break;
 	}
 #ifdef HAVE_TCPD_H
 	if ((request_set(state->request_info,
@@ -349,6 +571,13 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 				"tcp_wrappers allows client on %d\n", fd);
 	}
 #endif
+	if (dispatch_access(state, &client->client_addr) == 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"securenets rejected client on %d\n", fd);
+	} else {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"securenets allows client on %d\n", fd);
+	}
 	flags = fcntl(fd, F_GETFL);
 	if ((flags & O_NONBLOCK) == 0) {
 		fcntl(fd, F_SETFL, flags | O_NONBLOCK);
@@ -482,7 +711,7 @@ client_read(struct plugin_state *state, struct dispatch_client *client)
 					    client->client_query_size,
 					    &dispatch_reply_fragment_connected,
 					    &dispatch_reply_connected,
-					    &client_data,
+					    &client_data, client->client_secure,
 					    client->client_workbuf,
 					    client->client_workbuf_size,
 					    &client->client_query_cookie);
@@ -546,7 +775,7 @@ client_write(struct plugin_state *state, struct dispatch_client *client)
 					    client->client_query_size,
 					    &dispatch_reply_fragment_connected,
 					    &dispatch_reply_connected,
-					    &client_data,
+					    &client_data, client->client_secure,
 					    client->client_workbuf,
 					    client->client_workbuf_size,
 					    &client->client_query_cookie);
