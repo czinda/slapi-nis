@@ -61,7 +61,7 @@ objectclass: top
 objectclass: extensibleObject
 @domainattr@: @mydomain@
 @mapattr@: principals.byprincipal
-@baseattr@: @groups@, @mysuffix@
+@baseattr@: @people@, @mysuffix@
 @filterattr@: (&(krbPrincipalName=*)(uid=*))
 @keyformatattr@: %{krbPrincipalName}
 @valueformatattr@: %{uid}:%{krbPrincipalName}
