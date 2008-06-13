@@ -21,11 +21,11 @@ objectclass: extensibleObject
 @baseattr@: @people@, @mysuffix@
 nis-secure: no
 
-dn: @domainattr@=@mydomain@+@mapattr@=passwd.bynumber, cn=NIS Server, cn=plugins, cn=config
+dn: @domainattr@=@mydomain@+@mapattr@=passwd.byuid, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
 objectclass: extensibleObject
 @domainattr@: @mydomain@
-@mapattr@: passwd.bynumber
+@mapattr@: passwd.byuid
 @baseattr@: @people@, @mysuffix@
 nis-secure: no
 
@@ -37,11 +37,11 @@ objectclass: extensibleObject
 @baseattr@: @groups@, @mysuffix@
 nis-secure: no
 
-dn: @domainattr@=@mydomain@+@mapattr@=group.bynumber, cn=NIS Server, cn=plugins, cn=config
+dn: @domainattr@=@mydomain@+@mapattr@=group.bygid, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
 objectclass: extensibleObject
 @domainattr@: @mydomain@
-@mapattr@: group.bynumber
+@mapattr@: group.bygid
 @baseattr@: @groups@, @mysuffix@
 nis-secure: no
 
