@@ -723,22 +723,6 @@ map_data_unset_map_entry(struct plugin_state *state,
 	}
 }
 
-/* Remove the entry from the map which matches the passed-in key. */
-void
-map_data_unset_entry_key(struct plugin_state *state,
-			 const char *domain_name,
-			 const char *map_name,
-			 unsigned int key_len,
-			 const char *key)
-{
-	struct map *map;
-	struct map_entry *entry;
-	map = map_data_find_map(state, domain_name, map_name);
-	entry = map_data_find_map_entry(state, map, key_len, key);
-	map_data_unset_map_entry(state, map, entry);
-	map->last_changed = time(NULL);
-}
-
 /* Remove the entry from the map which matches the passed-in ID. */
 void
 map_data_unset_entry_id(struct plugin_state *state,
