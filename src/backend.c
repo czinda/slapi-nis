@@ -796,7 +796,6 @@ backend_startup(struct plugin_state *state)
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			state->plugin_desc->spd_id,
 			"searching \"%s\" for maps\n", state->plugin_base);
-	sleep(10);
 	slapi_search_internal_set_pb(pb,
 				     state->plugin_base,
 				     LDAP_SCOPE_ONE,
