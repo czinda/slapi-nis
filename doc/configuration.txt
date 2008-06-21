@@ -82,7 +82,9 @@ beneath the plugin's entry.  These attributes are recognized:
  * nis-key-format
    A format specifier which the plugin will use to convert the contents
    of the directory server entry into the corresponding key in the NIS
-   map.
+   map.  If this attribute has more than one value, the resulting NIS
+   map will include each resulting key with the same corresponding
+   value.
  * nis-value-format
    A format specifier which the plugin will use to convert the contents
    of the directory server entry into the corresponding value in the NIS
