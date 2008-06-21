@@ -205,11 +205,11 @@ nis_next(struct plugin_state *state,
 			reply_key_val->status = YP_TRUE;
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"next(%.*s/%s/%s) -> %d\n",
-					req_key.keydat.keydat_len,
-					req_key.keydat.keydat_val,
+					"next(%s/%s/%.*s) -> %d\n",
 					req_key.domain,
 					req_key.map,
+					req_key.keydat.keydat_len,
+					req_key.keydat.keydat_val,
 					reply_key_val->status);
 		} else {
 			if (map_match(state, req_key.domain, req_key.map,
@@ -228,11 +228,11 @@ nis_next(struct plugin_state *state,
 			}
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"next(%.*s/%s/%s) -> no more!\n",
-					req_key.keydat.keydat_len,
-					req_key.keydat.keydat_val,
+					"next(%s/%s/%.*s) -> no more!\n",
 					req_key.domain,
-					req_key.map);
+					req_key.map,
+					req_key.keydat.keydat_len,
+					req_key.keydat.keydat_val);
 		}
 		(*reply_fn)(state, cdata, reply, reply_xdrs);
 		map_unlock();
