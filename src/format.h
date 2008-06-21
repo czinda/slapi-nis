@@ -39,7 +39,7 @@ void format_free_data(char *data);
 char *format_get_data(struct plugin_state *state,
 		      struct slapi_pblock *pb, struct slapi_entry *e,
 		      const char *domain, const char *map,
-		      const char *fmt,
+		      const char *fmt, const char *disallowed_chars,
 		      char ***ref_attrs,
 		      struct format_inref_attr ***inref_attrs);
 
