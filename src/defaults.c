@@ -43,7 +43,7 @@ static struct configuration {
 } config[] = {
 	{"passwd.byname", config_exact, FALSE,
 	 "(objectClass=posixAccount)",
-	 {"%{uid}", "user.%{uid}", NULL},
+	 {"%{uid}", NULL, NULL},
 	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{cn!:}:%{homeDirectory:-/}:%{loginShell!:}"},
 	{"passwd.byuid", config_exact, FALSE,
 	 "(objectClass=posixAccount)",
