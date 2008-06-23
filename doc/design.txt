@@ -191,7 +191,7 @@ given domain (or domains) with the given map name (or names), and then
 performs a subtree search under the specified base (or bases, if there's
 more than one "nis-base" value) for entries which match the provided
 filter.  Each entry found is then "added" to the map, using the format
-specifier stored in "nis-key-format" to construct the key for the entry
+specifiers stored in "nis-key-format" to construct the keys for the entry
 in the map, with the corresponding value in the map being constructed
 using the format specifier given as the "nis-value-format".  The map is
 marked as a "secure" map according to the "nis-secure" attribute, if
