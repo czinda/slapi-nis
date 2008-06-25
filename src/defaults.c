@@ -171,24 +171,6 @@ defaults_get_map_config(const char *mapname,
 			const char **disallowed_chars)
 {
 	unsigned int i;
-	if (secure) {
-		*secure = DEFAULT_MAP_SECURE;
-	}
-	if (filter) {
-		*filter = DEFAULT_ENTRY_FILTER;
-	}
-	if (key_format) {
-		*key_format = DEFAULT_KEY_FORMAT;
-	}
-	if (keys_format) {
-		*keys_format = DEFAULT_KEYS_FORMAT;
-	}
-	if (value_format) {
-		*value_format = DEFAULT_VALUE_FORMAT;
-	}
-	if (disallowed_chars) {
-		*disallowed_chars = DEFAULT_DISALLOWED_CHARS;
-	}
 	for (i = 0; i < sizeof(config) / sizeof(config[0]); i++) {
 		bool_t match;
 		match = FALSE;
@@ -204,6 +186,9 @@ defaults_get_map_config(const char *mapname,
 				match = TRUE;
 			}
 			break;
+		}
+		if (!match) {
+			continue;
 		}
 		if (secure) {
 			*secure = config[i].secure;
@@ -222,6 +207,27 @@ defaults_get_map_config(const char *mapname,
 		}
 		if (disallowed_chars) {
 			*disallowed_chars = config[i].disallowed_chars;
+		}
+		break;
+	}
+	if (i >= (sizeof(config) / sizeof(config[0]))) {
+		if (secure) {
+			*secure = DEFAULT_MAP_SECURE;
+		}
+		if (filter) {
+			*filter = DEFAULT_ENTRY_FILTER;
+		}
+		if (key_format) {
+			*key_format = DEFAULT_KEY_FORMAT;
+		}
+		if (keys_format) {
+			*keys_format = DEFAULT_KEYS_FORMAT;
+		}
+		if (value_format) {
+			*value_format = DEFAULT_VALUE_FORMAT;
+		}
+		if (disallowed_chars) {
+			*disallowed_chars = DEFAULT_DISALLOWED_CHARS;
 		}
 	}
 }
