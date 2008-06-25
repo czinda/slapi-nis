@@ -253,7 +253,7 @@ backend_map_config_entry_add_one_cb(Slapi_Entry *e, void *callback_data)
 	keys = malloc((data->n_key_formats + 1) * sizeof(char *));
 	if (keys != NULL) {
 		for (i = 0; i < data->n_key_formats; i++) {
-			keys[i] = format_get_data(data->state, NULL, e,
+			keys[i] = format_get_data(data->state, e,
 						  data->domain, data->map,
 						  data->key_formats[i],
 						  data->disallowed_chars,
@@ -264,7 +264,7 @@ backend_map_config_entry_add_one_cb(Slapi_Entry *e, void *callback_data)
 	} else {
 		return 0;
 	}
-	value = format_get_data(data->state, NULL, e, data->domain, data->map,
+	value = format_get_data(data->state, e, data->domain, data->map,
 			        data->value_format, data->disallowed_chars,
 			        &data->ref_attrs, &data->inref_attrs);
 	/* Pull out the NDN of this entry. */
