@@ -63,14 +63,6 @@ static int format_expand(struct plugin_state *state,
 			 struct format_inref_attr ***inref_attrs,
 			 bool_t is_simple_expression);
 
-void
-format_free_data(char *data)
-{
-	if (data != NULL) {
-		free(data);
-	}
-}
-
 char **
 format_dup_attr_list(char **attr_list)
 {
@@ -2159,6 +2151,14 @@ format_format(struct plugin_state *state, Slapi_Entry *e,
 	return ret;
 }
 
+void
+format_free_data(char *data)
+{
+	if (data != NULL) {
+		free(data);
+	}
+}
+
 char *
 format_get_data(struct plugin_state *state, Slapi_Entry *e,
 		const char *domain, const char *map,
@@ -2168,6 +2168,32 @@ format_get_data(struct plugin_state *state, Slapi_Entry *e,
 {
 	return format_format(state, e, domain, map, fmt, disallowed,
 			     NULL, ref_attrs, inref_attrs);
+}
+
+void
+format_free_data_set(char **data)
+{
+}
+
+char **
+format_get_data_set(struct plugin_state *state, Slapi_Entry *e,
+		    const char *domain, const char *map,
+		    const char *fmt, const char *disallowed,
+		    char ***ref_attrs,
+		    struct format_inref_attr ***inref_attrs)
+{
+	struct format_choice *choices;
+	char **ret, *template;
+	choices = NULL;
+	return NULL;
+#if 0
+	template = format_format(state, e, domain, map, fmt, disallowed,
+				 &choices, ref_attrs, inref_attrs);
+	if (template == NULL) {
+		return NULL;
+	}
+	return NULL;
+#endif
 }
 
 char *
