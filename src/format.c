@@ -237,6 +237,17 @@ format_free_inref_attrs(struct format_inref_attr **attrs)
 
 /* Add a new entry to the "choice" list. */
 static void
+format_free_choices(struct format_choice *choices)
+{
+	struct format_choice *next;
+	while (choices != NULL) {
+		next = choices->next;
+		format_free_strlist(choices->values);
+		free(choices);
+		choices = next;
+	}
+}
+static void
 format_append_choice(struct format_choice **choices,
 		     struct format_choice *choice)
 {
@@ -2131,6 +2142,10 @@ format_format(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 						fmt, slapi_entry_get_ndn(e),
 						strerror(-i));
 			}
+			if (choices != NULL) {
+				format_free_choices(*choices);
+				*choices = NULL;
+			}
 			ret = NULL;
 		}
 		free(buf);
@@ -2148,7 +2163,6 @@ format_get_data(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 {
 	Slapi_PBlock *local_pb;
 	char ***ndn_list, **local_ndn_list, *ret;
-	struct format_choice *choices;
 
 	/* Supply a PBlock if the caller didn't. */
 	if (pb == NULL) {
