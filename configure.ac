@@ -121,7 +121,10 @@ AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_FILTER_ATTR,"$filterattr",
 		   [Define to name of the attribute which holds the filter for selecting entries for a given map.])
 keyformatattr=nis-key-format
 AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_KEY_ATTR,"$keyformatattr",
-		   [Define to name of the map configuration attribute which holds the format specifier for the key for a map entry.])
+		   [Define to name of the map configuration attribute which holds the format specifier for single keys for a map entry.])
+keysformatattr=nis-keys-format
+AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_KEYS_ATTR,"$keysformatattr",
+		   [Define to name of the map configuration attribute which holds the format specifier for possibly-multiple keys for a map entry.])
 valueformatattr=nis-value-format
 AC_DEFINE_UNQUOTED(MAP_CONFIGURATION_VALUE_ATTR,"$valueformatattr",
 		   [Define to name of the map configuration attribute which holds the format specifier for the value for a map entry.])
