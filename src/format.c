@@ -1311,13 +1311,13 @@ format_lookup_fn(const char *fnname)
  * than one, fail. */
 static char *
 format_single(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
-	      const char *attr, const char *disallowed)
+	      const char *attr, const char *disallowed, char ***values)
 {
 	Slapi_ValueSet *value_set;
 	Slapi_Value *value;
-	char *ret, *actual_attr;
+	char *ret, *actual_attr, **tmp_values;
 	const char *cret, *d;
-	int count, disposition, buffer_flags;
+	int count, disposition, buffer_flags, i, j;
 	if (slapi_vattr_values_get(e, (char *) attr, &value_set,
 				   &disposition, &actual_attr,
 				   0, &buffer_flags) != 0) {
@@ -1326,7 +1326,7 @@ format_single(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	count = slapi_valueset_count(value_set);
 	ret = NULL;
 	if (count == 1) {
-		if (slapi_valueset_first_value(value_set, &value) == 0) {
+		if (slapi_valueset_first_value(value_set, &value) != -1) {
 			cret = slapi_value_get_string(value);
 			if (cret != NULL) {
 				if ((disallowed != NULL) &&
@@ -1343,8 +1343,31 @@ format_single(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 			}
 		}
 	} else {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"%d values for \"%s\"\n", count, attr);
+		if ((count == 0) || (values == NULL)) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"%d values for \"%s\"\n", count, attr);
+		} else {
+			/* Return the list of values. */
+			tmp_values = malloc(sizeof(char *) * (count + 1));
+			if (*values != NULL) {
+				j = 0;
+				for (i = slapi_valueset_first_value(value_set,
+								    &value);
+				     i != -1;
+				     i = slapi_valueset_next_value(value_set, i,
+				     				   &value)) {
+					cret = slapi_value_get_string(value);
+					tmp_values[j++] = strdup(cret);
+				}
+				tmp_values[j] = NULL;
+				*values = format_dup_attr_list(tmp_values);
+				for (i = 0; tmp_values[i] != NULL; i++) {
+					free(tmp_values[i]);
+				}
+				free(tmp_values);
+			}
+		}
 	}
 	slapi_vattr_values_free(&value_set, &actual_attr, buffer_flags);
 	return ret;
@@ -1589,7 +1612,7 @@ format_expand_simple(struct plugin_state *state,
 		     char *outbuf, int outbuf_len,
 		     char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
-	char *shortstart, *longstart, *shortend, *longend;
+	char *shortstart, *longstart, *shortend, *longend, **value_list;
 	char *replace, *replaceall, *replaceval, *forbidden, *tmp, *expr, *p;
 	const char *attribute, *default_value, *alternate_value;
 	size_t spn;
@@ -1681,7 +1704,8 @@ format_expand_simple(struct plugin_state *state,
 		}
 	}
 	/* Retrieve the value. */
-	tmp = format_single(state, pb, e, attribute, disallowed);
+	value_list = NULL;
+	tmp = format_single(state, pb, e, attribute, disallowed, &value_list);
 	if (tmp == NULL) {
 		/* The attribute is undefined, or we're treating it as if it
 		 * is. */
