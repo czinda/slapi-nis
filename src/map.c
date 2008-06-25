@@ -686,7 +686,6 @@ void
 map_data_set_map(struct plugin_state *state,
 		 const char *domain_name,
 		 const char *map_name,
-		 unsigned int n_keys,
 		 bool_t secure,
 		 void *backend_data,
 		 void (*free_backend_data)(void *backend_data))
@@ -743,8 +742,8 @@ map_data_set_map(struct plugin_state *state,
 			map = &maps[domain->n_maps];
 			memset(map, 0, sizeof(*map));
 			map->name = strdup(map_name);
-			map->key_trees = malloc(n_keys * sizeof(void *));
-			map->n_key_trees = n_keys;
+			map->key_trees = malloc(sizeof(void *));
+			map->n_key_trees = (map->key_trees != NULL) ? 1 : 0;
 			map->secure = secure;
 			map->backend_data = backend_data;
 			map->free_backend_data = free_backend_data;
@@ -755,7 +754,7 @@ map_data_set_map(struct plugin_state *state,
 				       sizeof(*map) * domain->n_maps);
 				/* Clear the key tree set. */
 				memset(map->key_trees, 0,
-				       n_keys * sizeof(void *));
+				       map->n_key_trees * sizeof(void *));
 				/* Switcheroo. */
 				free(domain->maps);
 				domain->maps = maps;
