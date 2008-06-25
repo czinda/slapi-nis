@@ -46,7 +46,7 @@
 #include "portmap.h"
 
 struct entry {
-	char *key, *value;
+	char *id, *key, *value;
 };
 
 struct map {
@@ -60,21 +60,21 @@ struct domain {
 };
 
 struct entry devel_passwd_byname[] = {
-	{"user1", "user1:*:1:1:User Number 1:/home/devel/user1:/bin/tcsh"},
-	{"user2", "user2:*:2:2:User Number 2:/home/devel/user2:/bin/tcsh"},
-	{"user3", "user3:*:3:3:User Number 3:/home/devel/user3:/bin/tcsh"},
-	{"user4", "user4:*:4:4:User Number 4:/home/devel/user4:/bin/tcsh"},
-	{"user5", "user5:*:5:5:User Number 5:/home/devel/user5:/bin/tcsh"},
-	{NULL, NULL},
+	{"a", "user1", "user1:*:1:1:User Number 1:/home/devel/user1:/bin/tcsh"},
+	{"b", "user2", "user2:*:2:2:User Number 2:/home/devel/user2:/bin/tcsh"},
+	{"c", "user3", "user3:*:3:3:User Number 3:/home/devel/user3:/bin/tcsh"},
+	{"d", "user4", "user4:*:4:4:User Number 4:/home/devel/user4:/bin/tcsh"},
+	{"e", "user5", "user5:*:5:5:User Number 5:/home/devel/user5:/bin/tcsh"},
+	{NULL, NULL, NULL},
 };
 
 struct entry devel_passwd_bynumber[] = {
-	{"1", "user1:*:1:1:User Number 1:/home/devel/user1:/bin/tcsh"},
-	{"2", "user2:*:2:2:User Number 2:/home/devel/user2:/bin/tcsh"},
-	{"3", "user3:*:3:3:User Number 3:/home/devel/user3:/bin/tcsh"},
-	{"4", "user4:*:4:4:User Number 4:/home/devel/user4:/bin/tcsh"},
-	{"5", "user5:*:5:5:User Number 5:/home/devel/user5:/bin/tcsh"},
-	{NULL, NULL},
+	{"a", "1", "user1:*:1:1:User Number 1:/home/devel/user1:/bin/tcsh"},
+	{"b", "2", "user2:*:2:2:User Number 2:/home/devel/user2:/bin/tcsh"},
+	{"c", "3", "user3:*:3:3:User Number 3:/home/devel/user3:/bin/tcsh"},
+	{"d", "4", "user4:*:4:4:User Number 4:/home/devel/user4:/bin/tcsh"},
+	{"e", "5", "user5:*:5:5:User Number 5:/home/devel/user5:/bin/tcsh"},
+	{NULL, NULL, NULL},
 };
 
 struct map devel_maps[] = {
@@ -193,7 +193,7 @@ bool_t
 map_match(struct plugin_state *state,
 	  const char *domain, const char *map, bool_t *secure,
 	  unsigned int key_len, char *key,
-	  unsigned int *value_len, char **value)
+	  unsigned int *value_len, char **value, const char **id)
 {
 	struct entry *entries;
 	int i;
@@ -212,6 +212,40 @@ map_match(struct plugin_state *state,
 	*secure = FALSE;
 	*value = entries[i].value;
 	*value_len = strlen(entries[i].value);
+	*id = entries[i].key;
+	return TRUE;
+}
+
+bool_t
+map_match_id(struct plugin_state *state,
+	     const char *domain, const char *map, bool_t *secure,
+	     const char *in_id, unsigned int in_index,
+	     unsigned int *key_len, char **key,
+	     unsigned int *value_len, char **value,
+	     const char **id)
+{
+	struct entry *entries;
+	int i;
+	if (in_index != 0) {
+		return FALSE;
+	}
+	if ((entries = map_find_entries(domain, map)) == NULL) {
+		return FALSE;
+	}
+	for (i = 0; entries[i].id != NULL; i++) {
+		if (strcmp(entries[i].id, in_id) == 0) {
+			break;
+		}
+	}
+	if (entries[i].id == NULL) {
+		return FALSE;
+	}
+	*secure = FALSE;
+	*key = entries[i].key;
+	*key_len = strlen(entries[i].key);
+	*value = entries[i].value;
+	*value_len = strlen(entries[i].value);
+	*id = entries[i].id;
 	return TRUE;
 }
 
@@ -219,7 +253,8 @@ bool_t
 map_first(struct plugin_state *state,
 	  const char *domain, const char *map, bool_t *secure,
 	  unsigned int *first_key_len, char **first_key,
-	  unsigned int *first_value_len, char **first_value)
+	  unsigned int *first_value_len, char **first_value,
+	  const char **first_id, int *first_id_index)
 {
 	struct entry *entries;
 	if ((entries = map_find_entries(domain, map)) == NULL) {
@@ -233,6 +268,8 @@ map_first(struct plugin_state *state,
 	*first_key_len = strlen(entries[0].key);
 	*first_value = entries[0].value;
 	*first_value_len = strlen(entries[0].value);
+	*first_id = entries[0].id;
+	*first_id_index = 0;
 	return TRUE;
 }
 
@@ -265,5 +302,39 @@ map_next(struct plugin_state *state,
 	*next_key_len = strlen(entries[i + 1].key);
 	*next_value = entries[i + 1].value;
 	*next_value_len = strlen(entries[i + 1].value);
+	return TRUE;
+}
+
+bool_t
+map_next_id(struct plugin_state *state,
+	    const char *domain, const char *map, bool_t *secure,
+	    const char *prev_id, int prev_id_index,
+	    unsigned int *next_key_len, char **next_key,
+	    unsigned int *next_value_len, char **next_value,
+	    const char **next_id, int *next_id_index)
+{
+	struct entry *entries;
+	int i;
+	if ((entries = map_find_entries(domain, map)) == NULL) {
+		return FALSE;
+	}
+	for (i = 0; entries[i].id != NULL; i++) {
+		if (strcmp(entries[i].id, prev_id) == 0) {
+			break;
+		}
+	}
+	if (entries[i].id == NULL) {
+		return FALSE;
+	}
+	if (entries[i + 1].id == NULL) {
+		return FALSE;
+	}
+	*secure = FALSE;
+	*next_key = entries[i + 1].key;
+	*next_key_len = strlen(entries[i + 1].key);
+	*next_value = entries[i + 1].value;
+	*next_value_len = strlen(entries[i + 1].value);
+	*next_id = entries[i + 1].id;
+	*next_id_index = 0;
 	return TRUE;
 }
