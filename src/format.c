@@ -1706,6 +1706,7 @@ format_expand_simple(struct plugin_state *state,
 	/* Retrieve the value. */
 	value_list = NULL;
 	tmp = format_single(state, pb, e, attribute, disallowed, &value_list);
+	format_free_attr_list(value_list);
 	if (tmp == NULL) {
 		/* The attribute is undefined, or we're treating it as if it
 		 * is. */
