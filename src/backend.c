@@ -246,47 +246,119 @@ static int
 backend_map_config_entry_add_one_cb(Slapi_Entry *e, void *callback_data)
 {
 	struct backend_map_data *data;
-	char **keys, *value, *ndn;
-	int i, j;
+	char **keys, ***key_sets, **all_keys, *value, *ndn, *plugin_id;
+	int i, j, k, n_key_sets;
 	data = callback_data;
+	plugin_id = data->state->plugin_desc->spd_id;
+	/* Pull out the NDN of this entry. */
+	ndn = slapi_entry_get_ndn(e);
 	/* Pull out the keys and value for the entry. */
-	keys = malloc((data->n_key_formats + 1) * sizeof(char *));
+	if (data->n_key_formats > 0) {
+		keys = malloc((data->n_key_formats + 1) * sizeof(char *));
+	} else {
+		keys = NULL;
+	}
 	if (keys != NULL) {
-		for (i = 0; i < data->n_key_formats; i++) {
-			keys[i] = format_get_data(data->state, e,
+		for (i = 0, j = 0; i < data->n_key_formats; i++) {
+			keys[j] = format_get_data(data->state, e,
 						  data->domain, data->map,
 						  data->key_formats[i],
 						  data->disallowed_chars,
 						  &data->ref_attrs,
 						  &data->inref_attrs);
+			if (keys[j] != NULL) {
+				j++;
+			} else {
+				slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
+						"no key for %s, "
+						"unsetting domain/map/id"
+						"\"%s\"/\"%s\"/(\"%s\")\n",
+						data->key_formats[i],
+						data->domain, data->map, ndn);
+				map_data_unset_entry_id(data->state,
+							data->domain, data->map,
+							ndn);
+				for (k = 0; k < j; k++) {
+					format_free_data(keys[k]);
+				}
+				free(keys);
+				return 0;
+			}
 		}
-		keys[i] = NULL;
+		keys[j] = NULL;
+	}
+	if (data->n_keys_formats > 0) {
+		key_sets = malloc((data->n_keys_formats + 1) * sizeof(char **));
 	} else {
-		return 0;
+		key_sets = NULL;
+	}
+	n_key_sets = 0;
+	if (key_sets != NULL) {
+		for (i = 0, j = 0; i < data->n_keys_formats; i++) {
+			key_sets[j] = format_get_data_set(data->state, e,
+							  data->domain,
+							  data->map,
+							  data->keys_formats[i],
+							  data->disallowed_chars,
+							  &data->ref_attrs,
+							  &data->inref_attrs);
+			if (key_sets[j] != NULL) {
+				j++;
+			}
+		}
+		key_sets[j] = NULL;
+		n_key_sets = j;
 	}
 	value = format_get_data(data->state, e, data->domain, data->map,
 			        data->value_format, data->disallowed_chars,
 			        &data->ref_attrs, &data->inref_attrs);
-	/* Pull out the NDN of this entry. */
-	ndn = slapi_entry_get_ndn(e);
+	/* Build one big list of all of the keys and key sets. */
+	k = 0;
+	if (keys != NULL) {
+		for (i = 0; keys[i] != NULL; i++) {
+			continue;
+		}
+		k += i;
+	}
+	if (key_sets != NULL) {
+		for (i = 0; key_sets[i] != NULL; i++) {
+			for (j = 0; key_sets[i][j] != NULL; j++) {
+				continue;
+			}
+			k += j;
+		}
+	}
+	all_keys = malloc(sizeof(char *) * (k + 1));
+	if (all_keys != NULL) {
+		k = 0;
+		if (keys != NULL) {
+			for (i = 0; keys[i] != NULL; i++) {
+				all_keys[k++] = keys[i];
+			}
+		}
+		if (key_sets != NULL) {
+			for (i = 0; key_sets[i] != NULL; i++) {
+				for (j = 0; key_sets[i][j] != NULL; j++) {
+					all_keys[k++] = key_sets[i][j];
+				}
+			}
+		}
+		all_keys[k] = NULL;
+	}
 	/* If we actually generated a value, then set it, otherwise clear it in
 	 * case there was one set before. */
-	if ((keys != NULL) && (value != NULL)) {
-		for (i = 0; i < data->n_key_formats; i++) {
-			slapi_log_error(SLAPI_LOG_PLUGIN,
-					data->state->plugin_desc->spd_id,
+	if ((all_keys != NULL) && (value != NULL)) {
+		for (i = 0; all_keys[i] != NULL; i++) {
+			slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
 					"setting domain/map/key/value "
 					"\"%s\"/\"%s\"/\"%s\"(\"%s\")=\"%s\"\n",
 					data->domain, data->map,
-					keys[i], ndn, value);
+					all_keys[i], ndn, value);
 		}
 		map_data_set_entry(data->state, data->domain, data->map, ndn,
-				   data->n_key_formats,
-				   NULL, keys,
-				   -1, value);
+				   NULL, all_keys, -1, value);
 	} else {
-		slapi_log_error(SLAPI_LOG_PLUGIN,
-				data->state->plugin_desc->spd_id,
+		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
 				"no value for %s, unsetting domain/map/id"
 				"\"%s\"/\"%s\"/(\"%s\")\n",
 				ndn, data->domain, data->map, ndn);
@@ -295,10 +367,19 @@ backend_map_config_entry_add_one_cb(Slapi_Entry *e, void *callback_data)
 					ndn);
 	}
 	format_free_data(value);
-	for (i = 0; i < data->n_key_formats; i++) {
-		format_free_data(keys[i]);
+	free(all_keys);
+	if (key_sets != NULL) {
+		for (i = 0; key_sets[i] != NULL; i++) {
+			format_free_data_set(key_sets[i]);
+		}
+		free(key_sets);
 	}
-	free(keys);
+	if (keys != NULL) {
+		for (i = 0; i < data->n_key_formats; i++) {
+			format_free_data(keys[i]);
+		}
+		free(keys);
+	}
 	return 0;
 }
 
