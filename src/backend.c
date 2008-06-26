@@ -329,22 +329,28 @@ backend_map_config_entry_add_one_cb(Slapi_Entry *e, void *callback_data)
 			k += j;
 		}
 	}
-	all_keys = malloc(sizeof(char *) * (k + 1));
-	if (all_keys != NULL) {
-		k = 0;
-		if (keys != NULL) {
-			for (i = 0; keys[i] != NULL; i++) {
-				all_keys[k++] = keys[i];
-			}
-		}
-		if (key_sets != NULL) {
-			for (i = 0; key_sets[i] != NULL; i++) {
-				for (j = 0; key_sets[i][j] != NULL; j++) {
-					all_keys[k++] = key_sets[i][j];
+	if (k > 0) {
+		all_keys = malloc(sizeof(char *) * (k + 1));
+		if (all_keys != NULL) {
+			k = 0;
+			if (keys != NULL) {
+				for (i = 0; keys[i] != NULL; i++) {
+					all_keys[k++] = keys[i];
 				}
 			}
+			if (key_sets != NULL) {
+				for (i = 0; key_sets[i] != NULL; i++) {
+					for (j = 0;
+					     key_sets[i][j] != NULL;
+					     j++) {
+						all_keys[k++] = key_sets[i][j];
+					}
+				}
+			}
+			all_keys[k] = NULL;
 		}
-		all_keys[k] = NULL;
+	} else {
+		all_keys = NULL;
 	}
 	/* If we actually generated a value, then set it, otherwise clear it in
 	 * case there was one set before. */
