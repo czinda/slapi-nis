@@ -185,6 +185,7 @@ plugin's entry, the backend checks for entries with these attributes:
  * nis-base
  * nis-filter
  * nis-key-format
+ * nis-keys-format
  * nis-value-format
 The backend then instructs the map cache to prepare to hold a map in the
 given domain (or domains) with the given map name (or names), and then
@@ -197,11 +198,16 @@ using the format specifier given as the "nis-value-format".  The map is
 marked as a "secure" map according to the "nis-secure" attribute, if
 so set.
 
+For each "nis-key-format" value, exactly one entry will be created in a
+NIS map.  For each "nis-keys-format" value, any number of entries will
+be created in a NIS map.
+
 Should one of the directory server entries which was used to construct
 one or more NIS map entries be modified or removed, the corresponding
-entry in every applicable NIS map is updated or removed.  Likewise, if
-an entry is added to the directory server which would correspond to an
-entry in a NIS map, an entry is created in that NIS map.
+entries in every applicable NIS map are updated or removed.  Likewise,
+if an entry is added to the directory server which would correspond to
+an entry in a NIS map, entries are created in the corresponding NIS
+maps.
 
 == Formatting Data for NIS ==
 
