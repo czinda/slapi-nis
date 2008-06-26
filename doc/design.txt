@@ -222,8 +222,7 @@ the directory server entry doesn't include a "userPassword" or "gecos"
 attribute.  Additional operators include "#", "##", "%", "%%", "/",
 "//", which operate in ways similar to their shell counterparts (with
 one notable exception being that patterns for the "/" operator can not
-currently be anchored to the beginning or end of the string), and "!",
-which rejects values containing any characters which follow it.
+currently be anchored to the beginning or end of the string).
 
 As a safety precaution, any reference to an attribute value which does
 not also specify an alternate value will cause the directory server
