@@ -891,14 +891,17 @@ map_data_set_entry(struct plugin_state *state,
 				free(entry->keys[i]);
 			}
 			free(entry->keys);
+			free(entry->key_len);
 			/* Create a new keys list. */
 			entry->keys = malloc((n_keys + 1) * sizeof(char *));
-			if (entry->keys != NULL) {
+			entry->key_len = malloc(sizeof(entry->key_len[0]) *
+						n_keys);
+			if ((entry->keys != NULL) && (entry->key_len != NULL)) {
 				for (i = 0; i < n_keys; i++) {
 					if (key_lengths != NULL) {
 						key_len = key_lengths[i];
 					} else {
-						key_len = -1;
+						key_len = (unsigned int) -1;
 					}
 					if (key_len == (unsigned int) -1) {
 						key_len = strlen(keys[i]);
@@ -908,8 +911,13 @@ map_data_set_entry(struct plugin_state *state,
 					entry->key_len[i] = key_len;
 				}
 				entry->keys[i] = NULL;
+				entry->n_keys = n_keys;
+			} else {
+				free(entry->keys);
+				entry->keys = NULL;
+				free(entry->key_len);
+				entry->key_len = NULL;
 			}
-			entry->n_keys = n_keys;
 			/* Replace the value and ID. */
 			free(entry->value);
 			free(entry->id);
