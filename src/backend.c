@@ -50,14 +50,14 @@
 #include "plugin.h"
 #include "map.h"
 
-#define MAP_CONFIGURATION_FILTER "(objectClass=*)(" MAP_CONFIGURATION_BASE_ATTR "=*)(" MAP_CONFIGURATION_DOMAIN_ATTR "=*)(" MAP_CONFIGURATION_MAP_ATTR "=*)"
+#define MAP_CONFIGURATION_FILTER "(&(objectClass=*)(" MAP_CONFIGURATION_BASE_ATTR "=*)(" MAP_CONFIGURATION_DOMAIN_ATTR "=*)(" MAP_CONFIGURATION_MAP_ATTR "=*))"
 
 /* The data we ask the map cache to keep, for us, for each map. */
 struct backend_map_data {
 	struct plugin_state *state;
-	char *domain, *map, **bases, *entry_filter, **key_formats;
-	char *value_format;
-	int n_key_formats;
+	char *domain, *map, **bases, *entry_filter;
+	char **key_formats, **keys_formats, *value_format;
+	int n_key_formats, n_keys_formats;
 	char *disallowed_chars;
 	char **ref_attrs;
 	struct format_inref_attr **inref_attrs;
@@ -132,7 +132,7 @@ backend_free_strlist(char **strlist)
 	}
 }
 static char **
-backend_dup_strlist(char **strlist)
+backend_dup_strlist_n(char **strlist, int n)
 {
 	int i, l;
 	char **ret, *s;
@@ -140,32 +140,42 @@ backend_dup_strlist(char **strlist)
 	if (strlist == NULL) {
 		return NULL;
 	}
-	/* Count the amount of space needed for the strings. */
-	for (i = 0, l = 0; (strlist[i] != NULL); i++) {
-		l += (strlen(strlist[i]) + 1);
-	}
 	/* No strings = no list. */
-	if (i == 0) {
+	if (n == 0) {
 		return NULL;
+	}
+	/* Count the amount of space needed for the strings. */
+	for (i = 0, l = 0; i < n; i++) {
+		l += (strlen(strlist[i]) + 1);
 	}
 	/* Allocate space for the array of pointers (with NULL terminator) and
 	 * then the string data. */
-	ret = malloc(((i + 1) * sizeof(char *)) + l);
+	ret = malloc(((n + 1) * sizeof(char *)) + l);
 	if (ret != NULL) {
 		/* Figure out where the string data will start. */
-		s = (char *) &ret[i + 1];
-		for (i = 0; (strlist[i] != NULL); i++) {
+		s = (char *) ret;
+		s += ((n + 1) * sizeof(char *));
+		for (i = 0; i < n; i++) {
 			/* Set the address of this string, copy the data
 			 * around, and then prepare the address of the next
 			 * string. */
 			ret[i] = s;
 			strcpy(s, strlist[i]);
-			s += (strlen(s) + 1);
+			s += (strlen(strlist[i]) + 1);
 		}
 		/* NULL-terminate the array. */
 		ret[i] = NULL;
 	}
 	return ret;
+}
+static char **
+backend_dup_strlist(char **strlist)
+{
+	int i;
+	for (i = 0; (strlist != NULL) && (strlist[i] != NULL); i++) {
+		continue;
+	}
+	return backend_dup_strlist_n(strlist, i);
 }
 
 static void
@@ -181,6 +191,7 @@ backend_free_map_data_contents(void *data)
 		format_free_inref_attrs(map_data->inref_attrs);
 		free(map_data->entry_filter);
 		backend_free_strlist(map_data->key_formats);
+		backend_free_strlist(map_data->keys_formats);
 		free(map_data->value_format);
 	}
 }
@@ -213,18 +224,20 @@ backend_copy_cb_data(const struct backend_map_data *data)
 			   NULL;
 	ret->entry_filter = strdup(data->entry_filter);
 	ret->key_formats = backend_dup_strlist(data->key_formats);
+	ret->keys_formats = backend_dup_strlist(data->keys_formats);
 	ret->n_key_formats = data->n_key_formats;
+	ret->n_keys_formats = data->n_keys_formats;
 	ret->value_format = strdup(data->value_format);
 	if ((ret->domain == NULL) ||
 	    (ret->map == NULL) ||
 	    (ret->bases == NULL) ||
-	    (ret->disallowed_chars == NULL) ||
 	    (ret->entry_filter == NULL) ||
-	    (ret->key_formats == NULL) ||
+	    ((ret->key_formats == NULL) && (ret->keys_formats == NULL)) ||
 	    (ret->value_format == NULL)) {
 		backend_free_map_data(ret);
 		return NULL;
-	} return ret;
+	}
+	return ret;
 }
 
 /* Given a map-entry directory entry, determine which keys it should have,
@@ -234,47 +247,125 @@ static int
 backend_map_config_entry_add_one_cb(Slapi_Entry *e, void *callback_data)
 {
 	struct backend_map_data *data;
-	char **keys, *value, *ndn;
-	int i, j;
+	char **keys, ***key_sets, **all_keys, *value, *ndn, *plugin_id;
+	int i, j, k, n_key_sets;
 	data = callback_data;
+	plugin_id = data->state->plugin_desc->spd_id;
+	/* Pull out the NDN of this entry. */
+	ndn = slapi_entry_get_ndn(e);
 	/* Pull out the keys and value for the entry. */
-	keys = malloc((data->n_key_formats + 1) * sizeof(char *));
+	if (data->n_key_formats > 0) {
+		keys = malloc((data->n_key_formats + 1) * sizeof(char *));
+	} else {
+		keys = NULL;
+	}
 	if (keys != NULL) {
-		for (i = 0; i < data->n_key_formats; i++) {
-			keys[i] = format_get_data(data->state, NULL, e,
+		for (i = 0, j = 0; i < data->n_key_formats; i++) {
+			keys[j] = format_get_data(data->state, e,
 						  data->domain, data->map,
 						  data->key_formats[i],
 						  data->disallowed_chars,
 						  &data->ref_attrs,
 						  &data->inref_attrs);
+			if (keys[j] != NULL) {
+				j++;
+			} else {
+				slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
+						"no key for %s, "
+						"unsetting domain/map/id"
+						"\"%s\"/\"%s\"/(\"%s\")\n",
+						data->key_formats[i],
+						data->domain, data->map, ndn);
+				map_data_unset_entry_id(data->state,
+							data->domain, data->map,
+							ndn);
+				for (k = 0; k < j; k++) {
+					format_free_data(keys[k]);
+				}
+				free(keys);
+				return 0;
+			}
 		}
-		keys[i] = NULL;
-	} else {
-		return 0;
+		keys[j] = NULL;
 	}
-	value = format_get_data(data->state, NULL, e, data->domain, data->map,
+	if (data->n_keys_formats > 0) {
+		key_sets = malloc((data->n_keys_formats + 1) * sizeof(char **));
+	} else {
+		key_sets = NULL;
+	}
+	n_key_sets = 0;
+	if (key_sets != NULL) {
+		for (i = 0, j = 0; i < data->n_keys_formats; i++) {
+			key_sets[j] = format_get_data_set(data->state, e,
+							  data->domain,
+							  data->map,
+							  data->keys_formats[i],
+							  data->disallowed_chars,
+							  &data->ref_attrs,
+							  &data->inref_attrs);
+			if (key_sets[j] != NULL) {
+				j++;
+			}
+		}
+		key_sets[j] = NULL;
+		n_key_sets = j;
+	}
+	value = format_get_data(data->state, e, data->domain, data->map,
 			        data->value_format, data->disallowed_chars,
 			        &data->ref_attrs, &data->inref_attrs);
-	/* Pull out the NDN of this entry. */
-	ndn = slapi_entry_get_ndn(e);
+	/* Build one big list of all of the keys and key sets. */
+	k = 0;
+	if (keys != NULL) {
+		for (i = 0; keys[i] != NULL; i++) {
+			continue;
+		}
+		k += i;
+	}
+	if (key_sets != NULL) {
+		for (i = 0; key_sets[i] != NULL; i++) {
+			for (j = 0; key_sets[i][j] != NULL; j++) {
+				continue;
+			}
+			k += j;
+		}
+	}
+	if (k > 0) {
+		all_keys = malloc(sizeof(char *) * (k + 1));
+		if (all_keys != NULL) {
+			k = 0;
+			if (keys != NULL) {
+				for (i = 0; keys[i] != NULL; i++) {
+					all_keys[k++] = keys[i];
+				}
+			}
+			if (key_sets != NULL) {
+				for (i = 0; key_sets[i] != NULL; i++) {
+					for (j = 0;
+					     key_sets[i][j] != NULL;
+					     j++) {
+						all_keys[k++] = key_sets[i][j];
+					}
+				}
+			}
+			all_keys[k] = NULL;
+		}
+	} else {
+		all_keys = NULL;
+	}
 	/* If we actually generated a value, then set it, otherwise clear it in
 	 * case there was one set before. */
-	if ((keys != NULL) && (value != NULL)) {
-		for (i = 0; i < data->n_key_formats; i++) {
-			slapi_log_error(SLAPI_LOG_PLUGIN,
-					data->state->plugin_desc->spd_id,
+	if ((all_keys != NULL) && (value != NULL)) {
+		for (i = 0; all_keys[i] != NULL; i++) {
+			slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
 					"setting domain/map/key/value "
 					"\"%s\"/\"%s\"/\"%s\"(\"%s\")=\"%s\"\n",
 					data->domain, data->map,
-					keys[i], ndn, value);
+					all_keys[i], ndn, value);
 		}
 		map_data_set_entry(data->state, data->domain, data->map, ndn,
-				   data->n_key_formats,
-				   NULL, keys,
-				   -1, value);
+				   NULL, all_keys, -1, value);
 	} else {
-		slapi_log_error(SLAPI_LOG_PLUGIN,
-				data->state->plugin_desc->spd_id,
+		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
 				"no value for %s, unsetting domain/map/id"
 				"\"%s\"/\"%s\"/(\"%s\")\n",
 				ndn, data->domain, data->map, ndn);
@@ -283,10 +374,19 @@ backend_map_config_entry_add_one_cb(Slapi_Entry *e, void *callback_data)
 					ndn);
 	}
 	format_free_data(value);
-	for (i = 0; i < data->n_key_formats; i++) {
-		format_free_data(keys[i]);
+	free(all_keys);
+	if (key_sets != NULL) {
+		for (i = 0; key_sets[i] != NULL; i++) {
+			format_free_data_set(key_sets[i]);
+		}
+		free(key_sets);
 	}
-	free(keys);
+	if (keys != NULL) {
+		for (i = 0; i < data->n_key_formats; i++) {
+			format_free_data(keys[i]);
+		}
+		free(keys);
+	}
 	return 0;
 }
 
@@ -405,12 +505,14 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			       const char *domain, const char *map,
 			       bool_t *secure, struct backend_map_data *ret)
 {
-	const char *default_filter, **default_key_formats;
+	const char *default_filter, *default_key_format, *default_keys_format;
 	const char *default_value_format, *default_disallowed_chars;
-	char **bases, *entry_filter, **key_formats, *value_format, *actual_attr;
+	char **bases, *entry_filter;
+	char **key_formats, **keys_formats, *value_format, *actual_attr;
 	char **ref_attrs, *disallowed_chars;
 	struct format_inref_attr **inref_attrs;
-	char **use_bases, *use_entry_filter, **use_key_formats;
+	char **use_bases, *use_entry_filter;
+	char **use_key_formats, **use_keys_formats;
 	char *use_value_format, *use_disallowed_chars;
 	const char *cvalue;
 	int i, j, disposition, buffer_flags, count;
@@ -418,7 +520,8 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	Slapi_Value *value;
 	/* Read the hard-coded defaults for a map with this name. */
 	defaults_get_map_config(map, secure, &default_filter,
-				&default_key_formats, &default_value_format,
+				&default_key_format, &default_keys_format,
+				&default_value_format,
 				&default_disallowed_chars);
 	/* Read the values from the configuration entry. */
 	bases = NULL;
@@ -446,7 +549,20 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 		i = slapi_valueset_first_value(values, &value);
 		if (i != -1) {
 			cvalue = slapi_value_get_string(value);
-			entry_filter = strdup(cvalue);
+			if (strlen(cvalue) > 1) {
+				if ((cvalue[0] != '(') ||
+				    (cvalue[strlen(cvalue) - 1] != ')')) {
+					entry_filter = malloc(strlen(cvalue) +
+							      3);
+					if (entry_filter != NULL) {
+						sprintf(entry_filter, "(%s)",
+							cvalue);
+					}
+				}
+			}
+			if (entry_filter == NULL) {
+				entry_filter = strdup(cvalue);
+			}
 		}
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 	}
@@ -455,7 +571,7 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 				   &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		key_formats = malloc((slapi_valueset_count(values) + 1) *
-				     (sizeof (char *)));
+				     sizeof (char *));
 		if (key_formats != NULL) {
 			i = 0;
 			for (j = slapi_valueset_first_value(values, &value);
@@ -465,9 +581,28 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 				key_formats[i++] = strdup(cvalue);
 			}
 			key_formats[i] = NULL;
-			slapi_vattr_values_free(&values, &actual_attr,
-						buffer_flags);
 		}
+		slapi_vattr_values_free(&values, &actual_attr,
+					buffer_flags);
+	}
+	keys_formats = NULL;
+	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_KEYS_ATTR, &values,
+				   &disposition, &actual_attr,
+				   0, &buffer_flags) == 0) {
+		keys_formats = malloc((slapi_valueset_count(values) + 1) *
+				      sizeof (char *));
+		if (keys_formats != NULL) {
+			i = 0;
+			for (j = slapi_valueset_first_value(values, &value);
+			     j != -1;
+			     j = slapi_valueset_next_value(values, j, &value)) {
+				cvalue = slapi_value_get_string(value);
+				keys_formats[i++] = strdup(cvalue);
+			}
+			keys_formats[i] = NULL;
+		}
+		slapi_vattr_values_free(&values, &actual_attr,
+					buffer_flags);
 	}
 	value_format = NULL;
 	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_VALUE_ATTR, &values,
@@ -519,7 +654,16 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 						     domain, map);
 	use_key_formats = key_formats ?
 			  backend_dup_strlist(key_formats) :
-			  backend_dup_strlist((char **) default_key_formats);
+			  default_key_format ?
+			  backend_dup_strlist_n((char **) &default_key_format,
+			 		        1) :
+			  NULL;
+	use_keys_formats = keys_formats ?
+			   backend_dup_strlist(keys_formats) :
+			   default_keys_format ?
+			   backend_dup_strlist_n((char **) &default_keys_format,
+			  			 1) :
+			   NULL;
 	use_value_format = value_format ?
 			   strdup(value_format) :
 			   strdup(default_value_format);
@@ -532,6 +676,7 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	/* Free the values we read from the entry. */
 	free(value_format);
 	backend_free_strlist(key_formats);
+	backend_free_strlist(keys_formats);
 	free(entry_filter);
 	backend_free_strlist(bases);
 	/* Populate the returned structure. */
@@ -542,6 +687,9 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	ret->disallowed_chars = use_disallowed_chars;
 	ret->entry_filter = use_entry_filter;
 	ret->key_formats = use_key_formats;
+	ret->n_key_formats = 0;
+	ret->keys_formats = use_keys_formats;
+	ret->n_keys_formats = 0;
 	ret->value_format = use_value_format;
 	ret->ref_attrs = NULL;
 	ret->inref_attrs = NULL;
@@ -559,6 +707,20 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 				use_entry_filter,
 				use_key_formats[i], use_value_format);
 		ret->n_key_formats++;
+	}
+	for (i = 0;
+	     (use_keys_formats != NULL) && (use_keys_formats[i] != NULL);
+	     i++) {
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				state->plugin_desc->spd_id,
+				"initializing map %s in %s (3): "
+				"filter \"%s\", "
+				"keys \"%s\", "
+				"value \"%s\"\n",
+				map, domain,
+				use_entry_filter,
+				use_keys_formats[i], use_value_format);
+		ret->n_keys_formats++;
 	}
 }
 
@@ -591,7 +753,7 @@ backend_map_config_entry_add_one(struct plugin_state *state, Slapi_Entry *e,
 			state->plugin_desc->spd_id,
 			"initializing map %s in %s, secure=%s (2)\n",
 			map, domain, secure ? "yes" : "no");
-	map_data_set_map(state, domain, map, map_cb_data->n_key_formats, secure,
+	map_data_set_map(state, domain, map, secure,
 			 map_cb_data, &backend_free_map_data);
 	map_data_clear_map(state, domain, map);
 	/* Search under each base in turn, adding the matching directory
@@ -816,6 +978,7 @@ backend_startup(struct plugin_state *state)
 	Slapi_PBlock *pb;
 	char *attrs = NULL;
 	backend_read_params(state);
+
 	pb = slapi_pblock_new();
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			state->plugin_desc->spd_id,
@@ -976,7 +1139,7 @@ backend_get_map_config(struct plugin_state *state,
 	cbdata.state = state;
 	map_secure = FALSE;
 	defaults_get_map_config(map, &map_secure, &default_filter,
-				NULL, NULL, NULL);
+				NULL, NULL, NULL, NULL);
 	cbdata.entry_filter = strdup(default_filter);
 	slapi_search_internal_callback_pb(pb, &cbdata,
 					  NULL,

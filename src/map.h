@@ -71,7 +71,7 @@ void map_data_unset_map(struct plugin_state *state,
 			const char *domain_name, const char *map_name);
 void map_data_set_map(struct plugin_state *state,
 		      const char *domain_name, const char *map_name,
-		      unsigned int n_keys, bool_t secure,
+		      bool_t secure,
 		      void *backend_data, void (*free_backend_data)(void *p));
 void map_data_unset_entry_id(struct plugin_state *state,
 			     const char *domain_name, const char *map_name,
@@ -79,8 +79,7 @@ void map_data_unset_entry_id(struct plugin_state *state,
 void map_data_set_entry(struct plugin_state *state,
 			const char *domain_name, const char *map_name,
 			const char *id,
-			unsigned int n_keys,
-			unsigned int *key_len, char **keys,
+			unsigned int *key_lengths, char **keys,
 			unsigned int value_len, char *value);
 bool_t map_data_check_entry(struct plugin_state *state,
 			    const char *domain_name, const char *map_name,

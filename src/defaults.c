@@ -30,46 +30,134 @@
 #include "defaults.h"
 
 #define DEFAULT_ENTRY_FILTER "(&(nisMapName=%m)(objectClass=nisObject))"
-#define DEFAULT_KEY_FORMAT "%{cn}"
+#define DEFAULT_KEY_FORMAT NULL
+#define DEFAULT_KEYS_FORMAT "%{cn}"
 #define DEFAULT_VALUE_FORMAT "%{nisMapEntry}"
+#define DEFAULT_DISALLOWED_CHARS NULL
 #define DEFAULT_MAP_SECURE FALSE
-static const char *default_key_formats[] = {DEFAULT_KEY_FORMAT, NULL};
 
 static struct configuration {
 	char *map;
 	enum { config_exact, config_glob } config_match;
 	bool_t secure;
-	char *filter, *key_formats[3], *value_format, *disallowed_chars;
+	char *filter;
+	char *key_format, *keys_format, *value_format, *disallowed_chars;
 } config[] = {
 	{"passwd.byname", config_exact, FALSE,
 	 "(objectClass=posixAccount)",
-	 {"%{uid}", NULL, NULL},
-	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn}}:%{homeDirectory:-/}:%{loginShell}",
+	 "%{uid}", NULL,
+	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn:-}}:%{homeDirectory:-/}:%{loginShell}",
 	 ":"},
 	{"passwd.byuid", config_exact, FALSE,
 	 "(objectClass=posixAccount)",
-	 {"%{uidNumber}", NULL, NULL},
-	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn}}:%{homeDirectory:-/}:%{loginShell}",
+	 "%{uidNumber}", NULL,
+	 "%{uid}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn:-}}:%{homeDirectory:-/}:%{loginShell}",
 	 ":"},
 	{"group.byname", config_exact, FALSE,
 	 "(objectClass=posixGroup)",
-	 {"%{cn}", NULL, NULL},
+	 "%{cn}", NULL,
 	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"member\\\",\\\"uid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\",\"%referred(\\\",\\\",\\\"passwd.byname\\\",\\\"memberOf\\\",\\\"uid\\\")\")",
 	 ":,"},
 	{"group.bygid", config_exact, FALSE,
 	 "(objectClass=posixGroup)",
-	 {"%{gidNumber}", NULL, NULL},
+	 "%{gidNumber}", NULL,
 	 "%{cn}:%regsub(\"userPassword\",\"^\\\\{CRYPT\\\\}(..*)\",\"%1\",\"*\"):%{gidNumber}:%merge(\",\",\"%list(\\\",\\\",\\\"memberUid\\\")\",\"%deref(\\\",\\\",\\\"member\\\",\\\"uid\\\")\",\"%deref(\\\",\\\",\\\"uniqueMember\\\",\\\"uid\\\")\",\"%referred(\\\",\\\",\\\"passwd.byuid\\\",\\\"memberOf\\\",\\\"uid\\\")\")",
 	 ":,"},
 	{"netgroup", config_exact, FALSE,
 	 "(objectClass=nisNetgroup)",
-	 {"%{cn}", NULL, NULL},
+	 "%{cn}", NULL,
 	 "%list(\" \",\"nisNetgroupTriple\",\"memberNisNetgroup\")",
 	 NULL},
 	{"auto.*", config_glob, FALSE,
 	 "(objectClass=automount)",
-	 {"%{automountKey}", NULL, NULL},
+	 "%{automountKey}", NULL,
 	 "%{automountInformation}",
+	 NULL},
+
+	{"ethers.byaddr", config_exact, FALSE,
+	 "(&(ipHostNumber=*)(macAddress=*))",
+	 "%{macAddress}", NULL,
+	 "%{ipHostNumber}",
+	 NULL},
+	{"ethers.byname", config_exact, FALSE,
+	 "(&(ipHostNumber=*)(macAddress=*))",
+	 "%{ipHostNumber}", NULL,
+	 "%{macAddress}",
+	 NULL},
+	{"hosts.byaddr", config_exact, FALSE,
+	 "(&(ipHostNumber=*)(cn=*))",
+	 "%{cn}", NULL,
+	 "%first(\"cn\")\t%{ipHostNumber} %list(\" \",\"cn\")",
+	 NULL},
+	{"hosts.byname", config_exact, FALSE,
+	 "(&(ipHostNumber=*)(cn=*))",
+	 "%{cn}", NULL,
+	 "%first(\"cn\")\t%{ipHostNumber} %list(\" \",\"cn\")",
+	 NULL},
+	{"mail.byaddr", config_exact, FALSE,
+	 "(objectClass=nisMailAlias)",
+	 "%{rfc822MailMember}", NULL,
+	 "%list(\",\",\"cn\")",
+	 NULL},
+	{"mail.aliases", config_exact, FALSE,
+	 "(objectClass=nisMailAlias)",
+	 "%{cn}", NULL,
+	 "%list(\",\",\"rfc822MailMember\")",
+	 NULL},
+	{"netgroup.byuser", config_exact, FALSE,
+	 "(objectClass=nisNetgroup)",
+	 NULL, NULL,
+	 NULL,
+	 NULL},
+	{"netgroup.byhost", config_exact, FALSE,
+	 "(objectClass=nisNetgroup)",
+	 NULL, NULL,
+	 NULL,
+	 NULL},
+	{"netid.byname", config_exact, FALSE,
+	 "(objectClass=posixAccount)",
+	 "unix.%{uidNumber}", NULL,
+	 "%{uidNumber}:%merge(\",\",\"%{gidNumber}\",\"%deref(\\\"memberOf\\\",\\\"gidNumber\\\")\",\"%referred(\\\"group.byname\\\",\\\"member\\\",\\\"gidNumber\\\")\")",
+	 NULL},
+	{"networks.byaddr", config_exact, FALSE,
+	 "(objectClass=ipNetwork)",
+	 "%{ipNetworkNumber}", NULL,
+	 "%{cn}",
+	 NULL},
+	{"networks.byname", config_exact, FALSE,
+	 "(objectClass=ipNetwork)",
+	 "%{cn}", NULL,
+	 "%{ipNetworkNumber}",
+	 NULL},
+	{"protocols.byname", config_exact, FALSE,
+	 "(objectClass=ipProtocol)",
+	 "%{cn}", NULL,
+	 "%first(\"cn\")\t%{ipProtocolNumber}\t%list(\" \",\"cn\")",
+	 NULL},
+	{"protocols.bynumber", config_exact, FALSE,
+	 "(objectClass=ipProtocol)",
+	 "%{cn}", NULL,
+	 "%first(\"cn\")\t%{ipProtocolNumber}\t%list(\" \",\"cn\")",
+	 NULL},
+	{"rpc.byname", config_exact, FALSE,
+	 "(objectClass=oncRpc)",
+	 "%{cn}", NULL,
+	 "%first(\"cn\")\t%{oncRpcNumber}\t%list(\" \",\"cn\")",
+	 NULL},
+	{"rpc.bynumber", config_exact, FALSE,
+	 "(objectClass=oncRpc)",
+	 "%{oncRpcNumber}", NULL,
+	 "%first(\"cn\")\t%{oncRpcNumber}\t%list(\" \",\"cn\")",
+	 NULL},
+	{"services.byname", config_exact, FALSE,
+	 "(objectClass=ipService)",
+	 NULL, NULL,
+	 NULL,
+	 NULL},
+	{"services.byservicename", config_exact, FALSE,
+	 "(objectClass=ipService)",
+	 NULL, NULL,
+	 NULL,
 	 NULL},
 };
 
@@ -77,64 +165,69 @@ void
 defaults_get_map_config(const char *mapname,
 			bool_t *secure,
 			const char **filter,
-			const char ***key_formats,
+			const char **key_format,
+			const char **keys_format,
 			const char **value_format,
 			const char **disallowed_chars)
 {
 	unsigned int i;
-	if (filter) {
-		*filter = DEFAULT_ENTRY_FILTER;
-	}
-	if (secure) {
-		*secure = DEFAULT_MAP_SECURE;
-	}
-	if (key_formats) {
-		*key_formats = default_key_formats;
-	}
-	if (value_format) {
-		*value_format = DEFAULT_VALUE_FORMAT;
-	}
 	for (i = 0; i < sizeof(config) / sizeof(config[0]); i++) {
+		bool_t match;
+		match = FALSE;
 		switch (config[i].config_match) {
 		case config_exact:
 			if (strcmp(config[i].map, mapname) == 0) {
-				if (secure) {
-					*secure = config[i].secure;
-				}
-				if (filter) {
-					*filter = config[i].filter;
-				}
-				if (key_formats) {
-					*key_formats = (const char **) config[i].key_formats;
-				}
-				if (value_format) {
-					*value_format = config[i].value_format;
-				}
-				if (disallowed_chars) {
-					*disallowed_chars = config[i].disallowed_chars;
-				}
+				match = TRUE;
 			}
 			break;
 		case config_glob:
 			if (fnmatch(config[i].map, mapname,
 				    FNM_NOESCAPE) == 0) {
-				if (secure) {
-					*secure = config[i].secure;
-				}
-				if (filter) {
-					*filter = config[i].filter;
-				}
-				if (key_formats) {
-					*key_formats = (const char **) config[i].key_formats;
-				}
-				if (value_format) {
-					*value_format = config[i].value_format;
-				}
-				if (disallowed_chars) {
-					*disallowed_chars = config[i].disallowed_chars;
-				}
+				match = TRUE;
 			}
 			break;
+		}
+		if (!match) {
+			continue;
+		}
+		if (secure) {
+			*secure = config[i].secure;
+		}
+		if (filter) {
+			*filter = config[i].filter;
+		}
+		if (key_format) {
+			*key_format = config[i].key_format;
+		}
+		if (keys_format) {
+			*keys_format = config[i].keys_format;
+		}
+		if (value_format) {
+			*value_format = config[i].value_format;
+		}
+		if (disallowed_chars) {
+			*disallowed_chars = config[i].disallowed_chars;
+		}
+		break;
+	}
+	if (i >= (sizeof(config) / sizeof(config[0]))) {
+		if (secure) {
+			*secure = DEFAULT_MAP_SECURE;
+		}
+		if (filter) {
+			*filter = DEFAULT_ENTRY_FILTER;
+		}
+		if (key_format) {
+			*key_format = DEFAULT_KEY_FORMAT;
+		}
+		if (keys_format) {
+			*keys_format = DEFAULT_KEYS_FORMAT;
+		}
+		if (value_format) {
+			*value_format = DEFAULT_VALUE_FORMAT;
+		}
+		if (disallowed_chars) {
+			*disallowed_chars = DEFAULT_DISALLOWED_CHARS;
 		}
 	}
 }

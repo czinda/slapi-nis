@@ -75,6 +75,7 @@ struct {
 				int key_index;
 			} *entries;
 			/* Search trees to speed up searches for entries. */
+			unsigned int n_key_trees;
 			void **key_trees;
 			void *id_tree;
 			/* Callback data supplied by the map writer. */
@@ -184,7 +185,7 @@ map_data_find_map_entry(struct plugin_state *state,
 	if ((map == NULL) || (map->entries == NULL)) {
 		return NULL;
 	}
-	for (i = 0; i < map->entries->n_keys; i++) {
+	for (i = 0; i < map->n_key_trees; i++) {
 		entry_template.keys = ((char **) &key) - i;
 		entry_template.key_len = (&key_len) - i;
 		entry_template.key_index = i;
@@ -685,7 +686,6 @@ void
 map_data_set_map(struct plugin_state *state,
 		 const char *domain_name,
 		 const char *map_name,
-		 unsigned int n_keys,
 		 bool_t secure,
 		 void *backend_data,
 		 void (*free_backend_data)(void *backend_data))
@@ -742,7 +742,8 @@ map_data_set_map(struct plugin_state *state,
 			map = &maps[domain->n_maps];
 			memset(map, 0, sizeof(*map));
 			map->name = strdup(map_name);
-			map->key_trees = malloc(n_keys * sizeof(void *));
+			map->key_trees = malloc(sizeof(void *));
+			map->n_key_trees = (map->key_trees != NULL) ? 1 : 0;
 			map->secure = secure;
 			map->backend_data = backend_data;
 			map->free_backend_data = free_backend_data;
@@ -753,7 +754,7 @@ map_data_set_map(struct plugin_state *state,
 				       sizeof(*map) * domain->n_maps);
 				/* Clear the key tree set. */
 				memset(map->key_trees, 0,
-				       n_keys * sizeof(void *));
+				       map->n_key_trees * sizeof(void *));
 				/* Switcheroo. */
 				free(domain->maps);
 				domain->maps = maps;
@@ -839,20 +840,41 @@ map_data_set_entry(struct plugin_state *state,
 		   const char *domain_name,
 		   const char *map_name,
 		   const char *id,
-		   unsigned int n_keys,
-		   unsigned int *key_lens,
+		   unsigned int *key_lengths,
 		   char **keys,
 		   unsigned int value_len,
 		   char *value)
 {
 	struct map *map;
 	struct map_entry *entry;
-	unsigned int i, key_len;
+	unsigned int i, key_len, n_keys;
+	void **key_trees;
 	map = map_data_find_map(state, domain_name, map_name);
+	for (n_keys = 0; keys[n_keys] != NULL; n_keys++) {
+		continue;
+	}
 	if (value_len == (unsigned int) -1) {
 		value_len = strlen(value);
 	}
 	if (map != NULL) {
+		if (n_keys > map->n_key_trees) {
+			/* Create enough trees to allow us to index for all of
+			 * these keys, even if it means more than we started
+			 * with. */
+			key_trees = malloc(sizeof(void *) * n_keys);
+			if (key_trees == NULL) {
+				return; /* XXX */
+			}
+			memcpy(key_trees, map->key_trees,
+			       map->n_key_trees * sizeof(void *));
+			for (i = map->n_key_trees; i < n_keys; i++) {
+				key_trees[i] = NULL;
+			}
+			free(map->key_trees);
+			map->key_trees = key_trees;
+			map->n_key_trees = n_keys;
+		}
+		/* Search for an existing entry with this ID. */
 		entry = map_data_find_map_entry_id(state, map, id);
 		if (entry != NULL) {
 			/* There's already an entry with this ID, so let's
@@ -869,14 +891,17 @@ map_data_set_entry(struct plugin_state *state,
 				free(entry->keys[i]);
 			}
 			free(entry->keys);
+			free(entry->key_len);
 			/* Create a new keys list. */
 			entry->keys = malloc((n_keys + 1) * sizeof(char *));
-			if (entry->keys != NULL) {
+			entry->key_len = malloc(sizeof(entry->key_len[0]) *
+						n_keys);
+			if ((entry->keys != NULL) && (entry->key_len != NULL)) {
 				for (i = 0; i < n_keys; i++) {
-					if (key_lens != NULL) {
-						key_len = key_lens[i];
+					if (key_lengths != NULL) {
+						key_len = key_lengths[i];
 					} else {
-						key_len = -1;
+						key_len = (unsigned int) -1;
 					}
 					if (key_len == (unsigned int) -1) {
 						key_len = strlen(keys[i]);
@@ -886,8 +911,13 @@ map_data_set_entry(struct plugin_state *state,
 					entry->key_len[i] = key_len;
 				}
 				entry->keys[i] = NULL;
+				entry->n_keys = n_keys;
+			} else {
+				free(entry->keys);
+				entry->keys = NULL;
+				free(entry->key_len);
+				entry->key_len = NULL;
 			}
-			entry->n_keys = n_keys;
 			/* Replace the value and ID. */
 			free(entry->value);
 			free(entry->id);
@@ -914,8 +944,9 @@ map_data_set_entry(struct plugin_state *state,
 				if ((entry->keys != NULL) &&
 				    (entry->key_len != NULL)) {
 					for (i = 0; i < n_keys; i++) {
-						if (key_lens != NULL) {
-							key_len = key_lens[i];
+						if (key_lengths != NULL) {
+							key_len =
+								key_lengths[i];
 						} else {
 							key_len = -1;
 						}

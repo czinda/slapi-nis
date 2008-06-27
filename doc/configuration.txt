@@ -82,9 +82,16 @@ beneath the plugin's entry.  These attributes are recognized:
  * nis-key-format
    A format specifier which the plugin will use to convert the contents
    of the directory server entry into the corresponding key in the NIS
+   map.  If this attribute has no or more than one value, it will be
+   ignored.  This can be used to ensure a 1-to-1 mapping between entries
+   in the directory server and a NIS map.
+ * nis-keys-format
+   A format specifier which the plugin will use to convert the contents
+   of the directory server entry into the corresponding key in the NIS
    map.  If this attribute has more than one value, the resulting NIS
    map will include each resulting key with the same corresponding
-   value.
+   value.  This can be used to allow for an arbitrary number of NIS map
+   entries to be created for a given directory server entry.
  * nis-value-format
    A format specifier which the plugin will use to convert the contents
    of the directory server entry into the corresponding value in the NIS
@@ -94,9 +101,10 @@ beneath the plugin's entry.  These attributes are recognized:
    cause that attribute value to be ignored when evaluating keys and
    values.
 
-The nis-filter, nis-key-format, and nis-value-format all have default
-settings which vary based on the name of the NIS map, but they can be
-overridden.  An example map definition might look like this:
+The nis-filter, nis-key-format, nis-keys-format, and nis-value-format
+all have default settings which vary based on the name of the NIS map,
+but they can be overridden.  An example map definition might look like
+this:
 
   dn: nis-domain=example.com+map=email.byname,cn=NIS Server,cn=plugins,cn=config
   objectclass: top
