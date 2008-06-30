@@ -6,7 +6,15 @@ LIBWRAP = @LIBWRAP@
 plugindir = $(libdir)/dirsrv/plugins
 dist_noinst_SCRIPTS = ypmaplist.py
 
-plugin_LTLIBRARIES = nisserver-plugin.la schemacompat-plugin.la
+plugin_LTLIBRARIES =
+if NIS
+plugin_LTLIBRARIES += nisserver-plugin.la
+else
+endif
+if SCHEMA
+plugin_LTLIBRARIES += schemacompat-plugin.la
+endif
+
 nisserver_plugin_la_SOURCES = \
 	back-nis.c \
 	backend.h \
