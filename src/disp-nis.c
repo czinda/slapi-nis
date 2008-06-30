@@ -52,7 +52,7 @@
 #include <rpcsvc/yp_prot.h>
 
 #include "plug-nis.h"
-#include "dispatch.h"
+#include "disp-nis.h"
 #include "nis.h"
 #include "portmap.h"
 

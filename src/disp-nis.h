@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef dispatch_h
-#define dispatch_h
+#ifndef disp_nis_h
+#define disp_nis_h
 struct plugin_state;
 struct wrapped_thread;
 struct dispatch_client_data;

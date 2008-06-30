@@ -22,7 +22,7 @@
 #ifndef nis_h
 #define nis_h
 
-#include "dispatch.h"
+#include "disp-nis.h"
 struct plugin_state;
 
 struct dispatch_client_data;

@@ -53,7 +53,7 @@
 #endif
 
 #include "wrap.h"
-#include "dispatch.h"
+#include "disp-nis.h"
 #include "map.h"
 #include "nis.h"
 #include "plug-nis.h"

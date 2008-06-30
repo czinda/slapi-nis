@@ -12,8 +12,8 @@ nisserver_plugin_la_SOURCES = \
 	backend.h \
 	defaults.c \
 	defaults.h \
-	dispatch.c \
-	dispatch.h \
+	disp-nis.c \
+	disp-nis.h \
 	format.c \
 	format.h \
 	map.c \
@@ -30,8 +30,8 @@ nisserver_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBWRAP) -lnsl $(LIBPTHREAD)
 
 noinst_LTLIBRARIES = dummy-nis-plugin.la
 dummy_nis_plugin_la_SOURCES = \
-	dispatch.c \
-	dispatch.h \
+	disp-nis.c \
+	disp-nis.h \
 	dummymap.c \
 	map.h \
 	nis.c \

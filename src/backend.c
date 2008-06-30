@@ -45,7 +45,7 @@
 
 #include "backend.h"
 #include "defaults.h"
-#include "dispatch.h"
+#include "disp-nis.h"
 #include "format.h"
 #include "plug-nis.h"
 #include "map.h"

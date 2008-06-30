@@ -41,7 +41,7 @@
 #include <rpc/rpc.h>
 
 #include "backend.h"
-#include "dispatch.h"
+#include "disp-nis.h"
 #include "map.h"
 #include "portmap.h"
 #include "wrap.h"
