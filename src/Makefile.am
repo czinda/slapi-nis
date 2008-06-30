@@ -8,10 +8,10 @@ dist_noinst_SCRIPTS = ypmaplist.py
 
 plugin_LTLIBRARIES = nisserver-plugin.la
 nisserver_plugin_la_SOURCES = \
-	backend.c \
-	backend.h \
-	defaults.c \
-	defaults.h \
+	back-nis.c \
+	back-nis.h \
+	defs-nis.c \
+	defs-nis.h \
 	disp-nis.c \
 	disp-nis.h \
 	format.c \

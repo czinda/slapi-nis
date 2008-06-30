@@ -27,7 +27,7 @@
 #include <fnmatch.h>
 #include <string.h>
 
-#include "defaults.h"
+#include "defs-nis.h"
 
 #define DEFAULT_ENTRY_FILTER "(&(nisMapName=%m)(objectClass=nisObject))"
 #define DEFAULT_KEY_FORMAT NULL

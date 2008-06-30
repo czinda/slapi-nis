@@ -43,8 +43,8 @@
 #include <tcpd.h>
 #endif
 
-#include "backend.h"
-#include "defaults.h"
+#include "back-nis.h"
+#include "defs-nis.h"
 #include "disp-nis.h"
 #include "format.h"
 #include "plug-nis.h"

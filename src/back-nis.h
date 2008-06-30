@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef backend_h
-#define backend_h
+#ifndef back_nis_h
+#define back_nis_h
 struct plugin_state;
 struct slapi_pblock;
 int backend_read_master_name(struct plugin_state *state, char **master);
