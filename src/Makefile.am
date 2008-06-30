@@ -40,7 +40,9 @@ schemacompat_plugin_la_SOURCES = \
 	map.c \
 	map.h \
 	plug-sch.c \
-	plugin.h
+	plugin.h \
+	wrap.c \
+	wrap.h
 schemacompat_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBPTHREAD)
 
 noinst_LTLIBRARIES = dummy-nis-plugin.la

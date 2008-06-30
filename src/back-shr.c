@@ -250,8 +250,7 @@ backend_shr_set_config_free_config(void *cb_data)
 {
 	struct backend_set_data *set_data;
 	set_data = cb_data;
-	backend_set_config_free_config(backend_set_config_get_state(set_data),
-				       set_data);
+	backend_set_config_free_config(set_data);
 				       
 }
 int
@@ -344,16 +343,15 @@ backend_shr_startup(struct plugin_state *state, const char *filter)
 
 /* Process a set configuration directory entry.  Pull out the group and set
  * names which are specified in the entry and delete each in turn. */
-static int
-backend_shr_set_config_entry_delete_cb(Slapi_Entry *e, void *callback_data,
-				       const char *group_attr,
-				       const char *set_attr)
+int
+backend_shr_set_config_entry_delete(struct plugin_state *state,
+				    Slapi_Entry *e,
+				    const char *group_attr,
+				    const char *set_attr)
 {
 	char **groups, **sets;
 	int i, j;
-	struct plugin_state *state;
 
-	state = callback_data;
 	groups = slapi_entry_attr_get_charray(e, group_attr);
 	sets = slapi_entry_attr_get_charray(e, set_attr);
 	for (i = 0; (groups != NULL) && (groups[i] != NULL); i++) {
