@@ -25,7 +25,7 @@ struct slapi_entry;
 struct plugin_state;
 
 struct format_inref_attr {
-	char *domain, *map, *attribute;
+	char *group, *set, *attribute;
 };
 
 void format_free_attr_list(char **attr_list);

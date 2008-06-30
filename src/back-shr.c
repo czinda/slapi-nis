@@ -673,8 +673,8 @@ backend_shr_update_references_cb(const char *group, const char *set,
 	inref_attrs = backend_set_config_get_inref_attrs(set_data);
 	for (i = 0; (inref_attrs != NULL) && (inref_attrs[i] != NULL); i++) {
 		/* We're only processing inref attributes for this map. */
-		if ((strcmp(inref_attrs[i]->domain, group) != 0) ||
-		    (strcmp(inref_attrs[i]->map, set) != 0)) {
+		if ((strcmp(inref_attrs[i]->group, group) != 0) ||
+		    (strcmp(inref_attrs[i]->set, set) != 0)) {
 			continue;
 		}
 		/* Extract the named attribute from the entry. */
