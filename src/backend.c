@@ -47,7 +47,7 @@
 #include "defaults.h"
 #include "dispatch.h"
 #include "format.h"
-#include "plugin.h"
+#include "plug-nis.h"
 #include "map.h"
 
 #define MAP_CONFIGURATION_FILTER "(&(objectClass=*)(" MAP_CONFIGURATION_BASE_ATTR "=*)(" MAP_CONFIGURATION_DOMAIN_ATTR "=*)(" MAP_CONFIGURATION_MAP_ATTR "=*))"

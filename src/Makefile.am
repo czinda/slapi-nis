@@ -20,8 +20,8 @@ nisserver_plugin_la_SOURCES = \
 	map.h \
 	nis.c \
 	nis.h \
-	plugin.c \
-	plugin.h \
+	plug-nis.c \
+	plug-nis.h \
 	portmap.c \
 	portmap.h \
 	wrap.c \
@@ -36,8 +36,8 @@ dummy_nis_plugin_la_SOURCES = \
 	map.h \
 	nis.c \
 	nis.h \
-	plugin.c \
-	plugin.h \
+	plug-nis.c \
+	plug-nis.h \
 	portmap.c \
 	portmap.h
 dummy_nis_plugin_la_LIBADD = $(RUNTIME_LIBS) -lnsl -lpthread

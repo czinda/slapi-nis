@@ -44,7 +44,7 @@
 #include "backend.h"
 #include "defaults.h"
 #include "format.h"
-#include "plugin.h"
+#include "plug-nis.h"
 
 #define DEFAULT_BUFFER_SIZE 0x1000
 #define MAX_BUFFER_SIZE     0x100000

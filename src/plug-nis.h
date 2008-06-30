@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef plugin_h
-#define plugin_h
+#ifndef plug_nis_h
+#define plug_nis_h
 
 #include "wrap.h"
 

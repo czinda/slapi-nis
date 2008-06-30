@@ -42,7 +42,7 @@
 #include "dispatch.h"
 #include "map.h"
 #include "nis.h"
-#include "plugin.h"
+#include "plug-nis.h"
 #include "portmap.h"
 
 struct entry {
