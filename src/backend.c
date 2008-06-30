@@ -202,7 +202,7 @@ backend_free_map_data(void *data)
 }
 
 static struct backend_map_data *
-backend_copy_cb_data(const struct backend_map_data *data)
+backend_copy_map_data(const struct backend_map_data *data)
 {
 	struct backend_map_data *ret;
 	ret = malloc(sizeof(*ret));
@@ -737,7 +737,7 @@ backend_map_config_entry_add_one(struct plugin_state *state, Slapi_Entry *e,
 	secure = FALSE;
 	backend_map_config_read_config(state, e, domain, map, &secure,
 				       &cb_data);
-	map_cb_data = backend_copy_cb_data(&cb_data);
+	map_cb_data = backend_copy_map_data(&cb_data);
 	backend_free_map_data_contents(&cb_data);
 	if (map_cb_data == NULL) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
