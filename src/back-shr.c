@@ -279,7 +279,7 @@ backend_shr_set_config_entry_add_one(struct plugin_state *state, Slapi_Entry *e,
 	}
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			state->plugin_desc->spd_id,
-			"initializing %s in %s, %s (2)\n",
+			"initializing %s in %s, flag=%s (2)\n",
 			set, group, flag ? "yes" : "no");
 	map_data_set_map(state, group, set, flag,
 			 set_data, &backend_shr_set_config_free_config);
@@ -302,7 +302,7 @@ backend_shr_set_config_entry_add_one(struct plugin_state *state, Slapi_Entry *e,
 					     0);
 		slapi_search_internal_callback_pb(pb, set_data,
 						  NULL,
-						  backend_set_config_entry_add_cb,
+						  backend_shr_set_entry_one_cb,
 						  NULL);
 		slapi_free_search_results_internal(pb);
 	}
@@ -316,6 +316,8 @@ void
 backend_shr_startup(struct plugin_state *state, const char *filter)
 {
 	Slapi_PBlock *pb;
+
+	backend_update_params(state);
 
 	pb = slapi_pblock_new();
 	slapi_log_error(SLAPI_LOG_PLUGIN,
