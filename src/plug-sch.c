@@ -60,7 +60,7 @@
 /* the module initialization function */
 static Slapi_PluginDesc
 plugin_description = {
-	.spd_id = "schema-plugin",
+	.spd_id = "schema-compat-plugin",
 	.spd_vendor = "redhat.com",
 	.spd_version = PACKAGE_VERSION,
 	.spd_description = "Schema Compatibility Plugin",

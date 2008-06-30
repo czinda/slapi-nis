@@ -1,0 +1,14 @@
+dn: cn=Schema Compatibility, cn=plugins, cn=config
+objectclass: top
+objectclass: nsSlapdPlugin
+objectclass: extensibleObject
+cn: Schema Compatibility
+nsslapd-pluginpath: @myplugindir@/schemacompat-plugin.so
+nsslapd-plugininitfunc: schema_compat_plugin_init
+nsslapd-plugintype: postoperation
+nsslapd-pluginenabled: on
+nsslapd-pluginid: schema-compat
+nsslapd-version: @PACKAGE_VERSION@
+nsslapd-pluginvendor: redhat.com
+nsslapd-plugindescription: Schema Compatibility Plugin
+

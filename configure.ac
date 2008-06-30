@@ -151,12 +151,11 @@ schentryformatattr=schema-compat-entry-format
 AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_ENTRY_FORMAT_ATTR,
 		   "$schentryformatattr",
 		   [Define to name of the attribute which holds the format specifier used for constructing entries for a given container.])
-schgroupattr=schema-compat-container-group
-AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_GROUP_ATTR,"$schgroupattr",
+groupattr=schema-compat-container-group
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_GROUP_ATTR,"$groupattr",
 		   [Define to name of the attribute which holds the name of the top-level container used for this set of compatibility containers.])
-schcontainerattr=schema-compat-container-name
-AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_CONTAINER_ATTR,
-		   "$schcontainerattr",
+containerattr=schema-compat-container-name
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_CONTAINER_ATTR,"$containerattr",
 		   [Define to name of the attribute which holds the value for the compatibility container's RDN.])
 
 maxvalue_attr=nis-max-value-size
@@ -185,6 +184,11 @@ AC_SUBST(maxdgram_attr)
 AC_SUBST(securenet_attr)
 AC_SUBST(tcpwrapname)
 AC_SUBST(port_attr)
+AC_SUBST(schbaseattr)
+AC_SUBST(schfilterattr)
+AC_SUBST(schentryformatattr)
+AC_SUBST(groupattr)
+AC_SUBST(containerattr)
 
 AC_CONFIG_HEADER(config.h)
-AC_OUTPUT(Makefile src/Makefile doc/nis-plugin.ldif)
+AC_OUTPUT(Makefile src/Makefile doc/nis-plugin.ldif doc/sch-plugin.ldif)

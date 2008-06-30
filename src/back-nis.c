@@ -952,63 +952,6 @@ backend_get_set_config(struct plugin_state *state,
 	free(filter);
 }
 
-/* Given a map configuration, return true if the entry is supposed to be in the
- * map. */
-bool_t
-backend_entry_matches_set(struct backend_set_data *set_data,
-			  Slapi_PBlock *pb, Slapi_Entry *e)
-{
-	Slapi_DN *base_sdn;
-	const Slapi_DN *entry_sdn;
-	Slapi_Filter *filter;
-	int i;
-	/* Decide if the directory server entry belongs in this map.  That
-	 * means that it must be contained by one of the bases of the map. */
-	entry_sdn = slapi_sdn_new_ndn_byref(slapi_entry_get_ndn(e));
-	if (entry_sdn == NULL) {
-		return FALSE;
-	} else {
-		/* Check each base in turn. */
-		for (i = 0;
-		     (set_data->bases != NULL) && (set_data->bases[i] != NULL);
-		     i++) {
-			base_sdn = slapi_sdn_new_dn_byval(set_data->bases[i]);
-			if (base_sdn == NULL) {
-				return FALSE;
-			} else {
-				if (slapi_sdn_scope_test(entry_sdn,
-							 base_sdn,
-							 LDAP_SCOPE_SUB) == 0) {
-					/* The entry is not contained by the
-					 * base -- go on to try the next one. */
-					slapi_sdn_free(&base_sdn);
-					continue;
-				}
-				/* The entry is contained by the base. */
-				slapi_sdn_free(&base_sdn);
-				break;
-			}
-		}
-		/* If we ran out of bases to check, it doesn't match. */
-		if ((set_data->bases == NULL) || (set_data->bases[i] == NULL)) {
-			return FALSE;
-		}
-	}
-	/* If it's contained by a search base, compare it to the filter. */
-	filter = slapi_str2filter(set_data->entry_filter);
-	if (filter == NULL) {
-		return FALSE;
-	} else {
-		if (slapi_vattr_filter_test(pb, e, filter, 0) != 0) {
-			/* Didn't match -- return. */
-			slapi_filter_free(filter, 1);
-			return FALSE;
-		}
-		slapi_filter_free(filter, 1);
-	}
-	return TRUE;
-}
-
 /* Given an entry, return true if it describes a NIS map. */
 bool_t
 backend_entry_is_a_set(struct plugin_state *state,
