@@ -19,27 +19,16 @@
  *
  */
 
-#ifndef plug_nis_h
-#define plug_nis_h
-
-#include "wrap.h"
-
-struct request_info;
-struct securenet_info;
-
-struct plugin_state {
-	struct wrapped_thread *tid;
-	char *plugin_base;
-	Slapi_ComponentId *plugin_identity;
-	Slapi_PluginDesc *plugin_desc;
-	int pmap_client_socket;
-	int max_dgram_size, max_value_size;
-	struct request_info *request_info;
-	struct securenet_info *securenet_info;
-	int n_listeners;
-	struct {
-		int fd, port, pf, type;
-	} listener[4];
-};
-
+#ifndef back_nis_h
+#define back_nis_h
+struct plugin_state;
+struct slapi_pblock;
+int backend_read_master_name(struct plugin_state *state, char **master);
+void backend_free_master_name(struct plugin_state *state, char *master);
+void backend_startup(struct plugin_state *state);
+void backend_init(struct slapi_pblock *pb, struct plugin_state *state);
+void backend_get_map_config(struct plugin_state *state,
+			    const char *domain, const char *map,
+			    char ***bases, char **entry_filter);
+void backend_free_map_config(char **bases, char *entry_filter);
 #endif

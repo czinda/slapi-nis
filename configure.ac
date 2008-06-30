@@ -141,6 +141,24 @@ secureattr=nis-secure
 AC_DEFINE_UNQUOTED(NIS_MAP_CONFIGURATION_SECURE_ATTR,"$secureattr",
 		   [Define to name of the map configuration attribute which determines whether or not the map is treated a 'secure' map.])
 
+schbaseattr=schema-compat-base
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_BASE_ATTR,"$schbaseattr",
+		   [Define to name of the attribute which lists the containers to search when locating entries to be used for constructing entries for a given container.])
+schfilterattr=schema-compat-filter
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_FILTER_ATTR,"$schfilterattr",
+		   [Define to name of the attribute which holds the filter for selecting entries to be used for constructing entries for a given container.])
+schentryformatattr=schema-compat-entry-format
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_ENTRY_FORMAT_ATTR,
+		   "$schentryformatattr",
+		   [Define to name of the attribute which holds the format specifier used for constructing entries for a given container.])
+schgroupattr=schema-compat-container-group
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_GROUP_ATTR,"$schgroupattr",
+		   [Define to name of the attribute which holds the name of the top-level container used for this set of compatibility containers.])
+schcontainerattr=schema-compat-container-name
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_CONTAINER_ATTR,
+		   "$schcontainerattr",
+		   [Define to name of the attribute which holds the value for the compatibility container's RDN.])
+
 maxvalue_attr=nis-max-value-size
 AC_DEFINE_UNQUOTED(NIS_PLUGIN_CONFIGURATION_MAXVALUE_ATTR,"$maxvalue_attr",
 		   [Define to the name of the plugin configuration attribute which holds the maximum size for a NIS entry value.])

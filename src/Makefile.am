@@ -6,10 +6,12 @@ LIBWRAP = @LIBWRAP@
 plugindir = $(libdir)/dirsrv/plugins
 dist_noinst_SCRIPTS = ypmaplist.py
 
-plugin_LTLIBRARIES = nisserver-plugin.la
+plugin_LTLIBRARIES = nisserver-plugin.la schemacompat-plugin.la
 nisserver_plugin_la_SOURCES = \
 	back-nis.c \
 	back-nis.h \
+	back-shr.c \
+	back-shr.h \
 	defs-nis.c \
 	defs-nis.h \
 	disp-nis.c \
@@ -21,12 +23,25 @@ nisserver_plugin_la_SOURCES = \
 	nis.c \
 	nis.h \
 	plug-nis.c \
-	plug-nis.h \
+	plugin.h \
 	portmap.c \
 	portmap.h \
 	wrap.c \
 	wrap.h
 nisserver_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBWRAP) -lnsl $(LIBPTHREAD)
+
+schemacompat_plugin_la_SOURCES = \
+	back-sch.c \
+	back-sch.h \
+	back-shr.c \
+	back-shr.h \
+	format.c \
+	format.h \
+	map.c \
+	map.h \
+	plug-sch.c \
+	plugin.h
+schemacompat_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBPTHREAD)
 
 noinst_LTLIBRARIES = dummy-nis-plugin.la
 dummy_nis_plugin_la_SOURCES = \
@@ -37,7 +52,7 @@ dummy_nis_plugin_la_SOURCES = \
 	nis.c \
 	nis.h \
 	plug-nis.c \
-	plug-nis.h \
+	plugin.h \
 	portmap.c \
 	portmap.h
 dummy_nis_plugin_la_LIBADD = $(RUNTIME_LIBS) -lnsl -lpthread

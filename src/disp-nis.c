@@ -51,7 +51,7 @@
 #include <rpc/pmap_clnt.h>
 #include <rpcsvc/yp_prot.h>
 
-#include "plug-nis.h"
+#include "plugin.h"
 #include "disp-nis.h"
 #include "nis.h"
 #include "portmap.h"

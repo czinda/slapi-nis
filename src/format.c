@@ -42,8 +42,9 @@
 #include <rpcsvc/yp.h>
 
 #include "back-nis.h"
+#include "back-shr.h"
 #include "format.h"
-#include "plug-nis.h"
+#include "plugin.h"
 
 #define DEFAULT_BUFFER_SIZE 0x1000
 #define MAX_BUFFER_SIZE     0x100000
@@ -66,82 +67,12 @@ static int format_expand(struct plugin_state *state,
 char **
 format_dup_attr_list(char **attr_list)
 {
-	int i, elements, length;
-	char **ret, *p;
-	length = 0;
-	elements = 0;
-	if (*attr_list != NULL) {
-		for (i = 0; attr_list[i] != NULL; i++) {
-			length += (strlen(attr_list[i]) + 1);
-		}
-		elements = i;
-	}
-	ret = malloc(((elements + 1) * sizeof(char *)) + length);
-	if (ret != NULL) {
-		p = (char *) ret;
-		p += (elements + 1) * sizeof(char *);
-		for (i = 0; i < elements; i++) {
-			ret[i] = p;
-			strcpy(p, attr_list[i]);
-			p += (strlen(attr_list[i]) + 1);
-		}
-		ret[i] = NULL;
-	}
-	return ret;
+	return backend_shr_dup_strlist(attr_list);
 }
-static char **
-format_dup_strlist(char **strlist)
-{
-	return format_dup_attr_list(strlist);
-}
-
-void
-format_add_attr_list(char ***attr_list, const char *value)
-{
-	int i, elements, length;
-	char **ret, *p;
-
-	length = strlen(value) + 1;
-	elements = 0;
-	if (*attr_list != NULL) {
-		for (i = 0; (*attr_list)[i] != NULL; i++) {
-			if (strcmp(value, (*attr_list)[i]) == 0) {
-				return;
-			}
-			length += (strlen((*attr_list)[i]) + 1);
-			elements++;
-		}
-	}
-
-	ret = malloc(((elements + 2) * sizeof(char *)) + length);
-	if (ret != NULL) {
-		p = (char *) ret;
-		p += (elements + 2) * sizeof(char *);
-		for (i = 0; i < elements; i++) {
-			ret[i] = p;
-			strcpy(p, (*attr_list)[i]);
-			p += (strlen((*attr_list)[i]) + 1);
-		}
-		ret[i++] = p;
-		strcpy(p, value);
-		p += (strlen(value) + 1);
-		ret[i] = NULL;
-		format_free_attr_list(*attr_list);
-	}
-	*attr_list = ret;
-}
-
 void
 format_free_attr_list(char **attr_list)
 {
-	if (attr_list != NULL) {
-		free(attr_list);
-	}
-}
-static void
-format_free_strlist(char **strlist)
-{
-	return format_free_attr_list(strlist);
+	return backend_shr_free_strlist(attr_list);
 }
 
 struct format_inref_attr **
@@ -249,7 +180,7 @@ format_free_choices(struct format_choice *choices)
 	struct format_choice *next;
 	while (choices != NULL) {
 		next = choices->next;
-		format_free_strlist(choices->values);
+		backend_shr_free_strlist(choices->values);
 		free(choices);
 		choices = next;
 	}
@@ -290,7 +221,7 @@ format_add_choice(struct format_choice **choices, char *offset, char **values)
 		choice = malloc(sizeof(*choice));
 		if (choice != NULL) {
 			choice->offset = offset;
-			choice->values = format_dup_strlist(values);
+			choice->values = backend_shr_dup_strlist(values);
 			choice->next = NULL;
 			if (choice->values != NULL) {
 				for (i = 0; choice->values[i] != NULL; i++) {
@@ -573,7 +504,7 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	}
 	/* Note that the attribute in this entry refers to other entries. */
 	if (ref_attrs != NULL) {
-		format_add_attr_list(ref_attrs, argv[1]);
+		backend_shr_add_strlist(ref_attrs, argv[1]);
 	}
 	/* Get the names of the reference attribute. */
 	if (slapi_vattr_values_get(e, argv[1], &ref_values,
@@ -1406,7 +1337,7 @@ format_single(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					}
 				}
 				tmp_values[j] = NULL;
-				*values = format_dup_strlist(tmp_values);
+				*values = backend_shr_dup_strlist(tmp_values);
 				for (i = 0; tmp_values[i] != NULL; i++) {
 					free(tmp_values[i]);
 				}
@@ -1750,7 +1681,7 @@ format_expand_simple(struct plugin_state *state,
 			 * a note that any of these values would be fine at
 			 * this point in the output string. */
 			format_add_choice(outbuf_choices, outbuf, value_list);
-			format_free_strlist(value_list);
+			backend_shr_free_strlist(value_list);
 			return 0;
 		}
 	} else {
