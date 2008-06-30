@@ -1,5 +1,5 @@
 AM_CFLAGS = $(RUNTIME_CFLAGS)
-AM_LDFLAGS = -module -avoid-version -export-symbols-regex nis_plugin_init
+AM_LDFLAGS = -module -avoid-version -export-symbols-regex '.*_plugin_init'
 LIBPTHREAD = @LIBPTHREAD@
 LIBWRAP = @LIBWRAP@
 

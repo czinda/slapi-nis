@@ -50,7 +50,7 @@
 #include "plug-nis.h"
 #include "map.h"
 
-#define MAP_CONFIGURATION_FILTER "(&(objectClass=*)(" MAP_CONFIGURATION_BASE_ATTR "=*)(" MAP_CONFIGURATION_DOMAIN_ATTR "=*)(" MAP_CONFIGURATION_MAP_ATTR "=*))"
+#define NIS_MAP_CONFIGURATION_FILTER "(&(objectClass=*)(" NIS_MAP_CONFIGURATION_BASE_ATTR "=*)(" NIS_MAP_CONFIGURATION_DOMAIN_ATTR "=*)(" NIS_MAP_CONFIGURATION_MAP_ATTR "=*))"
 
 /* The data we ask the map cache to keep, for us, for each map. */
 struct backend_map_data {
@@ -523,7 +523,7 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 				&default_disallowed_chars);
 	/* Read the values from the configuration entry. */
 	bases = NULL;
-	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_BASE_ATTR, &values,
+	if (slapi_vattr_values_get(e, NIS_MAP_CONFIGURATION_BASE_ATTR, &values,
 				   &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		count = slapi_valueset_count(values);
@@ -541,8 +541,8 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 	}
 	entry_filter = NULL;
-	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_FILTER_ATTR, &values,
-				   &disposition, &actual_attr,
+	if (slapi_vattr_values_get(e, NIS_MAP_CONFIGURATION_FILTER_ATTR,
+				   &values, &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		i = slapi_valueset_first_value(values, &value);
 		if (i != -1) {
@@ -565,7 +565,7 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 	}
 	key_formats = NULL;
-	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_KEY_ATTR, &values,
+	if (slapi_vattr_values_get(e, NIS_MAP_CONFIGURATION_KEY_ATTR, &values,
 				   &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		key_formats = malloc((slapi_valueset_count(values) + 1) *
@@ -584,7 +584,7 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 					buffer_flags);
 	}
 	keys_formats = NULL;
-	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_KEYS_ATTR, &values,
+	if (slapi_vattr_values_get(e, NIS_MAP_CONFIGURATION_KEYS_ATTR, &values,
 				   &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		keys_formats = malloc((slapi_valueset_count(values) + 1) *
@@ -603,7 +603,7 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 					buffer_flags);
 	}
 	value_format = NULL;
-	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_VALUE_ATTR, &values,
+	if (slapi_vattr_values_get(e, NIS_MAP_CONFIGURATION_VALUE_ATTR, &values,
 				   &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		i = slapi_valueset_first_value(values, &value);
@@ -614,7 +614,8 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 	}
 	disallowed_chars = NULL;
-	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_DISALLOWED_CHARS_ATTR,
+	if (slapi_vattr_values_get(e,
+				   NIS_MAP_CONFIGURATION_DISALLOWED_CHARS_ATTR,
 				   &values, &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		i = slapi_valueset_first_value(values, &value);
@@ -625,8 +626,8 @@ backend_map_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 	}
 	*secure = FALSE;
-	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_SECURE_ATTR, &values,
-				   &disposition, &actual_attr,
+	if (slapi_vattr_values_get(e, NIS_MAP_CONFIGURATION_SECURE_ATTR,
+				   &values, &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		i = slapi_valueset_first_value(values, &value);
 		if (i != -1) {
@@ -799,8 +800,8 @@ backend_map_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 
 	state = callback_data;
 	domains = NULL;
-	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_DOMAIN_ATTR, &values,
-				   &disposition, &actual_attr,
+	if (slapi_vattr_values_get(e, NIS_MAP_CONFIGURATION_DOMAIN_ATTR,
+				   &values, &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		count = slapi_valueset_count(values);
 		domains = malloc(sizeof(char *) * (count + 1));
@@ -816,7 +817,7 @@ backend_map_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 	}
 	maps = NULL;
-	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_MAP_ATTR, &values,
+	if (slapi_vattr_values_get(e, NIS_MAP_CONFIGURATION_MAP_ATTR, &values,
 				   &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		count = slapi_valueset_count(values);
@@ -867,11 +868,11 @@ backend_read_params(struct plugin_state *state)
 	int disposition, buffer_flags, i, j;
 	unsigned int uvalue;
 	char *attrs[] = {
-		PLUGIN_CONFIGURATION_MAXVALUE_ATTR,
-		PLUGIN_CONFIGURATION_MAXDGRAM_ATTR,
-		PLUGIN_CONFIGURATION_PORT_ATTR,
-		PLUGIN_CONFIGURATION_SECURENET_ATTR,
-		PLUGIN_CONFIGURATION_TCPWRAPNAME_ATTR,
+		NIS_PLUGIN_CONFIGURATION_MAXVALUE_ATTR,
+		NIS_PLUGIN_CONFIGURATION_MAXDGRAM_ATTR,
+		NIS_PLUGIN_CONFIGURATION_PORT_ATTR,
+		NIS_PLUGIN_CONFIGURATION_SECURENET_ATTR,
+		NIS_PLUGIN_CONFIGURATION_TCPWRAPNAME_ATTR,
 		NULL,
 	};
 	our_dn = slapi_sdn_new_dn_byval(state->plugin_base);
@@ -984,7 +985,7 @@ backend_startup(struct plugin_state *state)
 	slapi_search_internal_set_pb(pb,
 				     state->plugin_base,
 				     LDAP_SCOPE_ONE,
-				     MAP_CONFIGURATION_FILTER,
+				     NIS_MAP_CONFIGURATION_FILTER,
 				     NULL, FALSE,
 				     NULL,
 				     NULL,
@@ -1057,7 +1058,7 @@ backend_get_map_config_entry_cb(Slapi_Entry *e, void *callback_data)
 
 	values = NULL;
 	value = NULL;
-	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_BASE_ATTR, &values,
+	if (slapi_vattr_values_get(e, NIS_MAP_CONFIGURATION_BASE_ATTR, &values,
 				   &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		count = slapi_valueset_count(values);
@@ -1073,7 +1074,7 @@ backend_get_map_config_entry_cb(Slapi_Entry *e, void *callback_data)
 		}
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 	}
-	if (slapi_vattr_values_get(e, MAP_CONFIGURATION_FILTER_ATTR, &values,
+	if (slapi_vattr_values_get(e, NIS_MAP_CONFIGURATION_FILTER_ATTR, &values,
 				   &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
 		if (slapi_valueset_first_value(values, &value) != -1) {
@@ -1092,22 +1093,24 @@ backend_get_map_config_entry_cb(Slapi_Entry *e, void *callback_data)
 void
 backend_get_map_config(struct plugin_state *state,
 		       const char *domain, const char *map,
-		       bool_t *secure, char ***bases, char **entry_filter)
+		       char ***bases, char **entry_filter)
 {
 	Slapi_PBlock *pb;
 	char *filter;
-	char *attrs[] = {"filter", "base", NULL};
+	char *attrs[] = {NIS_MAP_CONFIGURATION_FILTER_ATTR,
+			 NIS_MAP_CONFIGURATION_BASE_ATTR,
+			 NULL};
 	const char *default_filter;
 	bool_t map_secure;
 	struct backend_get_map_config_cb cbdata;
 
 	/* Build the search filter. */
 	filter = malloc(strlen("(&("
-			       MAP_CONFIGURATION_DOMAIN_ATTR "=)("
-			       MAP_CONFIGURATION_MAP_ATTR "=)("
-			       MAP_CONFIGURATION_BASE_ATTR "=*))") +
+			       NIS_MAP_CONFIGURATION_DOMAIN_ATTR "=)("
+			       NIS_MAP_CONFIGURATION_MAP_ATTR "=)("
+			       NIS_MAP_CONFIGURATION_BASE_ATTR "=*))") +
 			strlen(domain) + strlen(map) +
-			strlen(MAP_CONFIGURATION_FILTER) + 1);
+			strlen(NIS_MAP_CONFIGURATION_FILTER) + 1);
 	if (filter == NULL) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
@@ -1116,10 +1119,10 @@ backend_get_map_config(struct plugin_state *state,
 		return;
 	}
 	sprintf(filter, "(&("
-		MAP_CONFIGURATION_DOMAIN_ATTR "=%s)("
-		MAP_CONFIGURATION_MAP_ATTR "=%s)("
-		MAP_CONFIGURATION_BASE_ATTR "=*)%s)",
-		domain, map, MAP_CONFIGURATION_FILTER);
+		NIS_MAP_CONFIGURATION_DOMAIN_ATTR "=%s)("
+		NIS_MAP_CONFIGURATION_MAP_ATTR "=%s)("
+		NIS_MAP_CONFIGURATION_BASE_ATTR "=*)%s)",
+		domain, map, NIS_MAP_CONFIGURATION_FILTER);
 
 	/* Perform the search. */
 	pb = slapi_pblock_new();
@@ -1144,9 +1147,6 @@ backend_get_map_config(struct plugin_state *state,
 					  NULL);
 
 	/* Return the results. */
-	if (secure) {
-		*secure = map_secure;
-	}
 	*bases = cbdata.bases;
 	*entry_filter = backend_map_config_filter(cbdata.entry_filter,
 						  domain, map);
@@ -1224,7 +1224,7 @@ backend_entry_is_a_map(struct plugin_state *state,
 	Slapi_DN *entry_sdn, *plugin_sdn;
 	Slapi_Filter *filter;
 	bool_t ret;
-	char map_configuration_filter[] = MAP_CONFIGURATION_FILTER;
+	char map_configuration_filter[] = NIS_MAP_CONFIGURATION_FILTER;
 
 	/* First, just do the scope test. */
 	entry_sdn = slapi_sdn_new_ndn_byref(slapi_entry_get_ndn(e));
@@ -1266,7 +1266,7 @@ backend_entry_is_a_map(struct plugin_state *state,
 						"(didn't match filter "
 						"\"%s\")\n",
 						slapi_sdn_get_ndn(entry_sdn),
-						MAP_CONFIGURATION_FILTER);
+						NIS_MAP_CONFIGURATION_FILTER);
 				ret = FALSE;
 			}
 			slapi_filter_free(filter, 1);
