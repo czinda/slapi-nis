@@ -52,12 +52,13 @@
 #include <slapi-plugin.h>
 #endif
 
-#include "wrap.h"
+#include "backend.h"
 #include "disp-nis.h"
 #include "map.h"
 #include "nis.h"
 #include "plugin.h"
 #include "portmap.h"
+#include "wrap.h"
 
 /* the module initialization function */
 static Slapi_PluginDesc
@@ -79,6 +80,7 @@ plugin_startup(Slapi_PBlock *pb)
 	slapi_pblock_get(pb, SLAPI_TARGET_DN, &state->plugin_base);
 	/* Populate the maps and data. */
 	map_startup(state);
+	backend_startup(state);
 	/* Register the listener sockets with the portmapper. */
 	if (state->pmap_client_socket != -1) {
 		/* kick off any other NIS servers */
@@ -359,6 +361,7 @@ nis_plugin_init(Slapi_PBlock *pb)
 	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
 	/* Let the backend do its registration. */
 	map_init(pb, state);
+	backend_init(pb, state);
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"registered plugin hooks\n");
 	return 0;

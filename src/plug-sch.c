@@ -52,10 +52,11 @@
 #include <slapi-plugin.h>
 #endif
 
-#include "wrap.h"
+#include "backend.h"
 #include "map.h"
 #include "plugin.h"
 #include "portmap.h"
+#include "wrap.h"
 
 /* the module initialization function */
 static Slapi_PluginDesc
@@ -107,6 +108,7 @@ schema_compat_plugin_init(Slapi_PBlock *pb)
 	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
 	/* Let the backend do its setup. */
 	map_init(pb, state);
+	backend_init(pb, state);
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"registered plugin hooks\n");
 	return 0;

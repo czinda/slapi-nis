@@ -1003,13 +1003,6 @@ map_data_set_entry(struct plugin_state *state,
 }
 
 int
-map_startup(struct plugin_state *state)
-{
-	backend_startup(state);
-	return 0;
-}
-
-int
 map_init(struct slapi_pblock *pb, struct plugin_state *state)
 {
 	memset(&map_data, 0, sizeof(map_data));
@@ -1017,7 +1010,6 @@ map_init(struct slapi_pblock *pb, struct plugin_state *state)
 	if (map_data.lock == NULL) {
 		return -1;
 	}
-	backend_init(pb, state);
 	return 0;
 }
 
