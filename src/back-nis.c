@@ -387,8 +387,8 @@ backend_map_config_filter(const char *format,
 	return ret;
 }
 
-/* Given an entry, read the rest of the map configuration for the given domain
- * and map name. */
+/* Given a map configuration entry and domain and map names, read the rest of
+ * the map configuration settings. */
 void
 backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			       const char *domain, const char *map,

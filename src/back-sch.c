@@ -169,11 +169,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			       bool_t *flag, struct backend_set_data **pret)
 {
 	char **bases, *entry_filter, *entry_format;
-	char **entrykey_formats, **keys_formats, *value_format, *actual_attr;
-	char *disallowed_chars;
-	char **use_bases, *use_entry_filter;
-	char **use_key_formats, **use_keys_formats;
-	char *use_value_format, *use_disallowed_chars;
+	char *actual_attr;
 	const char *cvalue;
 	int i, j, disposition, buffer_flags, count;
 	struct backend_set_data ret;
@@ -265,7 +261,6 @@ void
 backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 {
 	char *ldif, *ndn, *plugin_id, *ndns[2];
-	int i, j, k, n_key_sets;
 	plugin_id = data->state->plugin_desc->spd_id;
 	/* Pull out the NDN of this entry. */
 	ndn = slapi_entry_get_ndn(e);
@@ -463,7 +458,6 @@ backend_get_set_config(struct plugin_state *state,
 	char *attrs[] = {SCH_CONTAINER_CONFIGURATION_FILTER_ATTR,
 			 SCH_CONTAINER_CONFIGURATION_BASE_ATTR,
 			 NULL};
-	const char *default_filter;
 	struct backend_get_set_config_cb cbdata;
 
 	/* Build the search filter. */

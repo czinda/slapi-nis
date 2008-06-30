@@ -250,7 +250,6 @@ backend_shr_entry_matches(Slapi_PBlock *pb, Slapi_Entry *e,
 			  const char *containing_ndn, int scope,
 			  const char *check_filter)
 {
-	struct plugin_state *state;
 	Slapi_DN *entry_sdn, *containing_sdn;
 	Slapi_Filter *filter;
 	bool_t ret;
