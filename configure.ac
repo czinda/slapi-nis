@@ -187,4 +187,4 @@ AC_SUBST(tcpwrapname)
 AC_SUBST(port_attr)
 
 AC_CONFIG_HEADER(config.h)
-AC_OUTPUT(Makefile src/Makefile doc/plugin.ldif)
+AC_OUTPUT(Makefile src/Makefile doc/nis-plugin.ldif)
