@@ -41,7 +41,7 @@
 
 #include <rpcsvc/yp.h>
 
-#include "back-nis.h"
+#include "backend.h"
 #include "back-shr.h"
 #include "format.h"
 #include "plugin.h"

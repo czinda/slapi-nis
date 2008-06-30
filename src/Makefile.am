@@ -9,7 +9,7 @@ dist_noinst_SCRIPTS = ypmaplist.py
 plugin_LTLIBRARIES = nisserver-plugin.la schemacompat-plugin.la
 nisserver_plugin_la_SOURCES = \
 	back-nis.c \
-	back-nis.h \
+	backend.h \
 	back-shr.c \
 	back-shr.h \
 	defs-nis.c \
@@ -32,7 +32,7 @@ nisserver_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBWRAP) -lnsl $(LIBPTHREAD)
 
 schemacompat_plugin_la_SOURCES = \
 	back-sch.c \
-	back-sch.h \
+	backend.h \
 	back-shr.c \
 	back-shr.h \
 	format.c \

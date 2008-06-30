@@ -44,7 +44,7 @@
 #endif
 
 #include "backend.h"
-#include "back-sch.h"
+#include "backend.h"
 #include "back-shr.h"
 #include "format.h"
 #include "plugin.h"
