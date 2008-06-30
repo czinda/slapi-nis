@@ -51,8 +51,8 @@
 #include <rpc/pmap_clnt.h>
 #include <rpcsvc/yp_prot.h>
 
-#include "plugin.h"
-#include "dispatch.h"
+#include "plug-nis.h"
+#include "disp-nis.h"
 #include "nis.h"
 #include "portmap.h"
 
@@ -726,9 +726,7 @@ static void
 client_write(struct plugin_state *state, struct dispatch_client *client)
 {
 	ssize_t count;
-	int32_t len, nlen;
-	int last;
-	char *query;
+	int32_t len;
 	struct dispatch_client_data client_data;
 
 	/* Try to send some of the pending data. */
@@ -799,10 +797,6 @@ dispatch_service_client(struct plugin_state *state,
 			struct dispatch_client *client,
 			struct pollfd *fd)
 {
-	ssize_t count;
-	int32_t len, nlen;
-	int last;
-	char *query;
 	switch (client->client_state) {
 	case client_reading:
 		if (fd->revents & POLLIN) {
@@ -831,12 +825,9 @@ void *
 dispatch_thread(struct wrapped_thread *t)
 {
 	struct dispatch_client *clients, *client, *next, **list;
-	struct dispatch_client_data client_data;
 	struct plugin_state *state = wrap_thread_arg(t);
-	struct request_info *request_info;
 	struct pollfd *fds;
 	int i, n_fds, client_count;
-	ssize_t count;
 	bool_t stop;
 
 	clients = NULL;

@@ -44,10 +44,10 @@
 #include <rpc/pmap_clnt.h>
 #include <rpcsvc/yp_prot.h>
 
-#include "dispatch.h"
+#include "disp-nis.h"
 #include "map.h"
 #include "nis.h"
-#include "plugin.h"
+#include "plug-nis.h"
 
 /* Indicate whether or not we serve the specified domain. */
 static void

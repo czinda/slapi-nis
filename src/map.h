@@ -80,7 +80,8 @@ void map_data_set_entry(struct plugin_state *state,
 			const char *domain_name, const char *map_name,
 			const char *id,
 			unsigned int *key_lengths, char **keys,
-			unsigned int value_len, char *value);
+			unsigned int value_len, char *value,
+			void *backend_data, void (*free_backend_data)(void *p));
 bool_t map_data_check_entry(struct plugin_state *state,
 			    const char *domain_name, const char *map_name,
 			    const char *id);
@@ -93,6 +94,7 @@ bool_t map_data_foreach_entry_id(struct plugin_state *state, const char *id,
 					      const char *value,
 					      unsigned int value_len,
 					      const char *id, int key_index,
+					      void *backend_data,
 					      void *cbdata),
 				 void *cbdata);
 bool_t map_data_foreach_map(struct plugin_state *state, const char *domain_name,

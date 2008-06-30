@@ -53,10 +53,10 @@
 #endif
 
 #include "wrap.h"
-#include "dispatch.h"
+#include "disp-nis.h"
 #include "map.h"
 #include "nis.h"
-#include "plugin.h"
+#include "plug-nis.h"
 #include "portmap.h"
 
 /* the module initialization function */
@@ -175,7 +175,6 @@ plugin_read_config(Slapi_PBlock *plugin_pb, int *port)
 static int
 plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 {
-	struct servent *serv;
 	int port, sockfd = -1, err, i;
 	struct plugin_state *state = NULL;
 	struct sockaddr_in sin;

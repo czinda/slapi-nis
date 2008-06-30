@@ -19,27 +19,20 @@
  *
  */
 
-#ifndef plugin_h
-#define plugin_h
-
-#include "wrap.h"
-
-struct request_info;
-struct securenet_info;
-
-struct plugin_state {
-	struct wrapped_thread *tid;
-	char *plugin_base;
-	Slapi_ComponentId *plugin_identity;
-	Slapi_PluginDesc *plugin_desc;
-	int pmap_client_socket;
-	int max_dgram_size, max_value_size;
-	struct request_info *request_info;
-	struct securenet_info *securenet_info;
-	int n_listeners;
-	struct {
-		int fd, port, pf, type;
-	} listener[4];
-};
-
+#ifndef disp_nis_h
+#define disp_nis_h
+struct plugin_state;
+struct wrapped_thread;
+struct dispatch_client_data;
+void *dispatch_thread(struct wrapped_thread *t);
+typedef bool_t (dispatch_reply_fragment)(struct plugin_state *state,
+					 struct dispatch_client_data *cdata,
+					 struct rpc_msg *reply, XDR *reply_xdrs,
+					 bool_t first_fragment,
+					 bool_t last_fragment);
+typedef void (dispatch_reply)(struct plugin_state *state,
+			      struct dispatch_client_data *cdata,
+			      struct rpc_msg *reply, XDR *reply_xdrs);
+void dispatch_securenets_clear(struct plugin_state *state);
+void dispatch_securenets_add(struct plugin_state *state, const char *value);
 #endif

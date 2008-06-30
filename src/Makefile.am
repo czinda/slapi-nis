@@ -8,20 +8,20 @@ dist_noinst_SCRIPTS = ypmaplist.py
 
 plugin_LTLIBRARIES = nisserver-plugin.la
 nisserver_plugin_la_SOURCES = \
-	backend.c \
-	backend.h \
-	defaults.c \
-	defaults.h \
-	dispatch.c \
-	dispatch.h \
+	back-nis.c \
+	back-nis.h \
+	defs-nis.c \
+	defs-nis.h \
+	disp-nis.c \
+	disp-nis.h \
 	format.c \
 	format.h \
 	map.c \
 	map.h \
 	nis.c \
 	nis.h \
-	plugin.c \
-	plugin.h \
+	plug-nis.c \
+	plug-nis.h \
 	portmap.c \
 	portmap.h \
 	wrap.c \
@@ -30,14 +30,14 @@ nisserver_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBWRAP) -lnsl $(LIBPTHREAD)
 
 noinst_LTLIBRARIES = dummy-nis-plugin.la
 dummy_nis_plugin_la_SOURCES = \
-	dispatch.c \
-	dispatch.h \
+	disp-nis.c \
+	disp-nis.h \
 	dummymap.c \
 	map.h \
 	nis.c \
 	nis.h \
-	plugin.c \
-	plugin.h \
+	plug-nis.c \
+	plug-nis.h \
 	portmap.c \
 	portmap.h
 dummy_nis_plugin_la_LIBADD = $(RUNTIME_LIBS) -lnsl -lpthread
