@@ -73,6 +73,9 @@ struct {
 				/* Key index for comparison.  Used by the
 				 * key_trees. */
 				int key_index;
+				/* Callback data supplied by the map writer. */
+				void *backend_data;
+				void (*free_backend_data)(void *backend_data);
 			} *entries;
 			/* Search trees to speed up searches for entries. */
 			unsigned int n_key_trees;
@@ -180,7 +183,6 @@ map_data_find_map_entry(struct plugin_state *state,
 			struct map *map, unsigned int key_len, const char *key)
 {
 	struct map_entry **entry, entry_template;
-	void **p;
 	unsigned int i;
 	if ((map == NULL) || (map->entries == NULL)) {
 		return NULL;
@@ -213,7 +215,6 @@ map_data_find_map_entry_id(struct plugin_state *state,
 			   struct map *map, const char *id)
 {
 	struct map_entry **entry, entry_template;
-	void **p;
 	if (map == NULL) {
 		return NULL;
 	}
@@ -233,6 +234,7 @@ map_data_foreach_entry(struct plugin_state *state,
 				    const char *key, unsigned int key_len,
 				    const char *value, unsigned int value_len,
 				    const char *id, int key_index,
+				    void *backend_data,
 				    void *cbdata),
 		       void *cbdata)
 {
@@ -260,6 +262,7 @@ map_data_foreach_entry(struct plugin_state *state,
 							   entry->value,
 							   entry->value_len,
 							   entry->id, k,
+							   entry->backend_data,
 							   cbdata)) {
 							return FALSE;
 						}
@@ -281,7 +284,7 @@ map_data_foreach_entry_id(struct plugin_state *state, const char *id,
 				       const char *value,
 				       unsigned int value_len,
 				       const char *id, int key_index,
-				       void *cbdata),
+				       void *backend_data, void *cbdata),
 			  void *cbdata)
 {
 	return map_data_foreach_entry(state, FALSE, id, fn, cbdata);
@@ -302,7 +305,6 @@ map_data_foreach_map(struct plugin_state *state, const char *domain_name,
 	int i, j;
 	struct domain *domain;
 	struct map *map;
-	struct map_entry *entry;
 	for (i = 0; i < map_data.n_domains; i++) {
 		domain = &map_data.domains[i];
 		if ((domain_name != NULL) &&
@@ -535,7 +537,6 @@ map_next_id(struct plugin_state *state,
 {
 	struct map *map;
 	struct map_entry *entry;
-	unsigned int key_index;
 	map = map_data_find_map(state, domain_name, map_name);
 	if (map == NULL) {
 		return FALSE;
@@ -813,8 +814,13 @@ map_data_unset_map_entry(struct plugin_state *state,
 			free(entry->keys[i]);
 		}
 		free(entry->keys);
-		/* The value and the key itself. */
+		/* The value. */
 		free(entry->value);
+		/* Backend data. */
+		if (entry->free_backend_data != NULL) {
+			entry->free_backend_data(entry->backend_data);
+		}
+		/* The entry itself. */
 		free(entry);
 	}
 }
@@ -843,7 +849,9 @@ map_data_set_entry(struct plugin_state *state,
 		   unsigned int *key_lengths,
 		   char **keys,
 		   unsigned int value_len,
-		   char *value)
+		   char *value,
+		   void *backend_data,
+		   void (*free_backend_data)(void *p))
 {
 	struct map *map;
 	struct map_entry *entry;
@@ -924,6 +932,12 @@ map_data_set_entry(struct plugin_state *state,
 			entry->value = xmemdup(value, value_len);
 			entry->value_len = value_len;
 			entry->id = strdup(id);
+			/* Reset the backend data. */
+			if (entry->free_backend_data != NULL) {
+				entry->free_backend_data(entry->backend_data);
+			}
+			entry->backend_data = backend_data;
+			entry->free_backend_data = free_backend_data;
 			/* Add the ID to the tree and all of the keys to their
 			 * trees. */
 			tsearch(entry, &map->id_tree, t_compare_entry_by_id);
@@ -976,6 +990,8 @@ map_data_set_entry(struct plugin_state *state,
 						t_compare_entry_by_nth_key);
 					entry->key_index = -1;
 				}
+				entry->backend_data = backend_data;
+				entry->free_backend_data = free_backend_data;
 				tsearch(entry, &map->id_tree,
 					t_compare_entry_by_id);
 			} else {

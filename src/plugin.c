@@ -175,7 +175,6 @@ plugin_read_config(Slapi_PBlock *plugin_pb, int *port)
 static int
 plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 {
-	struct servent *serv;
 	int port, sockfd = -1, err, i;
 	struct plugin_state *state = NULL;
 	struct sockaddr_in sin;

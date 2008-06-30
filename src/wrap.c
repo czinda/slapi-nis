@@ -97,7 +97,6 @@ struct wrapped_thread *
 wrap_start_thread(void * (*fn)(struct wrapped_thread *), void *arg)
 {
 	struct wrapped_thread *t;
-	void *returned;
 	t = malloc(sizeof(*t));
 	if (t == NULL) {
 		return NULL;
