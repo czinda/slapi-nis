@@ -370,7 +370,7 @@ backend_shr_set_config_entry_delete(struct plugin_state *state,
 	return 0;
 }
 
-struct backend_get_map_config_cb {
+struct backend_get_set_config_cb {
 	struct plugin_state *state;
 	char **bases;
 	char *entry_filter;
@@ -391,7 +391,7 @@ backend_shr_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data,
 {
 	Slapi_ValueSet *values;
 	Slapi_Value *value;
-	struct backend_get_map_config_cb *cbdata;
+	struct backend_get_set_config_cb *cbdata;
 	char *actual_attr;
 	const char *cvalue;
 	int disposition, buffer_flags, i, count;

@@ -388,25 +388,25 @@ backend_set_config_entry_delete_cb(Slapi_Entry *e, void *callback_data)
 
 /* Functions for passing information about a container's configuration to the
  * formatting functions. */
-struct backend_get_map_config_cb {
+struct backend_get_set_config_cb {
 	struct plugin_state *state;
 	char **bases;
 	char *entry_filter;
 };
 
 void
-backend_free_map_config(char **bases, char *entry_filter)
+backend_free_set_config(char **bases, char *entry_filter)
 {
 	backend_shr_free_strlist(bases);
 	free(entry_filter);
 }
 
 static bool_t
-backend_get_map_config_entry_cb(Slapi_Entry *e, void *callback_data)
+backend_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data)
 {
 	Slapi_ValueSet *values;
 	Slapi_Value *value;
-	struct backend_get_map_config_cb *cbdata;
+	struct backend_get_set_config_cb *cbdata;
 	char *actual_attr;
 	const char *cvalue;
 	int disposition, buffer_flags, i, count;
@@ -454,7 +454,7 @@ backend_get_map_config_entry_cb(Slapi_Entry *e, void *callback_data)
 }
 
 void
-backend_get_map_config(struct plugin_state *state,
+backend_get_set_config(struct plugin_state *state,
 		       const char *group, const char *container,
 		       char ***bases, char **entry_filter)
 {
@@ -464,7 +464,7 @@ backend_get_map_config(struct plugin_state *state,
 			 SCH_CONTAINER_CONFIGURATION_BASE_ATTR,
 			 NULL};
 	const char *default_filter;
-	struct backend_get_map_config_cb cbdata;
+	struct backend_get_set_config_cb cbdata;
 
 	/* Build the search filter. */
 	filter = malloc(strlen("(&("
@@ -501,7 +501,7 @@ backend_get_map_config(struct plugin_state *state,
 	cbdata.entry_filter = NULL;
 	slapi_search_internal_callback_pb(pb, &cbdata,
 					  NULL,
-					  backend_get_map_config_entry_cb,
+					  backend_get_set_config_entry_cb,
 					  NULL);
 
 	/* Return the results. */
