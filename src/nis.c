@@ -47,7 +47,7 @@
 #include "disp-nis.h"
 #include "map.h"
 #include "nis.h"
-#include "plug-nis.h"
+#include "plugin.h"
 
 /* Indicate whether or not we serve the specified domain. */
 static void

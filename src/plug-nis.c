@@ -56,7 +56,7 @@
 #include "disp-nis.h"
 #include "map.h"
 #include "nis.h"
-#include "plug-nis.h"
+#include "plugin.h"
 #include "portmap.h"
 
 /* the module initialization function */

@@ -40,7 +40,7 @@
 
 #include <rpc/rpc.h>
 
-#include "back-nis.h"
+#include "backend.h"
 #include "disp-nis.h"
 #include "map.h"
 #include "portmap.h"

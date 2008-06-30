@@ -113,6 +113,7 @@ AC_DEFINE(DEFAULT_MAX_DGRAM_SIZE,YPMAXRECORD,[Define to the default maximum data
 AC_DEFINE(DEFAULT_MAX_VALUE_SIZE,(256 * 1024),[Define to the default maximum map entry key and value size.])
 AC_DEFINE(DEFAULT_TARGET_REPLY_SIZE,(4 * 1024),[Define to the default target size for a connected reply fragment.])
 
+AM_CONDITIONAL(NIS,true)
 nisbaseattr=nis-base
 AC_DEFINE_UNQUOTED(NIS_MAP_CONFIGURATION_BASE_ATTR,"$nisbaseattr",
 		   [Define to name of the attribute which lists the containers for entries for a given map.])
@@ -141,6 +142,24 @@ secureattr=nis-secure
 AC_DEFINE_UNQUOTED(NIS_MAP_CONFIGURATION_SECURE_ATTR,"$secureattr",
 		   [Define to name of the map configuration attribute which determines whether or not the map is treated a 'secure' map.])
 
+AM_CONDITIONAL(SCHEMA,true)
+schbaseattr=schema-compat-base
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_BASE_ATTR,"$schbaseattr",
+		   [Define to name of the attribute which lists the containers to search when locating entries to be used for constructing entries for a given container.])
+schfilterattr=schema-compat-filter
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_FILTER_ATTR,"$schfilterattr",
+		   [Define to name of the attribute which holds the filter for selecting entries to be used for constructing entries for a given container.])
+schentryformatattr=schema-compat-entry-format
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_ENTRY_FORMAT_ATTR,
+		   "$schentryformatattr",
+		   [Define to name of the attribute which holds the format specifier used for constructing entries for a given container.])
+groupattr=schema-compat-container-group
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_GROUP_ATTR,"$groupattr",
+		   [Define to name of the attribute which holds the name of the top-level container used for this set of compatibility containers.])
+containerattr=schema-compat-container-name
+AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_CONTAINER_ATTR,"$containerattr",
+		   [Define to name of the attribute which holds the value for the compatibility container's RDN.])
+
 maxvalue_attr=nis-max-value-size
 AC_DEFINE_UNQUOTED(NIS_PLUGIN_CONFIGURATION_MAXVALUE_ATTR,"$maxvalue_attr",
 		   [Define to the name of the plugin configuration attribute which holds the maximum size for a NIS entry value.])
@@ -167,6 +186,11 @@ AC_SUBST(maxdgram_attr)
 AC_SUBST(securenet_attr)
 AC_SUBST(tcpwrapname)
 AC_SUBST(port_attr)
+AC_SUBST(schbaseattr)
+AC_SUBST(schfilterattr)
+AC_SUBST(schentryformatattr)
+AC_SUBST(groupattr)
+AC_SUBST(containerattr)
 
 AC_CONFIG_HEADER(config.h)
-AC_OUTPUT(Makefile src/Makefile doc/plugin.ldif)
+AC_OUTPUT(Makefile src/Makefile doc/nis-plugin.ldif doc/sch-plugin.ldif)
