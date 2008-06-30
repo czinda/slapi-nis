@@ -1011,8 +1011,9 @@ backend_map_config_entry_delete_cb(Slapi_Entry *e, void *callback_data)
 	struct plugin_state *state;
 
 	state = callback_data;
-	domains = slapi_entry_attr_get_charray(e, "domain");
-	maps = slapi_entry_attr_get_charray(e, "map");
+	domains = slapi_entry_attr_get_charray(e,
+					       NIS_MAP_CONFIGURATION_DOMAIN_ATTR);
+	maps = slapi_entry_attr_get_charray(e, NIS_MAP_CONFIGURATION_MAP_ATTR);
 	for (i = 0; (domains != NULL) && (domains[i] != NULL); i++) {
 		for (j = 0; (maps != NULL) && (maps[j] != NULL); j++) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
