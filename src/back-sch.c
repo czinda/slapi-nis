@@ -54,10 +54,13 @@
 
 /* The data we ask the map cache to keep, for us, for each set. */
 struct backend_set_data {
+	/* Common data. */
 	struct plugin_state *state;
-	char *group, *container, **bases, *entry_filter, *entry_format;
+	char *group, *container, **bases, *entry_filter;
 	char **ref_attrs;
 	struct format_inref_attr **inref_attrs;
+	/* Schema compatibility-specific data. */
+	char *entry_format;
 };
 
 /* Read the name of the NIS master. A dummy function for the schema

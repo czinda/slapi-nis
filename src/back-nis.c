@@ -55,13 +55,15 @@
 
 /* The data we ask the map cache to keep, for us, for each map. */
 struct backend_set_data {
+	/* Common data. */
 	struct plugin_state *state;
 	char *domain, *map, **bases, *entry_filter;
+	char **ref_attrs;
+	struct format_inref_attr **inref_attrs;
+	/* NIS-specific data. */
 	char **key_formats, **keys_formats, *value_format;
 	int n_key_formats, n_keys_formats;
 	char *disallowed_chars;
-	char **ref_attrs;
-	struct format_inref_attr **inref_attrs;
 };
 
 /* Read the name of the NIS master.  Used by the map module on behalf of the
