@@ -1075,8 +1075,6 @@ backend_shr_delete_cb(Slapi_PBlock *pb)
 void
 backend_shr_postop_init(Slapi_PBlock *pb, struct plugin_state *state)
 {
-	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-			"hooking up postoperation callbacks\n");
 	if (slapi_pblock_set(pb, SLAPI_PLUGIN_POST_ADD_FN,
 			     backend_shr_add_cb) != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
