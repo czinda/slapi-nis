@@ -4,7 +4,7 @@ struct backend_set_data;
 struct plugin_state;
 struct inref_attr;
 
-/* Common data. */
+/* Configuration data common to all backends. */
 struct backend_shr_set_data {
 	struct plugin_state *state;
 	char *group, *set, **bases, *entry_filter;
