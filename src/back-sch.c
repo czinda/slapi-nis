@@ -60,6 +60,9 @@ struct backend_set_data {
 	char *rdn_format;
 	char **attribute_format;
 };
+struct backend_entry_data {
+	Slapi_Entry *e;
+};
 
 /* Read the name of the NIS master. A dummy function for the schema
  * compatibility plugin. */
@@ -253,6 +256,28 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	free(ret.rdn_format);
 }
 
+/* Create and destroy entry-specific data. */
+static struct backend_entry_data *
+backend_entry_make_entry_data(Slapi_Entry *e)
+{
+	struct backend_entry_data *ret;
+	ret = malloc(sizeof(*ret));
+	if (ret != NULL) {
+		ret->e = e;
+	} else {
+		slapi_entry_free(e);
+	}
+	return ret;
+}
+static void
+backend_entry_free_entry_data(void *p)
+{
+	struct backend_entry_data *data;
+	data = p;
+	slapi_entry_free(data->e);
+	free(data);
+}
+
 /* Given a map-entry directory entry, determine a key, a value, and extra data
  * to be stored in the map cache, and add them to the map cache. */
 void
@@ -287,7 +312,7 @@ backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 			if (ava != NULL) {
 				for (j = 0; ava[j] != NULL; j++) {
 					val = strchr(ava[j], '=');
-					if (val != NULL) {
+					if ((val != NULL) && (val[1] != '\0')) {
 						*val = '\0';
 						slapi_entry_add_string(entry,
 								       ava[j],
@@ -303,7 +328,6 @@ backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 	if (!slapi_entry_rdn_values_present(entry)) {
 		slapi_entry_add_rdn_values(entry);
 	}
-	/* Perform a schema check. */
 	if (slapi_entry_schema_check(NULL, entry) != 0) {
 		slapi_entry_add_string(entry,
 				       "objectClass", "extensibleObject");
@@ -323,7 +347,8 @@ backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 		map_data_set_entry(data->common.state,
 				   data->common.group, data->common.set, ndn,
 				   NULL, keys, len, ldif,
-				   NULL, NULL);
+				   backend_entry_make_entry_data(entry),
+				   backend_entry_free_entry_data);
 	} else {
 		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
 				"no value for %s, unsetting domain/map/id"
@@ -437,7 +462,13 @@ struct backend_get_set_config_cb {
 void
 backend_free_set_config(char **bases, char *entry_filter)
 {
-	backend_shr_free_strlist(bases);
+	int i;
+	if (bases != NULL) {
+		for (i = 0; bases[i] != NULL; i++) {
+			free(bases[i]);
+		}
+		free(bases);
+	}
 	free(entry_filter);
 }
 
@@ -449,7 +480,7 @@ backend_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data)
 	struct backend_get_set_config_cb *cbdata;
 	char *actual_attr;
 	const char *cvalue;
-	int disposition, buffer_flags, i, count;
+	int disposition, buffer_flags, i, count, len;
 
 	cbdata = callback_data;
 	slapi_log_error(SLAPI_LOG_PLUGIN,
@@ -484,7 +515,19 @@ backend_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data)
 			cvalue = slapi_value_get_string(value);
 			if (cvalue != NULL) {
 				free(cbdata->entry_filter);
-				cbdata->entry_filter = strdup(cvalue);
+				cbdata->entry_filter = NULL;
+				if ((cvalue[0] != '(') ||
+				    (cvalue[strlen(cvalue) - 1] != ')')) {
+					len = strlen(cvalue) + 3;
+					cbdata->entry_filter = malloc(len);
+					if (cbdata->entry_filter != NULL) {
+						sprintf(cbdata->entry_filter,
+							"(%s)", cvalue);
+					}
+				}
+				if (cbdata->entry_filter == NULL) {
+					cbdata->entry_filter = strdup(cvalue);
+				}
 			}
 		}
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);

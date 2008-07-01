@@ -801,7 +801,13 @@ struct backend_get_set_config_cb {
 void
 backend_free_set_config(char **bases, char *entry_filter)
 {
-	backend_shr_free_strlist(bases);
+	int i;
+	if (bases != NULL) {
+		for (i = 0; bases[i] != NULL; i++) {
+			free(bases[i]);
+		}
+		free(bases);
+	}
 	free(entry_filter);
 }
 
@@ -813,7 +819,7 @@ backend_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data)
 	struct backend_get_set_config_cb *cbdata;
 	char *actual_attr;
 	const char *cvalue;
-	int disposition, buffer_flags, i, count;
+	int disposition, buffer_flags, i, count, len;
 
 	cbdata = callback_data;
 	slapi_log_error(SLAPI_LOG_PLUGIN,
@@ -846,7 +852,19 @@ backend_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data)
 			cvalue = slapi_value_get_string(value);
 			if (cvalue != NULL) {
 				free(cbdata->entry_filter);
-				cbdata->entry_filter = strdup(cvalue);
+				cbdata->entry_filter = NULL;
+				if ((cvalue[0] != '(') ||
+				    (cvalue[strlen(cvalue) - 1] != ')')) {
+					len = strlen(cvalue) + 3;
+					cbdata->entry_filter = malloc(len);
+					if (cbdata->entry_filter != NULL) {
+						sprintf(cbdata->entry_filter,
+							"(%s)", cvalue);
+					}
+				}
+				if (cbdata->entry_filter == NULL) {
+					cbdata->entry_filter = strdup(cvalue);
+				}
 			}
 		}
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
