@@ -92,6 +92,17 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 	return 0;
 }
 
+static int
+plugin_startup(Slapi_PBlock *pb)
+{
+	/* Populate the maps and data. */
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_pblock_get(pb, SLAPI_TARGET_DN, &state->plugin_base);
+	backend_startup(state);
+	return 0;
+}
+
 int
 schema_compat_plugin_init(Slapi_PBlock *pb)
 {
@@ -105,6 +116,7 @@ schema_compat_plugin_init(Slapi_PBlock *pb)
 	/* Register the plugin with the server. */
 	slapi_pblock_set(pb, SLAPI_PLUGIN_VERSION, SLAPI_PLUGIN_VERSION_03);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_DESCRIPTION, &plugin_description);
+	slapi_pblock_set(pb, SLAPI_PLUGIN_START_FN, &plugin_startup);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
 	/* Let the backend do its setup. */
 	map_init(pb, state);
