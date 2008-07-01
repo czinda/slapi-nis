@@ -5,10 +5,44 @@ objectclass: extensibleObject
 cn: Schema Compatibility
 nsslapd-pluginpath: @myplugindir@/schemacompat-plugin.so
 nsslapd-plugininitfunc: schema_compat_plugin_init
-nsslapd-plugintype: postoperation
+nsslapd-plugintype: object
 nsslapd-pluginenabled: on
-nsslapd-pluginid: schema-compat
+nsslapd-pluginid: schema-compat-plugin
 nsslapd-version: @PACKAGE_VERSION@
 nsslapd-pluginvendor: redhat.com
 nsslapd-plugindescription: Schema Compatibility Plugin
+
+dn: ou=people+cn=compat, cn=Schema Compatibility, cn=plugins, cn=config
+objectClass: top
+objectClass: extensibleObject
+cn: compat
+schema-compat-container-group: cn=compat
+schema-compat-container-rdn: ou=people
+schema-compat-check-access: no
+schema-compat-search-base: @people@, @mysuffix@
+schema-compat-search-filter: objectclass=posixAccount
+schema-compat-entry-rdn: uid=%{uid}
+schema-compat-entry-attribute: objectclass=posixAccount
+schema-compat-entry-attribute: gecos=%{cn}
+schema-compat-entry-attribute: cn=%{cn}
+schema-compat-entry-attribute: uidNumber=%{uidNumber}
+schema-compat-entry-attribute: gidNumber=%{gidNumber}
+schema-compat-entry-attribute: loginShell=%{loginShell}
+schema-compat-entry-attribute: homeDirectory=%{homeDirectory}
+
+dn: ou=group+cn=compat, cn=Schema Compatibility, cn=plugins, cn=config
+objectClass: top
+objectClass: extensibleObject
+cn: compat
+schema-compat-container-group: cn=compat
+schema-compat-container-rdn: ou=group
+schema-compat-check-access: no
+schema-compat-search-base: @groups@, @mysuffix@
+schema-compat-search-filter: objectclass=posixGroup
+schema-compat-entry-rdn: cn=%{cn}
+schema-compat-entry-attribute: objectclass=posixGroup
+schema-compat-entry-attribute: gidNumber=%{gidNumber}
+schema-compat-entry-attribute: memberUid=%{memberUid}
+schema-compat-entry-attribute: memberUid=%deref(",","member","uid")
+schema-compat-entry-attribute: memberUid=%referred(",","ou=people","memberOf","uid")
 
