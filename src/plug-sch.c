@@ -58,10 +58,14 @@
 #include "portmap.h"
 #include "wrap.h"
 
+#define PLUGIN_ID "schema-compat-plugin"
+#define PLUGIN_PREOP_ID PLUGIN_ID "-preop"
+#define PLUGIN_POSTOP_ID PLUGIN_ID "-postop"
+
 /* the module initialization function */
 static Slapi_PluginDesc
 plugin_description = {
-	.spd_id = "schema-compat-plugin",
+	.spd_id = PLUGIN_ID,
 	.spd_vendor = "redhat.com",
 	.spd_version = PACKAGE_VERSION,
 	.spd_description = "Schema Compatibility Plugin",
@@ -103,11 +107,41 @@ plugin_startup(Slapi_PBlock *pb)
 	return 0;
 }
 
+static int
+schema_compat_plugin_init_preop(Slapi_PBlock *pb)
+{
+	struct plugin_state *state = NULL;
+	if (plugin_state_init(pb, &state) == -1) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
+				"error setting up preoperation plugin\n");
+		return -1;
+	}
+	slapi_pblock_set(pb, SLAPI_PLUGIN_VERSION, SLAPI_PLUGIN_VERSION_03);
+	slapi_pblock_set(pb, SLAPI_PLUGIN_DESCRIPTION, &plugin_description);
+	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
+	backend_init_preop(pb, state);
+	return 0;
+}
+static int
+schema_compat_plugin_init_postop(Slapi_PBlock *pb)
+{
+	struct plugin_state *state = NULL;
+	if (plugin_state_init(pb, &state) == -1) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
+				"error setting up postoperation plugin\n");
+		return -1;
+	}
+	slapi_pblock_set(pb, SLAPI_PLUGIN_VERSION, SLAPI_PLUGIN_VERSION_03);
+	slapi_pblock_set(pb, SLAPI_PLUGIN_DESCRIPTION, &plugin_description);
+	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
+	backend_init_postop(pb, state);
+	return 0;
+}
 int
 schema_compat_plugin_init(Slapi_PBlock *pb)
 {
 	struct plugin_state *state = NULL;
-	/* Allocate a memory pool and start listening for connections. */
+	/* Allocate a memory pool. */
 	if (plugin_state_init(pb, &state) == -1) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
 				"error setting up plugin\n");
@@ -120,8 +154,24 @@ schema_compat_plugin_init(Slapi_PBlock *pb)
 	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
 	/* Let the backend do its setup. */
 	map_init(pb, state);
-	backend_init(pb, state);
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-			"registered plugin hooks\n");
+			"registered plugin\n");
+	/* Register the sub-plugins. */
+	if (slapi_register_plugin("preoperation", TRUE,
+				  "schema_compat_plugin_init_preop",
+				  schema_compat_plugin_init_preop,
+				  PLUGIN_PREOP_ID, NULL,
+				  state->plugin_identity) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error registering preoperation plugin\n");
+	}
+	if (slapi_register_plugin("postoperation", TRUE,
+				  "schema_compat_plugin_init_postop",
+				  schema_compat_plugin_init_postop,
+				  PLUGIN_POSTOP_ID, NULL,
+				  state->plugin_identity) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error registering postoperation plugin\n");
+	}
 	return 0;
 }
