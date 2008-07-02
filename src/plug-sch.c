@@ -108,6 +108,24 @@ plugin_startup(Slapi_PBlock *pb)
 }
 
 static int
+plugin_startup_preop(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_pblock_get(pb, SLAPI_TARGET_DN, &state->plugin_base);
+	return 0;
+}
+
+static int
+plugin_startup_postop(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_pblock_get(pb, SLAPI_TARGET_DN, &state->plugin_base);
+	return 0;
+}
+
+static int
 schema_compat_plugin_init_preop(Slapi_PBlock *pb)
 {
 	struct plugin_state *state = NULL;
@@ -119,6 +137,7 @@ schema_compat_plugin_init_preop(Slapi_PBlock *pb)
 	slapi_pblock_set(pb, SLAPI_PLUGIN_VERSION, SLAPI_PLUGIN_VERSION_03);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_DESCRIPTION, &plugin_description);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
+	slapi_pblock_set(pb, SLAPI_PLUGIN_START_FN, &plugin_startup_preop);
 	backend_init_preop(pb, state);
 	return 0;
 }
@@ -134,6 +153,7 @@ schema_compat_plugin_init_postop(Slapi_PBlock *pb)
 	slapi_pblock_set(pb, SLAPI_PLUGIN_VERSION, SLAPI_PLUGIN_VERSION_03);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_DESCRIPTION, &plugin_description);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
+	slapi_pblock_set(pb, SLAPI_PLUGIN_START_FN, &plugin_startup_postop);
 	backend_init_postop(pb, state);
 	return 0;
 }
