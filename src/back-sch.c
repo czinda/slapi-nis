@@ -50,7 +50,7 @@
 #include "plugin.h"
 #include "map.h"
 
-#define SCH_CONTAINER_CONFIGURATION_FILTER "(&(objectClass=*)(" SCH_CONTAINER_CONFIGURATION_GROUP_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_CONTAINER_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_BASE_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_FILTER_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_RDN_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_ATTR_ATTR "=*))"
+#define SCH_CONTAINER_CONFIGURATION_FILTER "(&(objectClass=*)(" SCH_CONTAINER_CONFIGURATION_GROUP_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_CONTAINER_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_BASE_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_FILTER_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_RDN_ATTR "=*))"
 
 /* The data we ask the map cache to keep, for us, for each set. */
 struct backend_set_data {
@@ -388,7 +388,7 @@ backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 		keys[1] = NULL;
 		map_data_set_entry(data->common.state,
 				   data->common.group, data->common.set, ndn,
-				   NULL, keys, len, slapi_entry_get_ndn(entry),
+				   NULL, keys, -1, slapi_entry_get_ndn(entry),
 				   backend_entry_make_entry_data(entry),
 				   backend_entry_free_entry_data);
 	} else {
@@ -593,7 +593,7 @@ backend_get_set_config(struct plugin_state *state,
 	filter = malloc(strlen("(&("
 			       SCH_CONTAINER_CONFIGURATION_GROUP_ATTR "=)("
 			       SCH_CONTAINER_CONFIGURATION_CONTAINER_ATTR "=)"
-			       "()") +
+			       ")") +
 			strlen(group) + strlen(container) +
 			strlen(SCH_CONTAINER_CONFIGURATION_FILTER) + 1);
 	if (filter == NULL) {
@@ -605,7 +605,7 @@ backend_get_set_config(struct plugin_state *state,
 	}
 	sprintf(filter, "(&("
 		SCH_CONTAINER_CONFIGURATION_GROUP_ATTR "=%s)("
-		SCH_CONTAINER_CONFIGURATION_CONTAINER_ATTR "=%s)(%s)",
+		SCH_CONTAINER_CONFIGURATION_CONTAINER_ATTR "=%s)%s)",
 		group, container, SCH_CONTAINER_CONFIGURATION_FILTER);
 
 	/* Perform the search. */
@@ -899,6 +899,50 @@ backend_search_cb(Slapi_PBlock *pb)
 	return cbdata.answer ? -1 : 0;
 }
 
+struct backend_write_cbdata {
+	struct plugin_state *state;
+	char *target;
+	Slapi_DN *target_dn;
+	bool_t ours;
+};
+
+/* Check if the target DN is part of this group's tree. */
+static bool_t
+backend_write_group_cb(const char *group, void *cb_data)
+{
+	struct backend_write_cbdata *cbdata;
+	Slapi_DN *group_dn;
+
+	cbdata = cb_data;
+	group_dn = slapi_sdn_new_dn_byref(group);
+	if (slapi_sdn_scope_test(cbdata->target_dn, group_dn, LDAP_SCOPE_SUB)) {
+		cbdata->ours = TRUE;
+	}
+	slapi_sdn_free(&group_dn);
+	return TRUE;
+}
+static int
+backend_write_cb(Slapi_PBlock *pb)
+{
+	struct backend_write_cbdata cbdata;
+
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
+	slapi_pblock_get(pb, SLAPI_TARGET_DN, &cbdata.target);
+	cbdata.target_dn = slapi_sdn_new_dn_byval(cbdata.target);
+	cbdata.ours = FALSE;
+	map_data_foreach_domain(cbdata.state, backend_write_group_cb, &cbdata);
+	slapi_sdn_free(&cbdata.target_dn);
+	if (cbdata.ours) {
+		slapi_send_ldap_result(pb,
+				       LDAP_INSUFFICIENT_ACCESS,
+				       cbdata.target,
+				       NULL,
+				       0,
+				       NULL);
+		return -1;
+	}
+	return 0;
+}
 /* Populate our data cache. */
 void
 backend_startup(struct plugin_state *state)
@@ -915,6 +959,26 @@ backend_init_preop(Slapi_PBlock *pb, struct plugin_state *state)
 			     backend_search_cb) != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"error hooking up search callback\n");
+	}
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_PRE_ADD_FN,
+			     backend_write_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up add callback\n");
+	}
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_PRE_MODIFY_FN,
+			     backend_write_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up modify callback\n");
+	}
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_PRE_MODRDN_FN,
+			     backend_write_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up modrdn callback\n");
+	}
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_PRE_DELETE_FN,
+			     backend_write_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up delete callback\n");
 	}
 }
 
