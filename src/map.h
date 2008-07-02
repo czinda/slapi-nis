@@ -99,6 +99,9 @@ bool_t map_data_foreach_entry_id(struct plugin_state *state,
 					      void *backend_data,
 					      void *cbdata),
 				 void *cbdata);
+bool_t map_data_foreach_domain(struct plugin_state *state,
+			       bool_t (*fn)(const char *domain, void *cbdata),
+			       void *cbdata);
 bool_t map_data_foreach_map(struct plugin_state *state, const char *domain_name,
 			    bool_t (*fn)(const char *domain,
 			   		 const char *map,
