@@ -642,9 +642,9 @@ backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 	}
 	for (i = 0; (domains != NULL) && (domains[i] != NULL); i++) {
 		for (j = 0; (maps != NULL) && (maps[j] != NULL); j++) {
-			ret = backend_shr_set_config_entry_add_one(state, e,
-								   domains[i],
-								   maps[j]);
+			ret = backend_shr_set_config_entry_add(state, e,
+							       domains[i],
+							       maps[j]);
 		}
 	}
 	if (domains != NULL) {
@@ -939,13 +939,12 @@ backend_get_set_config(struct plugin_state *state,
 	free(filter);
 }
 
-/* Given an entry, return true if it describes a NIS map. */
-bool_t
-backend_entry_is_a_set(struct plugin_state *state,
-		       Slapi_PBlock *pb, Slapi_Entry *e)
+/* Given an entry, return the filter which will match a container entry beneath
+ * the plugin's configuration entry. */
+const char *
+backend_entry_get_set_config_entry_filter(void)
 {
-	return backend_shr_entry_is_a_set(state, pb, e,
-					  NIS_MAP_CONFIGURATION_FILTER);
+	return NIS_MAP_CONFIGURATION_FILTER;
 }
 
 /* Scan for the list of configured domains and maps. */

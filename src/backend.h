@@ -52,8 +52,7 @@ void backend_get_set_config(struct plugin_state *state,
 void backend_free_set_config(char **bases, char *entry_filter);
 
 /* Check if an entry is a set configuration, and add or remove one. */
-bool_t backend_entry_is_a_set(struct plugin_state *state,
-			      Slapi_PBlock *pb, Slapi_Entry *e);
+const char *backend_entry_get_set_config_entry_filter(void);
 int backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data);
 int backend_set_config_entry_delete_cb(Slapi_Entry *e, void *callback_data);
 

@@ -35,16 +35,13 @@ void backend_shr_add_strlist(char ***strlist, const char *item);
 void backend_shr_startup(struct plugin_state *state, const char *set_filter);
 void backend_shr_postop_init(Slapi_PBlock *pb, struct plugin_state *state);
 
-bool_t backend_shr_entry_is_a_set(struct plugin_state *state,
-				  Slapi_PBlock *pb, Slapi_Entry *e,
-				  const char *set_configuration_filter);
 bool_t backend_shr_entry_matches(Slapi_PBlock *pb, Slapi_Entry *e,
 				 const char *containing_ndn, int scope,
 				 const char *check_filter);
-int backend_shr_set_config_entry_add_one(struct plugin_state *state,
-					 Slapi_Entry *e,
-					 const char *group_name,
-					 const char *set_name);
+int backend_shr_set_config_entry_add(struct plugin_state *state,
+				     Slapi_Entry *e,
+				     const char *group_name,
+				     const char *set_name);
 int backend_shr_set_config_entry_delete(struct plugin_state *state,
 					Slapi_Entry *e,
 					const char *group_attr,

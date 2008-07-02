@@ -299,8 +299,8 @@ backend_shr_set_config_free_config(void *cb_data)
 				       
 }
 int
-backend_shr_set_config_entry_add_one(struct plugin_state *state, Slapi_Entry *e,
-				     const char *group, const char *set)
+backend_shr_set_config_entry_add(struct plugin_state *state, Slapi_Entry *e,
+				 const char *group, const char *set)
 {
 	Slapi_PBlock *pb;
 	int i;
@@ -508,14 +508,13 @@ backend_shr_entry_matches_set(struct backend_shr_set_data *set_data,
 }
 
 /* Given an entry, return true if it describes a set. */
-bool_t
+static bool_t
 backend_shr_entry_is_a_set(struct plugin_state *state,
-			   Slapi_PBlock *pb, Slapi_Entry *e,
-			   const char *set_configuration_filter)
+			   Slapi_PBlock *pb, Slapi_Entry *e)
 {
 	return backend_shr_entry_matches(pb, e,
 					 state->plugin_base, LDAP_SCOPE_ONE,
-					 set_configuration_filter);
+					 backend_entry_get_set_config_entry_filter());
 }
 
 /* Update any entries to which the passed-in entry in the passed-in map refers
@@ -763,7 +762,7 @@ backend_shr_add_cb(Slapi_PBlock *pb)
 
 	/* If it's a map configuration entry, add and populate the maps it
 	 * describes. */
-	if (backend_entry_is_a_set(cbdata.state, pb, cbdata.e)) {
+	if (backend_shr_entry_is_a_set(cbdata.state, pb, cbdata.e)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				cbdata.state->plugin_desc->spd_id,
 				"new entry \"%s\" is a set\n", cbdata.ndn);
@@ -866,14 +865,14 @@ backend_shr_modify_cb(Slapi_PBlock *pb)
 	backend_shr_update_references(cbdata.state, cbdata.e_post);
 	/* If it's a map configuration entry, reconfigure, clear, and
 	 * repopulate the map. */
-	if (backend_entry_is_a_set(cbdata.state, pb, cbdata.e_pre)) {
+	if (backend_shr_entry_is_a_set(cbdata.state, pb, cbdata.e_pre)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				cbdata.state->plugin_desc->spd_id,
 				"modified entry \"%s\" was a set\n",
 				cbdata.ndn);
 		backend_set_config_entry_delete_cb(cbdata.e_pre, cbdata.state);
 	}
-	if (backend_entry_is_a_set(cbdata.state, pb, cbdata.e_post)) {
+	if (backend_shr_entry_is_a_set(cbdata.state, pb, cbdata.e_post)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				cbdata.state->plugin_desc->spd_id,
 				"modified entry \"%s\" is now a set\n",
@@ -980,14 +979,14 @@ backend_shr_modrdn_cb(Slapi_PBlock *pb)
 	}
 	/* If it's a set configuration entry, reconfigure, clear, and
 	 * repopulate the set. */
-	if (backend_entry_is_a_set(cbdata.state, pb, cbdata.e_pre)) {
+	if (backend_shr_entry_is_a_set(cbdata.state, pb, cbdata.e_pre)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				cbdata.state->plugin_desc->spd_id,
 				"renamed entry \"%s\" was a set\n",
 				cbdata.e_pre);
 		backend_set_config_entry_delete_cb(cbdata.e_pre, cbdata.state);
 	}
-	if (backend_entry_is_a_set(cbdata.state, pb, cbdata.e_post)) {
+	if (backend_shr_entry_is_a_set(cbdata.state, pb, cbdata.e_post)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				cbdata.state->plugin_desc->spd_id,
 				"renamed entry \"%s\" is now a set\n",
@@ -1058,7 +1057,7 @@ backend_shr_delete_cb(Slapi_PBlock *pb)
 				"\"%s\"\n", cbdata.ndn);
 	}
 	/* If it's a map configuration entry, remove the map. */
-	if (backend_entry_is_a_set(cbdata.state, pb, cbdata.e)) {
+	if (backend_shr_entry_is_a_set(cbdata.state, pb, cbdata.e)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				cbdata.state->plugin_desc->spd_id,
 				"deleted entry \"%s\" is a set\n", cbdata.ndn);

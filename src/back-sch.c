@@ -309,8 +309,10 @@ void
 backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 {
 	char *dn, *rdn, *ndn, *ldif, *plugin_id, *keys[2], **ava, *val;
+	const char *rdnstr;
 	int len, i, j;
 	Slapi_Entry *entry;
+	Slapi_RDN *srdn;
 
 	plugin_id = data->common.state->plugin_desc->spd_id;
 	ndn = slapi_entry_get_ndn(e);
@@ -359,15 +361,22 @@ backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 	}
 	/* Produce some LDIF. */
 	ldif = slapi_entry2str(entry, &len);
+	/* Normalize the RDN, so that we can use it as a key. */
+	srdn = slapi_rdn_new_sdn(slapi_entry_get_sdn(entry));
+	if (srdn != NULL) {
+		rdnstr = slapi_rdn_get_rdn(srdn);
+	} else {
+		rdnstr = NULL;
+	}
 	/* If we actually generated a useful new entry for this entry, then set
 	 * it, otherwise clear it in case there was one set before. */
-	if ((rdn != NULL) && (ldif != NULL)) {
+	if ((rdnstr != NULL) && (ldif != NULL)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
 				"setting group/container/key/value "
 				"\"%s\"/\"%s\"/\"%s\"(\"%s\")=\"%s\"\n",
 				data->common.group, data->common.set,
 				rdn, ndn, ldif);
-		keys[0] = rdn;
+		keys[0] = (char *) rdnstr;
 		keys[1] = NULL;
 		map_data_set_entry(data->common.state,
 				   data->common.group, data->common.set, ndn,
@@ -383,6 +392,7 @@ backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 				     data->common.group, data->common.set, ndn);
 		slapi_entry_free(entry);
 	}
+	slapi_rdn_free(&srdn);
 	slapi_ch_free((void **) &ldif);
 	format_free_data(rdn);
 }
@@ -441,9 +451,9 @@ backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 		for (j = 0;
 		     (containers != NULL) && (containers[j] != NULL);
 		     j++) {
-			ret = backend_shr_set_config_entry_add_one(state, e,
-								   groups[i],
-								   containers[j]);
+			ret = backend_shr_set_config_entry_add(state, e,
+							       groups[i],
+							       containers[j]);
 		}
 	}
 	if (groups != NULL) {
@@ -618,13 +628,12 @@ backend_get_set_config(struct plugin_state *state,
 	slapi_pblock_destroy(pb);
 }
 
-/* Given an entry, return true if it describes a compatibility container. */
-bool_t
-backend_entry_is_a_set(struct plugin_state *state,
-		       Slapi_PBlock *pb, Slapi_Entry *e)
+/* Given an entry, return the filter which will match a container entry beneath
+ * the plugin's configuration entry. */
+const char *
+backend_entry_get_set_config_entry_filter(void)
 {
-	return backend_shr_entry_is_a_set(state, pb, e,
-					  SCH_CONTAINER_CONFIGURATION_FILTER);
+	return SCH_CONTAINER_CONFIGURATION_FILTER;
 }
 
 /* Re-read plugin-wide settings that may have changed.  Nothing to do. */
@@ -652,11 +661,11 @@ struct backend_search_cbdata {
 };
 
 static bool_t
-backend_search_set_cb(const char *domain, const char *map, bool_t secure,
-		      const char *key, unsigned int key_len,
-		      const char *value, unsigned int value_len,
-		      const char *id, int key_index,
-		      void *backend_data, void *cb_data)
+backend_search_entry_cb(const char *domain, const char *map, bool_t secure,
+			const char *key, unsigned int key_len,
+			const char *value, unsigned int value_len,
+			const char *id, int key_index,
+			void *backend_data, void *cb_data)
 {
 	Slapi_DN *sdn;
 	struct backend_search_cbdata *cbdata;
@@ -666,12 +675,7 @@ backend_search_set_cb(const char *domain, const char *map, bool_t secure,
 	cbdata = cb_data;
 	entry_data = backend_data;
 	sdn = slapi_entry_get_sdn(entry_data->e);
-	/* Scope check. */
-	if (slapi_sdn_scope_test(sdn, cbdata->target_dn, cbdata->scope) == 0) {
-		/* No match. Return. */
-		return TRUE;
-	}
-	/* Filter check. */
+	/* We've already done the scope check, so just check the filter. */
 	result = slapi_filter_test(cbdata->pb, entry_data->e,
 				   cbdata->filter, cbdata->check_access);
 	if (result == -1) {
@@ -702,8 +706,8 @@ backend_search_set_cb(const char *domain, const char *map, bool_t secure,
 	return TRUE;
 }
 static bool_t
-backend_search_set(const char *group, const char *set, bool_t flag,
-		   void *backend_data, void *cb_data)
+backend_search_set_cb(const char *group, const char *set, bool_t flag,
+		      void *backend_data, void *cb_data)
 {
 	struct backend_search_cbdata *cbdata;
 	struct backend_set_data *set_data;
@@ -747,7 +751,7 @@ backend_search_set(const char *group, const char *set, bool_t flag,
 		break;
 	}
 	map_data_foreach_entry_id(cbdata->state, group, set, NULL,
-				  backend_search_set_cb, cbdata);
+				  backend_search_entry_cb, cbdata);
 	return TRUE;
 }
 
@@ -774,7 +778,8 @@ backend_search_cb(Slapi_PBlock *pb)
 	cbdata.matched = "";
 	cbdata.text = "";
 	cbdata.n_entries = 0;
-	map_data_foreach_map(cbdata.state, NULL, backend_search_set, &cbdata);
+	map_data_foreach_map(cbdata.state, NULL,
+			     backend_search_set_cb, &cbdata);
 	slapi_sdn_free(&cbdata.target_dn);
 	if (cbdata.answer) {
 		slapi_send_ldap_result(cbdata.pb, cbdata.result,
