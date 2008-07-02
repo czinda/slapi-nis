@@ -12,11 +12,11 @@ nsslapd-pluginversion: @PACKAGE_VERSION@
 nsslapd-pluginvendor: redhat.com
 nsslapd-plugindescription: Schema Compatibility Plugin
 
-dn: ou=people+cn=compat, cn=Schema Compatibility, cn=plugins, cn=config
+dn: ou=people, cn=Schema Compatibility, cn=plugins, cn=config
 objectClass: top
 objectClass: extensibleObject
 cn: compat
-schema-compat-container-group: cn=compat
+schema-compat-container-group: cn=compat, @mysuffix@
 schema-compat-container-rdn: ou=people
 schema-compat-check-access: no
 schema-compat-search-base: @people@, @mysuffix@
@@ -30,11 +30,11 @@ schema-compat-entry-attribute: gidNumber=%{gidNumber}
 schema-compat-entry-attribute: loginShell=%{loginShell}
 schema-compat-entry-attribute: homeDirectory=%{homeDirectory}
 
-dn: ou=group+cn=compat, cn=Schema Compatibility, cn=plugins, cn=config
+dn: ou=group, cn=Schema Compatibility, cn=plugins, cn=config
 objectClass: top
 objectClass: extensibleObject
 cn: compat
-schema-compat-container-group: cn=compat
+schema-compat-container-group: cn=compat, @mysuffix@
 schema-compat-container-rdn: ou=group
 schema-compat-check-access: no
 schema-compat-search-base: @groups@, @mysuffix@
