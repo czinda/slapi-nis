@@ -750,7 +750,7 @@ format_referred(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 				"referred: error parsing arguments\n");
 		return -EINVAL;
 	}
-	if (argc < 4) {
+	if (argc != 4) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"referred: requires 4 arguments\n");
 		format_free_parsed_args(argv);
