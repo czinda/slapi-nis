@@ -490,24 +490,42 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	int disposition, ref_disposition, buffer_flags, ref_buffer_flags;
 	char **argv, *attrs[3], *actual_attr, *actual_ref_attr;
 	const char *sep, *cvalue, *cref;
+	char *ref_attr, *target_attr, **choices;
 	ret = format_parse_args(state, args, &argc, &argv);
 	if (ret != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"deref: error parsing arguments\n");
 		return -EINVAL;
 	}
-	if (argc < 3) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"deref: requires 3 arguments\n");
-		format_free_parsed_args(argv);
-		return -EINVAL;
+	if (outbuf_choices == NULL) {
+		if (argc != 3) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"deref: requires 3 arguments\n");
+			format_free_parsed_args(argv);
+			return -EINVAL;
+		}
+		sep = argv[0];
+		ref_attr = argv[1];
+		target_attr = argv[2];
+	} else {
+		if (argc != 2) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"deref: requires 2 arguments\n");
+			format_free_parsed_args(argv);
+			return -EINVAL;
+		}
+		sep = NULL;
+		ref_attr = argv[0];
+		target_attr = argv[1];
 	}
 	/* Note that the attribute in this entry refers to other entries. */
 	if (ref_attrs != NULL) {
-		backend_shr_add_strlist(ref_attrs, argv[1]);
+		backend_shr_add_strlist(ref_attrs, ref_attr);
 	}
 	/* Get the names of the reference attribute. */
-	if (slapi_vattr_values_get(e, argv[1], &ref_values,
+	if (slapi_vattr_values_get(e, ref_attr, &ref_values,
 				   &ref_disposition, &actual_ref_attr,
 				   0, &ref_buffer_flags) != 0) {
 		/* No references. */
@@ -515,11 +533,13 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		return 0;
 	}
 	/* Retrieve these attributes from the referred-to entries. */
-	attrs[0] = argv[1];
-	attrs[1] = argv[2];
+	attrs[0] = ref_attr;
+	attrs[1] = target_attr;
 	attrs[2] = NULL;
 	/* Iterate through the names of the referred-to entries. */
+	ret = 0;
 	count = 0;
+	choices = NULL;
 	for (i = slapi_valueset_first_value(ref_values, &ref_value);
 	     i != -1;
 	     i = slapi_valueset_next_value(ref_values, i, &ref_value)) {
@@ -549,7 +569,7 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		}
 		slapi_sdn_free(&refdn);
 		/* Pull out the attribute from the referred-to entry. */
-		if (slapi_vattr_values_get(ref, argv[2], &values,
+		if (slapi_vattr_values_get(ref, target_attr, &values,
 					   &disposition, &actual_attr,
 					   0, &buffer_flags) != 0) {
 			slapi_entry_free(ref);
@@ -580,10 +600,15 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 			if (len == 0) {
 				continue;
 			}
+			/* If we have the option of storing multiple answers,
+			 * do that. */
+			if (outbuf_choices != NULL) {
+				backend_shr_add_strlist(&choices, cvalue);
+				continue;
+			}
 			/* If we need to, add the separator. */
 			if (count > 0) {
 				/* Get the length of the separator. */
-				sep = argv[0];
 				slen = strlen(sep);
 				/* Check if there's space for the separator. */
 				if (ret + len + slen > outbuf_len) {
@@ -616,6 +641,10 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 				&actual_ref_attr,
 				ref_buffer_flags);
 	format_free_parsed_args(argv);
+	if (choices != NULL) {
+		format_add_choice(outbuf_choices, outbuf, choices);
+		backend_shr_free_strlist(choices);
+	}
 	return ret;
 }
 
