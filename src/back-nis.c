@@ -174,10 +174,10 @@ backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 						data->key_formats[i],
 						data->common.group,
 						data->common.set, ndn);
-				map_data_unset_entry_id(data->common.state,
-							data->common.group,
-							data->common.set,
-							ndn);
+				map_data_unset_entry(data->common.state,
+						     data->common.group,
+						     data->common.set,
+						     ndn);
 				for (k = 0; k < j; k++) {
 					format_free_data(keys[k]);
 				}
@@ -271,9 +271,8 @@ backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 				"no value for %s, unsetting domain/map/id"
 				"\"%s\"/\"%s\"/(\"%s\")\n",
 				ndn, data->common.group, data->common.set, ndn);
-		map_data_unset_entry_id(data->common.state,
-					data->common.group, data->common.set,
-					ndn);
+		map_data_unset_entry(data->common.state,
+				     data->common.group, data->common.set, ndn);
 	}
 	format_free_data(value);
 	free(all_keys);

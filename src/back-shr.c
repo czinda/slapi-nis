@@ -806,10 +806,10 @@ backend_shr_modify_entry_cb(const char *group, const char *set, bool_t flag,
 				set_data->group,
 				set_data->set,
 				cbdata->ndn);
-		map_data_unset_entry_id(cbdata->state,
-					set_data->group,
-					set_data->set,
-					cbdata->ndn);
+		map_data_unset_entry(cbdata->state,
+				     set_data->group,
+				     set_data->set,
+				     cbdata->ndn);
 	}
 	/* If the entry now matches the map, add it (or re-add it). */
 	if (backend_shr_entry_matches_set(set_data, cbdata->pb,
@@ -926,10 +926,10 @@ backend_shr_modrdn_entry_cb(const char *group, const char *set, bool_t secure,
 				set_data->group,
 				set_data->set,
 				cbdata->ndn_pre);
-		map_data_unset_entry_id(cbdata->state,
-					set_data->group,
-					set_data->set,
-					cbdata->ndn_pre);
+		map_data_unset_entry(cbdata->state,
+				     set_data->group,
+				     set_data->set,
+				     cbdata->ndn_pre);
 	}
 	/* Set the entry in the map which corresponds to this entry, or clear
 	 * any that might if this entry doesn't have a key and value. */
@@ -1024,7 +1024,7 @@ backend_shr_delete_entry_cb(const char *group, const char *set, bool_t flag,
 				"\"%s\"/\"%s\"=\"%s\"/\"%s\"/(\"%s\")\n",
 				group, set, set_data->group, set_data->set,
 				cbdata->ndn);
-		map_data_unset_entry_id(cbdata->state, group, set, cbdata->ndn);
+		map_data_unset_entry(cbdata->state, group, set, cbdata->ndn);
 	}
 	return TRUE;
 }

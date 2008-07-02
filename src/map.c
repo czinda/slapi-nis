@@ -852,10 +852,10 @@ map_data_unset_map_entry(struct plugin_state *state,
 
 /* Remove the entry from the map which matches the passed-in ID. */
 void
-map_data_unset_entry_id(struct plugin_state *state,
-			const char *domain_name,
-			const char *map_name,
-			const char *id)
+map_data_unset_entry(struct plugin_state *state,
+		     const char *domain_name,
+		     const char *map_name,
+		     const char *id)
 {
 	struct map *map;
 	struct map_entry *entry;
