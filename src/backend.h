@@ -57,7 +57,7 @@ int backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data);
 int backend_set_config_entry_delete_cb(Slapi_Entry *e, void *callback_data);
 
 /* Set an entry in a set. */
-void backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *set_data);
+void backend_set_entry(Slapi_Entry *e, struct backend_set_data *set_data);
 
 /* Read and free set configurations. */
 void backend_set_config_read_config(struct plugin_state *state,

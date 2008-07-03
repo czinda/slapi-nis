@@ -309,7 +309,7 @@ backend_entry_free_entry_data(void *p)
 /* Given a map-entry directory entry, determine a key, a value, and extra data
  * to be stored in the map cache, and add them to the map cache. */
 void
-backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
+backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 {
 	char *dn, *rdn, *ndn, *ldif, *plugin_id, *keys[2], **ava, *val;
 	const char *rdnstr;

@@ -202,14 +202,14 @@ backend_shr_add_strlist(char ***strlist, const char *value)
 
 /* Set or unset the entry using information in the callback data. */
 void
-backend_shr_set_entry_one(Slapi_Entry *e, struct backend_set_data *set_data)
+backend_shr_set_entry(Slapi_Entry *e, struct backend_set_data *set_data)
 {
-	backend_set_entry_one(e, set_data);
+	backend_set_entry(e, set_data);
 }
 int
-backend_shr_set_entry_one_cb(Slapi_Entry *e, void *set_data)
+backend_shr_set_entry_cb(Slapi_Entry *e, void *set_data)
 {
-	backend_shr_set_entry_one(e, set_data);
+	backend_shr_set_entry(e, set_data);
 	return 0;
 }
 
@@ -236,7 +236,7 @@ backend_shr_set_config_entry_set_one_dn(struct plugin_state *state,
 					state->plugin_desc->spd_id,
 					"failure reading entry \"%s\"\n", dn);
 		} else {
-			backend_shr_set_entry_one(entry, set_data);
+			backend_shr_set_entry(entry, set_data);
 			slapi_entry_free(entry);
 		}
 		slapi_sdn_free(&sdn);
@@ -347,7 +347,7 @@ backend_shr_set_config_entry_add(struct plugin_state *state, Slapi_Entry *e,
 					     0);
 		slapi_search_internal_callback_pb(pb, set_data,
 						  NULL,
-						  backend_shr_set_entry_one_cb,
+						  backend_shr_set_entry_cb,
 						  NULL);
 		slapi_free_search_results_internal(pb);
 	}
@@ -610,7 +610,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 						     0);
 			slapi_search_internal_callback_pb(cbdata->pb, set_data,
 							  NULL,
-							  backend_shr_set_entry_one_cb,
+							  backend_shr_set_entry_cb,
 							  NULL);
 		}
 		free(filter);
@@ -720,7 +720,7 @@ backend_shr_add_entry_cb(const char *group, const char *set, bool_t secure,
 
 	/* Set the entry in the map which corresponds to this entry, or clear
 	 * any that might if this entry doesn't have a key and value. */
-	backend_set_entry_one(cbdata->e, set_data->self);
+	backend_set_entry(cbdata->e, set_data->self);
 
 	return TRUE;
 }
@@ -816,7 +816,7 @@ backend_shr_modify_entry_cb(const char *group, const char *set, bool_t flag,
 		/* Set the entry in the set which corresponds to this entry, or
 		 * remove any that might if this entry doesn't produce a useful
 		 * value. */
-		backend_shr_set_entry_one(cbdata->e_post, set_data->self);
+		backend_shr_set_entry(cbdata->e_post, set_data->self);
 	}
 	return TRUE;
 }
@@ -936,7 +936,7 @@ backend_shr_modrdn_entry_cb(const char *group, const char *set, bool_t secure,
 						     cbdata->pb,
 						     cbdata->e_post);
 	if (matched_post) {
-		backend_set_entry_one(cbdata->e_post, set_data->self);
+		backend_set_entry(cbdata->e_post, set_data->self);
 	}
 	return TRUE;
 }

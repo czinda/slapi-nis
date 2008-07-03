@@ -142,7 +142,7 @@ backend_copy_set_data(const struct backend_set_data *data)
  * determine which value should be associated with those keys, and add them to
  * the map cache. */
 void
-backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
+backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 {
 	char **keys, ***key_sets, **all_keys, *value, *ndn, *plugin_id;
 	int i, j, k, n_key_sets;
