@@ -46,4 +46,13 @@ int backend_shr_set_config_entry_delete(struct plugin_state *state,
 					Slapi_Entry *e,
 					const char *group_attr,
 					const char *set_attr);
+char **backend_shr_get_vattr_strlist(struct plugin_state *state,
+				     Slapi_Entry *e, const char *attribute);
+char *backend_shr_get_vattr_str(struct plugin_state *state,
+				Slapi_Entry *e, const char *attribute);
+char *backend_shr_get_vattr_filter(struct plugin_state *state,
+				   Slapi_Entry *e, const char *attribute);
+bool_t backend_shr_get_vattr_boolean(struct plugin_state *state,
+				     Slapi_Entry *e, const char *attribute,
+				     bool_t default_value);
 #endif
