@@ -408,6 +408,28 @@ backend_shr_get_vattr_str(struct plugin_state *state,
 	}
 	return ret;
 }
+unsigned int
+backend_shr_get_vattr_uint(struct plugin_state *state,
+			   Slapi_Entry *e, const char *attribute,
+			   unsigned int default_value)
+{
+	Slapi_ValueSet *values;
+	Slapi_Value *value;
+	int disposition, buffer_flags, i;
+	char *actual_attr;
+	unsigned int ret;
+	ret = default_value;
+	if (slapi_vattr_values_get(e, (char *) attribute,
+				   &values, &disposition, &actual_attr,
+				   0, &buffer_flags) == 0) {
+		i = slapi_valueset_first_value(values, &value);
+		if (i != -1) {
+			ret = slapi_value_get_uint(value);
+		}
+		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
+	}
+	return ret;
+}
 char *
 backend_shr_get_vattr_filter(struct plugin_state *state,
 			     Slapi_Entry *e, const char *attribute)
@@ -439,9 +461,9 @@ backend_shr_get_vattr_boolean(struct plugin_state *state,
 	tmp = backend_shr_get_vattr_str(state, e, attribute);
 	if (tmp != NULL) {
 		/* FIXME: should we use nl_langinfo(YESEXPR) here? */
-		if ((strcasecmp(cvalue, "yes") == 0) ||
-		    (strcasecmp(cvalue, "on") == 0) ||
-		    (strcasecmp(cvalue, "1") == 0)) {
+		if ((strcasecmp(tmp, "yes") == 0) ||
+		    (strcasecmp(tmp, "on") == 0) ||
+		    (strcasecmp(tmp, "1") == 0)) {
 			ret = TRUE;
 		} else {
 			ret = FALSE;

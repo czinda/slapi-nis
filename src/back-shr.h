@@ -50,6 +50,9 @@ char **backend_shr_get_vattr_strlist(struct plugin_state *state,
 				     Slapi_Entry *e, const char *attribute);
 char *backend_shr_get_vattr_str(struct plugin_state *state,
 				Slapi_Entry *e, const char *attribute);
+unsigned int backend_shr_get_vattr_uint(struct plugin_state *state,
+					Slapi_Entry *e, const char *attribute,
+					unsigned int default_value);
 char *backend_shr_get_vattr_filter(struct plugin_state *state,
 				   Slapi_Entry *e, const char *attribute);
 bool_t backend_shr_get_vattr_boolean(struct plugin_state *state,
