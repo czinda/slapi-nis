@@ -15,7 +15,7 @@ nsslapd-plugindescription: Schema Compatibility Plugin
 dn: ou=people, cn=Schema Compatibility, cn=plugins, cn=config
 objectClass: top
 objectClass: extensibleObject
-cn: compat
+ou: people
 schema-compat-container-group: cn=compat, @mysuffix@
 schema-compat-container-rdn: ou=people
 schema-compat-check-access: no
@@ -33,7 +33,7 @@ schema-compat-entry-attribute: homeDirectory=%{homeDirectory}
 dn: ou=group, cn=Schema Compatibility, cn=plugins, cn=config
 objectClass: top
 objectClass: extensibleObject
-cn: compat
+ou: group
 schema-compat-container-group: cn=compat, @mysuffix@
 schema-compat-container-rdn: ou=group
 schema-compat-check-access: no
