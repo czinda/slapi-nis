@@ -107,7 +107,7 @@ nis_match(struct plugin_state *state,
 			      req_key.keydat.keydat_val,
 			      &reply_val->valdat.valdat_len,
 			      &reply_val->valdat.valdat_val,
-			      &entry_id) &&
+			      &entry_id, NULL) &&
 		    (map_secure ? client_secure : TRUE)) {
 			reply_val->status = YP_TRUE;
 			slapi_log_error(SLAPI_LOG_PLUGIN,
@@ -218,7 +218,7 @@ nis_next(struct plugin_state *state,
 				      req_key.keydat.keydat_val,
 				      &reply_key_val->valdat.valdat_len,
 				      &reply_key_val->valdat.valdat_val,
-				      &entry_id) &&
+				      &entry_id, NULL) &&
 			    (map_secure ? client_secure : TRUE)) {
 				/* Have data for this key, but not the next. */
 				reply_key_val->status = YP_NOMORE;
@@ -663,7 +663,7 @@ nis_all(struct plugin_state *state,
 						     &reply_key->keydat_val,
 						     &reply_val->valdat_len,
 						     &reply_val->valdat_val,
-						     &entry_id) &&
+						     &entry_id, NULL) &&
 					(map_secure ? client_secure : TRUE);
 				entry_key_index = cookie->key_index;
 				if (found) {
