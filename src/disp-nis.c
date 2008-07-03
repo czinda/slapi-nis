@@ -56,8 +56,6 @@
 #include "nis.h"
 #include "portmap.h"
 
-#define MAX_CLIENT_IDLE (60 * 1000)
-
 #ifndef TCPD_H
 struct request_info;
 #endif
@@ -89,12 +87,16 @@ struct dispatch_client {
 	/* Working space for a client reply. */
 	char *client_workbuf;
 	ssize_t client_workbuf_size;
-	/* This is a linked list. */
+	/* The next client in the linked list of clients. */
 	struct dispatch_client *client_next;
 };
 
+/* Callback data used by the NIS module when asking us to transmit a response
+ * to the client. */
 struct dispatch_client_data {
+	/* Data for connected clients. */
 	struct dispatch_client *connected;
+	/* Data for disconnected clients. */
 	struct {
 		int client_fd;
 		struct sockaddr_storage client_addr;
@@ -105,6 +107,8 @@ struct dispatch_client_data {
 	} dgram;
 };
 
+/* A chunk of "securenets" configuration -- if there's a list, then we only
+ * respond to clients whose network addresses match the list. */
 struct securenet_info {
 	int sn_family;
 	union {
@@ -231,8 +235,8 @@ dispatch_securenets_add(struct plugin_state *state, const char *value)
 	free(tmp);
 }
 static bool_t
-dispatch_access(struct plugin_state *state,
-		struct sockaddr_storage *client_addr)
+dispatch_securenets_check(struct plugin_state *state,
+			  struct sockaddr_storage *client_addr)
 {
 	struct securenet_info *sn;
 	struct in_addr addr;
@@ -293,7 +297,10 @@ dispatch_reply_fragment_dgram(struct plugin_state *state,
 			      XDR *reply_xdrs,
 			      bool_t first_fragment, bool_t last_fragment)
 {
+	/* Marshal the response. */
 	if (xdr_replymsg(reply_xdrs, reply)) {
+		/* If this isn't both the first and last fragment in the reply,
+		 * log a warning. */
 		if (!first_fragment || !last_fragment) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
@@ -307,15 +314,18 @@ dispatch_reply_fragment_dgram(struct plugin_state *state,
 					"sending datagram reply (%d bytes)\n",
 					xdr_getpos(reply_xdrs));
 		}
+		/* Send the packet. */
 		sendto(cdata->dgram.client_fd,
 		       cdata->dgram.reply_buf, xdr_getpos(reply_xdrs),
 		       0,
 		       (struct sockaddr *) &cdata->dgram.client_addr,
 		       cdata->dgram.client_addrlen);
 	} else {
+		/* We weren't able to marshal the response? Try to send a
+		 * system-error reply. */
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
-				"error sending datagram reply -- too large?\n");
+				"error encoding datagram reply -- too big?\n");
 		xdr_setpos(reply_xdrs, 0);
 		reply->rm_reply.rp_acpt.ar_stat = SYSTEM_ERR;
 		reply->rm_reply.rp_acpt.ar_results.proc = (xdrproc_t) &xdr_void;
@@ -329,6 +339,8 @@ dispatch_reply_fragment_dgram(struct plugin_state *state,
 			       0,
 			       (struct sockaddr *) &cdata->dgram.client_addr,
 			       cdata->dgram.client_addrlen);
+		} else {
+			/* XXX */
 		}
 	}
 	return TRUE;
@@ -366,7 +378,7 @@ dispatch_reply_fragment_connected(struct plugin_state *state,
 				xdr_getpos(reply_xdrs));
 		return FALSE;
 	}
-	/* If we already have data in the buffer, and this would put us over
+	/* If we already have data in the buffer, and if this would put us over
 	 * the target size, then punt it until next time. */
 	if ((cdata->connected->client_outbuf_used > 4) &&
 	    (next_size > DEFAULT_TARGET_REPLY_SIZE)) {
@@ -431,6 +443,7 @@ dispatch_dgram(struct plugin_state *state, int fd)
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"datagram request (%d bytes)\n", reqsize);
 #ifdef HAVE_TCPD
+	/* Check tcp_wrappers access control. */
 	if ((request_set(state->request_info,
 			 RQ_CLIENT_SIN, &cdata.dgram.client_addr,
 			 0) == NULL) ||
@@ -443,7 +456,8 @@ dispatch_dgram(struct plugin_state *state, int fd)
 				"datagram request permitted by tcp_wrappers\n");
 	}
 #endif
-	if (dispatch_access(state, &cdata.dgram.client_addr) == 0) {
+	/* Check securenets access control. */
+	if (dispatch_securenets_check(state, &cdata.dgram.client_addr) == 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"datagram request denied by securenets\n");
 	} else {
@@ -508,7 +522,7 @@ client_set_closing(struct plugin_state *state, struct dispatch_client *client)
 	client->client_state = client_closing;
 }
 
-/* Set the client's record up. */
+/* Accept a new client connection and set up the client's record. */
 static struct dispatch_client *
 dispatch_accept_client(struct plugin_state *state, int fd)
 {
@@ -554,6 +568,7 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 		break;
 	}
 #ifdef HAVE_TCPD_H
+	/* Check tcp_wrappers access control. */
 	if ((request_set(state->request_info,
 			 RQ_CLIENT_SIN, &client->client_addr,
 			 0) == NULL) ||
@@ -571,7 +586,8 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 				"tcp_wrappers allows client on %d\n", fd);
 	}
 #endif
-	if (dispatch_access(state, &client->client_addr) == 0) {
+	/* Check securenets access control. */
+	if (dispatch_securenets_check(state, &client->client_addr) == 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"securenets rejected client on %d\n", fd);
 	} else {
@@ -602,11 +618,16 @@ client_interpret_nis_result(struct plugin_state *state,
 			    struct dispatch_client *client)
 {
 	if (client->client_query_cookie != NULL) {
+		/* The NIS module's expecting us to call again to get more
+		 * data. */
 		client->client_state = client_replying_with_more;
 	} else {
+		/* There's no more data to be found for this request. */
 		if (client->client_outbuf_used > 0) {
+			/* We still have data to send. */
 			client->client_state = client_replying_final;
 		} else {
+			/* Wait to see what the client does next. */
 			client_set_reading(state, client);
 		}
 	}
@@ -792,6 +813,8 @@ client_write(struct plugin_state *state, struct dispatch_client *client)
 	}
 }
 
+/* For a given client that has data for us to read or which is ready for
+ * writing, try to service it. */
 static void
 dispatch_service_client(struct plugin_state *state,
 			struct dispatch_client *client,
