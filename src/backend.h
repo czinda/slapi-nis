@@ -1,3 +1,24 @@
+/*
+ * Copyright 2008 Red Hat, Inc.
+ *
+ * This Program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; version 2 of the License.
+ *
+ * This Program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this Program; if not, write to the
+ *
+ *   Free Software Foundation, Inc.
+ *   59 Temple Place, Suite 330
+ *   Boston, MA 02111-1307 USA
+ *
+ */
+
 #ifndef backend_h
 #define backend_h
 struct backend_set_data;
@@ -16,6 +37,8 @@ struct backend_shr_set_data {
 /* Startup/initialization functions called through the map. */
 void backend_startup(struct plugin_state *state);
 void backend_init(struct slapi_pblock *pb, struct plugin_state *state);
+void backend_init_preop(struct slapi_pblock *pb, struct plugin_state *state);
+void backend_init_postop(struct slapi_pblock *pb, struct plugin_state *state);
 
 /* Read the server's name. */
 int backend_read_master_name(struct plugin_state *state, char **master);
@@ -29,13 +52,12 @@ void backend_get_set_config(struct plugin_state *state,
 void backend_free_set_config(char **bases, char *entry_filter);
 
 /* Check if an entry is a set configuration, and add or remove one. */
-bool_t backend_entry_is_a_set(struct plugin_state *state,
-			      Slapi_PBlock *pb, Slapi_Entry *e);
+const char *backend_entry_get_set_config_entry_filter(void);
 int backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data);
 int backend_set_config_entry_delete_cb(Slapi_Entry *e, void *callback_data);
 
 /* Set an entry in a set. */
-void backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *set_data);
+void backend_set_entry(Slapi_Entry *e, struct backend_set_data *set_data);
 
 /* Read and free set configurations. */
 void backend_set_config_read_config(struct plugin_state *state,

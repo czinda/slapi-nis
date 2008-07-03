@@ -142,7 +142,7 @@ backend_copy_set_data(const struct backend_set_data *data)
  * determine which value should be associated with those keys, and add them to
  * the map cache. */
 void
-backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
+backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 {
 	char **keys, ***key_sets, **all_keys, *value, *ndn, *plugin_id;
 	int i, j, k, n_key_sets;
@@ -174,10 +174,10 @@ backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 						data->key_formats[i],
 						data->common.group,
 						data->common.set, ndn);
-				map_data_unset_entry_id(data->common.state,
-							data->common.group,
-							data->common.set,
-							ndn);
+				map_data_unset_entry(data->common.state,
+						     data->common.group,
+						     data->common.set,
+						     ndn);
 				for (k = 0; k < j; k++) {
 					format_free_data(keys[k]);
 				}
@@ -271,9 +271,8 @@ backend_set_entry_one(Slapi_Entry *e, struct backend_set_data *data)
 				"no value for %s, unsetting domain/map/id"
 				"\"%s\"/\"%s\"/(\"%s\")\n",
 				ndn, data->common.group, data->common.set, ndn);
-		map_data_unset_entry_id(data->common.state,
-					data->common.group, data->common.set,
-					ndn);
+		map_data_unset_entry(data->common.state,
+				     data->common.group, data->common.set, ndn);
 	}
 	format_free_data(value);
 	free(all_keys);
@@ -643,9 +642,9 @@ backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 	}
 	for (i = 0; (domains != NULL) && (domains[i] != NULL); i++) {
 		for (j = 0; (maps != NULL) && (maps[j] != NULL); j++) {
-			ret = backend_shr_set_config_entry_add_one(state, e,
-								   domains[i],
-								   maps[j]);
+			ret = backend_shr_set_config_entry_add(state, e,
+							       domains[i],
+							       maps[j]);
 		}
 	}
 	if (domains != NULL) {
@@ -801,7 +800,13 @@ struct backend_get_set_config_cb {
 void
 backend_free_set_config(char **bases, char *entry_filter)
 {
-	backend_shr_free_strlist(bases);
+	int i;
+	if (bases != NULL) {
+		for (i = 0; bases[i] != NULL; i++) {
+			free(bases[i]);
+		}
+		free(bases);
+	}
 	free(entry_filter);
 }
 
@@ -813,7 +818,7 @@ backend_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data)
 	struct backend_get_set_config_cb *cbdata;
 	char *actual_attr;
 	const char *cvalue;
-	int disposition, buffer_flags, i, count;
+	int disposition, buffer_flags, i, count, len;
 
 	cbdata = callback_data;
 	slapi_log_error(SLAPI_LOG_PLUGIN,
@@ -846,7 +851,19 @@ backend_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data)
 			cvalue = slapi_value_get_string(value);
 			if (cvalue != NULL) {
 				free(cbdata->entry_filter);
-				cbdata->entry_filter = strdup(cvalue);
+				cbdata->entry_filter = NULL;
+				if ((cvalue[0] != '(') ||
+				    (cvalue[strlen(cvalue) - 1] != ')')) {
+					len = strlen(cvalue) + 3;
+					cbdata->entry_filter = malloc(len);
+					if (cbdata->entry_filter != NULL) {
+						sprintf(cbdata->entry_filter,
+							"(%s)", cvalue);
+					}
+				}
+				if (cbdata->entry_filter == NULL) {
+					cbdata->entry_filter = strdup(cvalue);
+				}
 			}
 		}
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
@@ -922,63 +939,12 @@ backend_get_set_config(struct plugin_state *state,
 	free(filter);
 }
 
-/* Given an entry, return true if it describes a NIS map. */
-bool_t
-backend_entry_is_a_set(struct plugin_state *state,
-		       Slapi_PBlock *pb, Slapi_Entry *e)
+/* Given an entry, return the filter which will match a container entry beneath
+ * the plugin's configuration entry. */
+const char *
+backend_entry_get_set_config_entry_filter(void)
 {
-	Slapi_DN *entry_sdn, *plugin_sdn;
-	Slapi_Filter *filter;
-	bool_t ret;
-	char map_configuration_filter[] = NIS_MAP_CONFIGURATION_FILTER;
-
-	/* First, just do the scope test. */
-	entry_sdn = slapi_sdn_new_ndn_byref(slapi_entry_get_ndn(e));
-	if (entry_sdn == NULL) {
-		return FALSE;
-	} else {
-		plugin_sdn = slapi_sdn_new_dn_byval(state->plugin_base);
-		if (plugin_sdn == NULL) {
-			slapi_sdn_free(&entry_sdn);
-			return FALSE;
-		}
-	}
-	if (slapi_sdn_scope_test(entry_sdn,
-				 plugin_sdn,
-				 LDAP_SCOPE_ONE) == 0) {
-		/* Didn't match. */
-		slapi_log_error(SLAPI_LOG_PLUGIN,
-				state->plugin_desc->spd_id,
-				"entry \"%s\" is not a child of \"%s\"\n",
-				slapi_sdn_get_ndn(entry_sdn),
-				slapi_sdn_get_ndn(plugin_sdn));
-		ret = FALSE;
-	} else {
-		ret = TRUE;
-	}	
-	slapi_sdn_free(&plugin_sdn);
-	slapi_sdn_free(&entry_sdn);
-	/* If it's actually part of our configuration tree, check if it's a
-	 * valid entry. */
-	if (ret) {
-		filter = slapi_str2filter(map_configuration_filter);
-		if (filter != NULL) {
-			if (slapi_vattr_filter_test(pb, e, filter, 0) != 0) {
-				/* Didn't match. */
-				slapi_log_error(SLAPI_LOG_PLUGIN,
-						state->plugin_desc->spd_id,
-						"entry \"%s\" doesn't look "
-						"like a map configuration "
-						"(didn't match filter "
-						"\"%s\")\n",
-						slapi_sdn_get_ndn(entry_sdn),
-						NIS_MAP_CONFIGURATION_FILTER);
-				ret = FALSE;
-			}
-			slapi_filter_free(filter, 1);
-		}
-	}
-	return ret;
+	return NIS_MAP_CONFIGURATION_FILTER;
 }
 
 /* Scan for the list of configured domains and maps. */
@@ -992,5 +958,7 @@ backend_startup(struct plugin_state *state)
 void
 backend_init(Slapi_PBlock *pb, struct plugin_state *state)
 {
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"hooking up postoperation callbacks\n");
 	backend_shr_postop_init(pb, state);
 }
