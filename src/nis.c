@@ -106,7 +106,7 @@ nis_match(struct plugin_state *state,
 			      req_key.keydat.keydat_len,
 			      req_key.keydat.keydat_val,
 			      &reply_val->valdat.valdat_len,
-			      &reply_val->valdat.valdat_val,
+			      (const char **) &reply_val->valdat.valdat_val,
 			      &entry_id, NULL) &&
 		    (map_secure ? client_secure : TRUE)) {
 			reply_val->status = YP_TRUE;
@@ -217,7 +217,7 @@ nis_next(struct plugin_state *state,
 				      req_key.keydat.keydat_len,
 				      req_key.keydat.keydat_val,
 				      &reply_key_val->valdat.valdat_len,
-				      &reply_key_val->valdat.valdat_val,
+				      (const char **) &reply_key_val->valdat.valdat_val,
 				      &entry_id, NULL) &&
 			    (map_secure ? client_secure : TRUE)) {
 				/* Have data for this key, but not the next. */
@@ -660,9 +660,9 @@ nis_all(struct plugin_state *state,
 						     cookie->id,
 						     cookie->key_index,
 						     &reply_key->keydat_len,
-						     &reply_key->keydat_val,
+						     (const char **) &reply_key->keydat_val,
 						     &reply_val->valdat_len,
-						     &reply_val->valdat_val,
+						     (const char **) &reply_val->valdat_val,
 						     &entry_id, NULL) &&
 					(map_secure ? client_secure : TRUE);
 				entry_key_index = cookie->key_index;

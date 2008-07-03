@@ -423,8 +423,8 @@ bool_t
 map_match(struct plugin_state *state,
 	  const char *domain_name, const char *map_name,
 	  bool_t *secure,
-	  unsigned int key_len, char *key,
-	  unsigned int *value_len, char **value,
+	  unsigned int key_len, const char *key,
+	  unsigned int *value_len, const char **value,
 	  const char **id, void **backend_data)
 {
 	struct map *map;
@@ -452,8 +452,8 @@ map_match_id(struct plugin_state *state,
 	     const char *domain_name, const char *map_name,
 	     bool_t *secure,
 	     const char *in_id, unsigned int in_key_index,
-	     unsigned int *key_len, char **key,
-	     unsigned int *value_len, char **value,
+	     unsigned int *key_len, const char **key,
+	     unsigned int *value_len, const char **value,
 	     const char **id, void **backend_data)
 {
 	struct map *map;

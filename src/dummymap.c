@@ -192,8 +192,8 @@ map_find_entries(const char *domain, const char *map)
 bool_t
 map_match(struct plugin_state *state,
 	  const char *domain, const char *map, bool_t *secure,
-	  unsigned int key_len, char *key,
-	  unsigned int *value_len, char **value,
+	  unsigned int key_len, const char *key,
+	  unsigned int *value_len, const char **value,
 	  const char **id, void **backend_data)
 {
 	struct entry *entries;
@@ -224,8 +224,8 @@ bool_t
 map_match_id(struct plugin_state *state,
 	     const char *domain, const char *map, bool_t *secure,
 	     const char *in_id, unsigned int in_index,
-	     unsigned int *key_len, char **key,
-	     unsigned int *value_len, char **value,
+	     unsigned int *key_len, const char **key,
+	     unsigned int *value_len, const char **value,
 	     const char **id, void **backend_data)
 {
 	struct entry *entries;
