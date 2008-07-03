@@ -425,7 +425,7 @@ map_match(struct plugin_state *state,
 	  bool_t *secure,
 	  unsigned int key_len, char *key,
 	  unsigned int *value_len, char **value,
-	  const char **id)
+	  const char **id, void **backend_data)
 {
 	struct map *map;
 	struct map_entry *entry;
@@ -441,6 +441,9 @@ map_match(struct plugin_state *state,
 	*value_len = entry->value_len;
 	*value = entry->value;
 	*id = entry->id;
+	if (backend_data != NULL) {
+		*backend_data = entry->backend_data;
+	}
 	return TRUE;
 }
 
@@ -451,7 +454,7 @@ map_match_id(struct plugin_state *state,
 	     const char *in_id, unsigned int in_key_index,
 	     unsigned int *key_len, char **key,
 	     unsigned int *value_len, char **value,
-	     const char **id)
+	     const char **id, void **backend_data)
 {
 	struct map *map;
 	struct map_entry *entry;
@@ -475,6 +478,9 @@ map_match_id(struct plugin_state *state,
 	*value_len = entry->value_len;
 	*value = entry->value;
 	*id = entry->id;
+	if (backend_data != NULL) {
+		*backend_data = entry->backend_data;
+	}
 	return TRUE;
 }
 
