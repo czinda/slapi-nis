@@ -202,7 +202,7 @@ nis_next(struct plugin_state *state,
 {
 	struct ypreq_key req_key;
 	const char *entry_id;
-	bool_t map_secure;
+	bool_t map_secure, map_supported;
 	memset(&req_key, 0, sizeof(req_key));
 	memset(reply_key_val, 0, sizeof(*reply_key_val));
 	if (xdr_ypreq_key(request_xdrs, &req_key)) {
