@@ -374,11 +374,13 @@ backend_shr_get_vattr_strlist(struct plugin_state *state,
 		tmp = malloc(sizeof(char **) *
 			     (slapi_valueset_count(values) + 1));
 		if (tmp != NULL) {
+			j = 0;
 			for (i = slapi_valueset_first_value(values, &value);
 			     i != -1;
 			     i = slapi_valueset_next_value(values, i, &value)) {
 				tmp[j++] = slapi_value_get_string(value);
 			}
+			tmp[j] = NULL;
 			ret = backend_shr_dup_strlist((char **) tmp);
 			free(tmp);
 		}
@@ -435,7 +437,7 @@ backend_shr_get_vattr_filter(struct plugin_state *state,
 			     Slapi_Entry *e, const char *attribute)
 {
 	char *tmp, *ret;
-	ret = backend_shr_get_vattr_filter(state, e, attribute);
+	ret = backend_shr_get_vattr_str(state, e, attribute);
 	if (ret != NULL) {
 		if (strlen(ret) > 0) {
 			if ((ret[0] != '(') || (ret[strlen(ret) - 1] != ')')) {
