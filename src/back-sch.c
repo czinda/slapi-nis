@@ -404,7 +404,7 @@ backend_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data)
 	cbdata->bases = backend_shr_get_vattr_strlist(cbdata->state, e,
 						      SCH_CONTAINER_CONFIGURATION_BASE_ATTR);
 	cbdata->entry_filter = backend_shr_get_vattr_filter(cbdata->state, e,
-							    SCH_CONTAINER_CONFIGURATION_BASE_ATTR);
+							    SCH_CONTAINER_CONFIGURATION_FILTER_ATTR);
 	return TRUE;
 }
 

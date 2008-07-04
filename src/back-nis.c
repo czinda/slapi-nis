@@ -422,7 +422,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	disallowed_chars = backend_shr_get_vattr_str(state, e,
 						     NIS_MAP_CONFIGURATION_DISALLOWED_CHARS_ATTR);
 	*secure = backend_shr_get_vattr_boolean(state, e,
-						NIS_MAP_CONFIGURATION_DISALLOWED_CHARS_ATTR,
+						NIS_MAP_CONFIGURATION_SECURE_ATTR,
 						FALSE);
 	/* Build a filter, using either the configured value or the default as
 	 * a template, we need to do this because RFC2307bis sometimes stores
