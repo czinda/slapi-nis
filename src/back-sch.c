@@ -259,7 +259,7 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 				for (j = 0; ava[j] != NULL; j++) {
 					val = memchr(ava[j], '=',
 						     ava_lens[j]);
-					if ((val != NULL) && (val[1] != '\0')) {
+					if (val != NULL) {
 						*val = '\0';
 						slapi_value_set(value,
 								val + 1,
