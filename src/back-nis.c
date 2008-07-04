@@ -252,8 +252,9 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 			k = 0;
 			if (keys != NULL) {
 				for (i = 0; keys[i] != NULL; i++) {
-					all_keys[k++] = keys[i];
-					all_key_lengths[k++] = key_lengths[i];
+					all_keys[k] = keys[i];
+					all_key_lengths[k] = key_lengths[i];
+					k++;
 				}
 			}
 			if (key_sets != NULL) {
@@ -261,9 +262,10 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 					for (j = 0;
 					     key_sets[i][j] != NULL;
 					     j++) {
-						all_keys[k++] = key_sets[i][j];
-						all_key_lengths[k++] =
+						all_keys[k] = key_sets[i][j];
+						all_key_lengths[k] =
 							key_length_sets[i][j];
+						k++;
 					}
 				}
 			}
