@@ -1,4 +1,4 @@
-EXTRA_DIST = STATUS doc/*.txt doc/migrate-nis.sh
+EXTRA_DIST = STATUS doc/*.txt doc/migrate-nis.sh doc/*.ldif.in doc/index*.ldif
 SUBDIRS = src
 
 VERSION=@PACKAGE_VERSION@
