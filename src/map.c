@@ -690,7 +690,6 @@ map_data_unset_map(struct plugin_state *state,
 			    (map->backend_data != NULL)) {
 				map->free_backend_data(map->backend_data);
 			}
-			free(map->key_trees);
 			/* Close the hole in the array. */
 			domain->n_maps--;
 			if (i != domain->n_maps) {
