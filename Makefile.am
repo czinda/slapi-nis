@@ -25,7 +25,7 @@ archive:
 		git clone $(ORIGIN) $$tmpdir/slapi-nis;\
 		cd $$tmpdir/slapi-nis;\
 		git checkout $(GITTAG);\
-		./autogen;\
+		./autogen.sh;\
 		make dist;\
 		cp -v $(distdir).tar.gz $(ARCHIVEOUTDIR)/;\
 		rm -fr $$tmpdir;\
