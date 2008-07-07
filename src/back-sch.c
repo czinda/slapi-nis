@@ -223,7 +223,7 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 	const char *rdnstr;
 	int len, i, j;
 	Slapi_Entry *entry;
-	Slapi_DN *e_dn;
+	Slapi_DN *e_dn, *sdn;
 	Slapi_RDN *srdn;
 	Slapi_Value *value;
 
@@ -240,12 +240,16 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 	/* Now build the entry itself, and set the DN first. */
 	entry = slapi_entry_alloc();
 	dn = slapi_dn_plus_rdn(slapi_sdn_get_ndn(data->container_sdn), rdn);
-	slapi_entry_set_dn(entry, dn); /* NOTE: the entry now owns the dn */
+	sdn = slapi_sdn_new_dn_byval(dn);
+	slapi_entry_set_sdn(entry, sdn);
+	slapi_sdn_free(&sdn);
+	slapi_ch_free((void **) &dn);
 	/* Iterate through the set of attributes. */
 	if (data->attribute_format != NULL) {
 		value = slapi_value_new();
 		for (i = 0; data->attribute_format[i] != NULL; i++) {
 			/* Expand the format specifier into a list. */
+			ava_lens = NULL;
 			ava = format_get_data_set(data->common.state, e,
 						  data->common.group,
 						  data->common.set,
@@ -278,8 +282,8 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 						*val = '=';
 					}
 				}
-				format_free_data_set(ava, ava_lens);
 			}
+			format_free_data_set(ava, ava_lens);
 		}
 		slapi_value_free(&value);
 	}
@@ -469,6 +473,7 @@ backend_get_set_config(struct plugin_state *state,
 	*entry_filter = cbdata.entry_filter;
 
 	/* Clean up. */
+	free(filter);
 	slapi_pblock_destroy(pb);
 }
 
