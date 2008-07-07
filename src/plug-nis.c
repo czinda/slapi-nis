@@ -142,6 +142,7 @@ plugin_shutdown(Slapi_PBlock *pb)
 				   state->pmap_client_socket, YPPROG, YPVERS);
 	}
 	wrap_stop_thread(state->tid);
+	map_done(state);
 	free(state);
 	return 0;
 }

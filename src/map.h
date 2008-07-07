@@ -26,6 +26,7 @@ struct slapi_pblock;
 /* Functions to pull data out of maps. */
 int map_startup(struct plugin_state *state);
 int map_init(struct slapi_pblock *pb, struct plugin_state *state);
+void map_done(struct plugin_state *state);
 int map_master_name(struct plugin_state *state, const char **master);
 bool_t map_supports_domain(struct plugin_state *state,
 			   const char *domain,
