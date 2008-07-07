@@ -693,15 +693,18 @@ backend_get_set_config(struct plugin_state *state,
 				     state->plugin_identity,
 				     0);
 	cbdata.bases = NULL;
+	cbdata.entry_filter = NULL;
 	cbdata.state = state;
 	map_secure = FALSE;
-	defaults_get_map_config(map, &map_secure, &default_filter,
-				NULL, NULL, NULL, NULL);
-	cbdata.entry_filter = strdup(default_filter);
 	slapi_search_internal_callback_pb(pb, &cbdata,
 					  NULL,
 					  backend_get_set_config_entry_cb,
 					  NULL);
+	defaults_get_map_config(map, &map_secure, &default_filter,
+				NULL, NULL, NULL, NULL);
+	if (cbdata.entry_filter == NULL) {
+		cbdata.entry_filter = strdup(default_filter);
+	}
 
 	/* Return the results. */
 	*bases = cbdata.bases;
