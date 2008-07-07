@@ -263,10 +263,6 @@ need to escape the double-quote using a '\' character -- this character
 itself also needs to be escaped whenever it appears.
 
 === Implemented Functions ===
-  * echo()
-    - Reproduces what it is given.
-    - Example: 
-      %echo("foo","bar") -> foobar
   * match(ATTRIBUTE,PATTERN[,DEFAULT])
     - Selects the value of ATTRIBUTE which matches the globbing pattern
       PATTERN.  If zero or two or more values match, and a DEFAULT was
@@ -311,16 +307,7 @@ itself also needs to be escaped whenever it appears.
       %regsub("member","^(.*)e","t%1y")   -> tdavy
       %regsub("member","^e","%1")         FAILS
       %regsub("member","^e.*","%1","jim") -> jim
-  * list(SEPARATOR,ATTRIBUTE[,...])
-    - Creates a separated list of the values of the named attributes for
-      the current entry.  If an attribute has multiple or no values,
-      they are either included or skipped.
-    - Example (examining "cn=group"):
-        dn: cn=group
-	member: bob
-	member: dave
-      %list(",","member") -> bob,dave
-  * deref(SEPARATOR,THISATTRIBUTE,THATATTRIBUTE)
+  * deref(THISATTRIBUTE,THATATTRIBUTE)
     - Creates a separated list of the values of THATATTRIBUTE for
       directory entries named by this entry's THISATTRIBUTE.
     - Example (examining "cn=group"):
@@ -334,7 +321,7 @@ itself also needs to be escaped whenever it appears.
 	dn: uid=pete
 	uid: pete
       %deref(",","member","uid") -> bob,pete
-  * referred(SEPARATOR,MAP,THATATTRIBUTE,THATOTHERATTRIBUTE)
+  * referred(MAP,THATATTRIBUTE,THATOTHERATTRIBUTE)
     - Creates a separated list of the values of THATOTHERATTRIBUTE for
       directory entries which have entries in the named MAP and which
       also have this entry's name as a value for THATATTRIBUTE.
