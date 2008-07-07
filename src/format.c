@@ -698,10 +698,6 @@ format_referred_entry_cb(Slapi_Entry *e, void *callback_data)
 				cbdata->state->plugin_desc->spd_id,
 				"referred: got %d-byte value for \"%s\"\n",
 				val->bv_len, actual_attr);
-		slapi_log_error(SLAPI_LOG_PLUGIN,
-				cbdata->state->plugin_desc->spd_id,
-				"referred: got \"%.*s\" for \"%s\"\n",
-				val->bv_len, val->bv_val, actual_attr);
 		/* Add it to the list of values we've retrieved. */
 		format_add_bv_list(&cbdata->choices, val);
 	}
@@ -906,10 +902,6 @@ format_merge(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					state->plugin_desc->spd_id,
 					"merge: got %d-byte value for ->%s<\n",
 					lengths[j], argv[i]);
-			slapi_log_error(SLAPI_LOG_PLUGIN,
-					state->plugin_desc->spd_id,
-					"merge: got %.*s for ->%s<\n",
-					lengths[j], values[j], argv[i]);
 			/* If this isn't the first result, fill in the
 			 * separator.  Then fill in the value. */
 			if (count > 0) {
@@ -2129,12 +2121,6 @@ format_get_data_set(struct plugin_state *state, Slapi_Entry *e,
 					state->plugin_desc->spd_id,
 					"choice: %d at %d\n",
 					this_choice->values[i]->bv_len,
-					this_choice->offset - template);
-			slapi_log_error(SLAPI_LOG_PLUGIN,
-					state->plugin_desc->spd_id,
-					"choice: %.*s at %d\n",
-					this_choice->values[i]->bv_len,
-					this_choice->values[i]->bv_val,
 					this_choice->offset - template);
 		}
 		combinations *= this_choice->n_values;
