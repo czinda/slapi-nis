@@ -1009,6 +1009,7 @@ dispatch_thread(struct wrapped_thread *t)
 			dispatch_service_client(state, client, &fds[i]);
 		}
 	}
+	free(fds);
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			state->plugin_desc->spd_id,
 			"listening thread stopping\n");
