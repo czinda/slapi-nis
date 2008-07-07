@@ -245,6 +245,7 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 	if (data->attribute_format != NULL) {
 		value = slapi_value_new();
 		for (i = 0; data->attribute_format[i] != NULL; i++) {
+			/* Expand the format specifier into a list. */
 			ava = format_get_data_set(data->common.state, e,
 						  data->common.group,
 						  data->common.set,
@@ -257,9 +258,14 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 			    (ava_lens != NULL) &&
 			    (value != NULL)) {
 				for (j = 0; ava[j] != NULL; j++) {
+					/* Assume attribute=value. */
 					val = memchr(ava[j], '=',
 						     ava_lens[j]);
-					if (val != NULL) {
+					/* Skip over anything that didn't have
+					 * a '=' or that produced an empty
+					 * value. */
+					if ((val != NULL) &&
+					    (ava_lens[j] > val + 1 - ava[j])) {
 						*val = '\0';
 						slapi_value_set(value,
 								val + 1,
@@ -512,8 +518,20 @@ backend_search_entry_cb(const char *domain, const char *map, bool_t secure,
 	cbdata = cb_data;
 	entry_data = backend_data;
 	sdn = slapi_entry_get_sdn(entry_data->e);
-	/* We've already done the scope check, so just check the entry against
-	 * the filter. */
+	/* If the search was for scope==base, then the client only wants to
+	 * examine one entry, so we need to check that this is the right one.
+	 * */
+	switch (cbdata->scope) {
+	case LDAP_SCOPE_BASE:
+		if (slapi_sdn_compare(sdn, cbdata->target_dn) != 0) {
+			/* The names don't match -- return now. */
+			return TRUE;
+		}
+		break;
+	default:
+		break;
+	}
+	/* Now check the entry against the filter. */
 	result = slapi_filter_test(cbdata->pb, entry_data->e,
 				   cbdata->filter, cbdata->check_access);
 	switch (result) {
