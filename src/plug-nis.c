@@ -143,6 +143,9 @@ plugin_shutdown(Slapi_PBlock *pb)
 	}
 	wrap_stop_thread(state->tid);
 	map_done(state);
+#ifdef HAVE_TCPD_H
+	free(state->request_info);
+#endif
 	free(state);
 	return 0;
 }
