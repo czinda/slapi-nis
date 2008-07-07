@@ -105,13 +105,13 @@ initialization time.  The plugin then starts a listening thread to
 service its clients.
 
 The plugin listens for datagram queries from clients, processing them as
-they come in, as well as answering connections from clients.  Because
+they come in, as well as accepting connections from clients.  Because
 connected clients may not always transmit an entire request at once, and
 because the server may find itself unable to transmit an entire response
 at once, it buffers traffic for connected clients, multiplexing the work
-it does for all of its clients from inside of the single thread.  The
-actual protocol datagram parsing is performed by libnsl, which is
-provided as a part of the C library.
+it does for all of its clients from inside of its thread.  The actual
+protocol datagram parsing is performed by libnsl, which is provided as a
+part of the C library.
 
 Datagram responses which exceed the "nis-max-dgram-size" threshold (by
 default, 1024 bytes, or 1 kilobyte) are simply dropped.  Response
@@ -192,15 +192,16 @@ given domain (or domains) with the given map name (or names), and then
 performs a subtree search under the specified base (or bases, if there's
 more than one "nis-base" value) for entries which match the provided
 filter.  Each entry found is then "added" to the map, using the format
-specifiers stored in "nis-key-format" to construct the keys for the entry
-in the map, with the corresponding value in the map being constructed
-using the format specifier given as the "nis-value-format".  The map is
-marked as a "secure" map according to the "nis-secure" attribute, if
-so set.
+specifiers stored in the "nis-key-format" and "nis-keys-format"
+attributes to construct the keys for the entry in the map, with the
+corresponding value in the map being constructed using the format
+specifier stored in the "nis-value-format" attribute.  The map is marked
+as a "secure" map according to the "nis-secure" attribute, if so set.
 
 For each "nis-key-format" value, exactly one entry will be created in a
 NIS map.  For each "nis-keys-format" value, any number of entries will
-be created in a NIS map.
+be created in a NIS map.  The method by which these attributes (and the
+"nis-value-format") are interpreted is described below.
 
 Should one of the directory server entries which was used to construct
 one or more NIS map entries be modified or removed, the corresponding
@@ -219,8 +220,8 @@ specifier as a guide.  In this way, the NIS map's contents can be
 constructed to almost any specification, and can make use of data stored
 using any schema.
 
-An example specification for the value for a user's entry could look
-something like this:
+An example specification for the "nis-value-format" for a user's entry
+could look something like this:
   %{uid}:%{userPassword:-*}:%{uidNumber}:%{gidNumber}:%{gecos:-%{cn:-}}:%{homeDirectory}:%{loginShell:-/bin/sh}
 The syntax borrows from RPM's syntax, which in turn borrows from shell
 syntax, to allow the specification of alternate values to be used when
@@ -230,21 +231,22 @@ attribute.  Additional operators include "#", "##", "%", "%%", "/",
 one notable exception being that patterns for the "/" operator can not
 currently be anchored to the beginning or end of the string).
 
-As a safety precaution, any reference to an attribute value which does
-not also specify an alternate value will cause the directory server
-entry to be ignored if the referenced attribute has no value defined for
-that entry, or contains multiple values.  In the above example, the
-entry would be ignored if the "uid", "uidNumber", "gidNumber", or
-"homeDirectory" attributes of the entry did not each contain exactly one
-value.
+A format specifier can actually be interpreted in two ways: it can be
+interpreted as a single value, or it can be interpreted as providing a
+list of values.  When the format specifier is being interpreted as a
+single value, any reference to an attribute value which does not also
+specify an alternate value will cause the directory server entry to be
+ignored if the referenced attribute has no value defined for that entry,
+or contains multiple values.  In the above example, the entry would be
+ignored if the "uid", "uidNumber", "gidNumber", or "homeDirectory"
+attributes of the entry did not each contain exactly one value.
 
 The syntax further defines "functions" which can be used to concatenate
 lists of multiple values into a single result, for example for groups:
-  %{cn}:%{userPassword:-*}:%{gidNumber}:%list{",","memberUid"})
-This filter takes advantage of a built-in "list" function, which
-processes zero or more values of the "memberUid" attribute and
-concatenates them together with a "," separator, to generate the list
-of group members.
+  %{cn}:%{userPassword:-*}:%{gidNumber}:%merge(",","%{memberUid}")
+This filter takes advantage of a built-in "merge" function, which
+processes zero or more single or list values and concatenates them
+together with a "," separator, to generate the list of group members.
 
 The "nis-filter", "nis-key-format", and "nis-value-format" settings have
 sensible defaults for the maps which we expect to be commonly used --
@@ -253,14 +255,10 @@ specifiers which could trigger undefined behavior on clients -- for
 example by leaving the user's numeric UID empty in a passwd entry, which
 may be treated as "0" by inattentive clients.
 
-The format specifier includes function-like invocations to allow the
-backend to be instructed to chase references to other entries, for
-example to handle flattening of nested groups or netgroups.
-
 A function-like invocation expects a comma-separated list of
-double-quoted arguments. and any arguments which contain a double-quote
-need to escape the double-quote using a '\' character -- this character
-itself also needs to be escaped whenever it appears.
+double-quoted arguments.  Any arguments which contain a double-quote
+need to escape the double-quote using a '\' character.  Naturally the
+'\' this character itself also needs to be escaped whenever it appears.
 
 === Implemented Functions ===
   * match(ATTRIBUTE,PATTERN[,DEFAULT])
@@ -275,6 +273,8 @@ itself also needs to be escaped whenever it appears.
       %match("member","d*")       -> dave
       %match("member","e*")        FAILS
       %match("member","e*","jim") -> jim
+      %match("member","*","jim")  -> jim (when a single value is required)
+      %match("member","*","jim")  -> bob,dave (when a list is acceptable)
   * regmatch(ATTRIBUTE,PATTERN[,DEFAULT])
     - Selects the value of ATTRIBUTE which matches the extended regular
       expression PATTERN.  If zero or two or more values match, and a
@@ -289,6 +289,8 @@ itself also needs to be escaped whenever it appears.
       %regmatch("member","e")          -> dave
       %regmatch("member","^e")          FAILS
       %regmatch("member","^e.*","jim") -> jim
+      %regmatch("member",".*","jim")   -> jim (when a single value is required)
+      %regmatch("member",".*","jim")   -> bob,dave (when a list is acceptable)
   * regsub(ATTRIBUTE,PATTERN,TEMPLATE[,DEFAULT])
     - Selects the value of ATTRIBUTE which matches the extended regular
       expression PATTERN and uses TEMPLATE to construct the output.  If
@@ -309,7 +311,8 @@ itself also needs to be escaped whenever it appears.
       %regsub("member","^e.*","%1","jim") -> jim
   * deref(THISATTRIBUTE,THATATTRIBUTE)
     - Creates a separated list of the values of THATATTRIBUTE for
-      directory entries named by this entry's THISATTRIBUTE.
+      directory entries named by this entry's THISATTRIBUTE.  Will fail
+      if used in a context where a single value is required.
     - Example (examining "cn=group"):
         dn: cn=group
 	member: uid=bob
@@ -320,11 +323,15 @@ itself also needs to be escaped whenever it appears.
         -
 	dn: uid=pete
 	uid: pete
-      %deref(",","member","uid") -> bob,pete
+      %deref(",","member","foo") -> FAIL     (when a single value is required)
+      %deref(",","member","foo") ->          (when a list is acceptable)
+      %deref(",","member","uid") -> FAIL     (when a single value is required)
+      %deref(",","member","uid") -> bob,pete (when a list is acceptable)
   * referred(MAP,THATATTRIBUTE,THATOTHERATTRIBUTE)
     - Creates a separated list of the values of THATOTHERATTRIBUTE for
       directory entries which have entries in the named MAP and which
-      also have this entry's name as a value for THATATTRIBUTE.
+      also have this entry's name as a value for THATATTRIBUTE.  Will
+      fail if used in a context where a single value is required.
     - Example (examining "cn=group"):
         dn: cn=group
         -
@@ -335,9 +342,13 @@ itself also needs to be escaped whenever it appears.
 	dn: uid=pete
 	uid: pete
 	memberOf: cn=group
-      %referred(",","memberof","uid") -> bob,pete
+      %referred(",","memberof","foo") -> FAIL  (when a single value is required)
+      %referred(",","memberof","foo") ->       (when a list is acceptable)
+      %referred(",","memberof","uid") -> FAIL  (when a single value is required)
+      %referred(",","memberof","uid") -> bob,pete (when a list is acceptable)
   * merge(SEPARATOR,EXPRESSION[,...])
-    - Evaluates and then creates a list using multiple expressions.
+    - Evaluates and then creates a list using multiple expressions which
+      can evaluate to either single values or lists.
     - Example (examining "cn=group"):
         dn: cn=group
 	membername: jim
@@ -349,12 +360,4 @@ itself also needs to be escaped whenever it appears.
         -
 	dn: uid=pete
 	uid: pete
-      %merge(",","%list(\",\",\"membername\")","%deref(\",\",\"member\",\"uid\")") -> jim,bob,pete
-
-[== Publisher ==
-The module additionally supports re-publishing the contents of the NIS
-maps through a read-only virtual backend.  The published results are
-"flattened" to resemble the original RFC2307 schema so that naive
-clients which expect a single directory server entry to contain all of
-the desired information about a user or group to make use of data which
-might be stored in a more natural (LDAP-wise) representation elsewhere.]
+      %merge(",","%{membername}","%deref(\"member\",\"uid\")") -> jim,bob,pete
