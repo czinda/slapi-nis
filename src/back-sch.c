@@ -270,8 +270,8 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 						slapi_value_set(value,
 								val + 1,
 								ava_lens[j] -
-								(val - ava[j]) -
-								1);
+								(val + 1 -
+								ava[j]));
 						slapi_entry_add_value(entry,
 								      ava[j],
 								      value);
