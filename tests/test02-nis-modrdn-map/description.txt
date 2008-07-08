@@ -1,1 +1,1 @@
-modrdn still fails in the root DSE
+modrdn still denied in the root DSE
