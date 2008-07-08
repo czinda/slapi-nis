@@ -4,7 +4,7 @@ for subdir in "$@" ; do
 	pushd $subdir > /dev/null
 	startslapd $TESTDIR/$subdir/dse.ldif
 	if test -x $TESTDIR/$subdir/before.sh ; then
-		$TESTDIR/$subdir/before.sh > before.out
+		$TESTDIR/$subdir/before.sh > before.out 2>&1
 		if test -r $TESTDIR/$subdir/before.txt ; then
 			if ! cmp -s $TESTDIR/$subdir/before.txt before.out ; then
 				diff -u $TESTDIR/$subdir/before.txt before.out
@@ -14,7 +14,7 @@ for subdir in "$@" ; do
 		fi
 	fi
 	if test -x $TESTDIR/$subdir/change.sh ; then
-		$TESTDIR/$subdir/change.sh > change.out
+		$TESTDIR/$subdir/change.sh > change.out 2>&1
 		if test -r $TESTDIR/$subdir/change.txt ; then
 			if ! cmp -s $TESTDIR/$subdir/change.txt change.out ; then
 				diff -u $TESTDIR/$subdir/change.txt change.out
@@ -24,7 +24,7 @@ for subdir in "$@" ; do
 		fi
 	fi
 	if test -x $TESTDIR/$subdir/after.sh ; then
-		$TESTDIR/$subdir/after.sh > after.out
+		$TESTDIR/$subdir/after.sh > after.out 2>&1
 		if test -r $TESTDIR/$subdir/after.txt ; then
 			if ! cmp -s $TESTDIR/$subdir/after.txt after.out ; then
 				diff -u $TESTDIR/$subdir/after.txt after.out
