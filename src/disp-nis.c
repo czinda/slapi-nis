@@ -533,6 +533,7 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 	if (client == NULL) {
 		return NULL;
 	}
+	memset(client, 0, sizeof(*client));
 	outbuf = malloc(state->max_dgram_size + state->max_value_size);
 	if (outbuf == NULL) {
 		free(client);
@@ -544,6 +545,7 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 		free(client);
 		return NULL;
 	}
+	client->client_addrlen = sizeof(client->client_addr);
 	fd = accept(fd, (struct sockaddr *)&client->client_addr,
 		    &client->client_addrlen);
 	if (fd == -1) {
