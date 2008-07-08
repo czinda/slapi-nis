@@ -1096,6 +1096,8 @@ map_done(struct plugin_state *state)
 		free(names);
 		names = next;
 	}
+	wrap_free_rwlock(map_data.lock);
+	map_data.lock = NULL;
 }
 
 void
