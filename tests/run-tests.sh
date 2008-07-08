@@ -1,4 +1,39 @@
 #!/bin/sh
 source slapd.sh
-startslapd
-stopslapd
+for subdir in "$@" ; do
+	pushd $subdir > /dev/null
+	startslapd $TESTDIR/$subdir/dse.ldif
+	if test -x $TESTDIR/$subdir/before.sh ; then
+		$TESTDIR/$subdir/before.sh > before.out
+		if test -r $TESTDIR/$subdir/before.txt ; then
+			if cmp $TESTDIR/$subdir/before.txt before.out ; then
+				diff -u $TESTDIR/$subdir/before.txt before.out
+				stopslapd
+				exit 1
+			fi
+		fi
+	fi
+	if test -x $TESTDIR/$subdir/change.sh ; then
+		$TESTDIR/$subdir/change.sh > change.out
+		if test -r $TESTDIR/$subdir/change.txt ; then
+			if cmp $TESTDIR/$subdir/change.txt change.out ; then
+				diff -u $TESTDIR/$subdir/change.txt change.out
+				stopslapd
+				exit 1
+			fi
+		fi
+	fi
+	if test -x $TESTDIR/$subdir/after.sh ; then
+		$TESTDIR/$subdir/after.sh > after.out
+		if test -r $TESTDIR/$subdir/after.txt ; then
+			if cmp $TESTDIR/$subdir/after.txt after.out ; then
+				diff -u $TESTDIR/$subdir/after.txt after.out
+				stopslapd
+				exit 1
+			fi
+		fi
+	fi
+	stopslapd
+	popd > /dev/null
+done
+exit 0

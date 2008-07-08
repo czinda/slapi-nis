@@ -2,22 +2,62 @@
 SLAPD=@SLAPD@
 TESTDIR=@abs_srcdir@
 STATEDIR=@abs_builddir@/state
+
+YP="@abs_builddir@/clients/yp -p @test_nisport@"
+export YP
+
+PORT=@test_ldapport@
+export PORT
+PW=password
+export PW
+add() {
+	ldapadd -h localhost -p $PORT -x -D "cn=Directory Manager" -w $PW "$@"
+}
+modify() {
+	ldapmodify -h localhost -p $PORT -x -D "cn=Directory Manager" -w $PW "$@"
+}
+modrdn() {
+	ldapmodrdn -h localhost -p $PORT -x -D "cn=Directory Manager" -w $PW "$@"
+}
+delete() {
+	ldapdelete -h localhost -p $PORT -x -D "cn=Directory Manager" -w $PW "$@"
+}
+search() {
+	ldapsearch -h localhost -p $PORT -x -D "cn=Directory Manager" -w $PW "$@"
+}
+compare() {
+	ldapcompare -h localhost -p $PORT -x -D "cn=Directory Manager" -w $PW "$@"
+}
+export -f add modify modrdn delete search compare
+
 rm -rf $STATEDIR/db
 for subdir in bak db/userRoot ldif lock log tmp ; do
 	test -d $STATEDIR/$subdir || mkdir -p $STATEDIR/$subdir
 done
+stopslapd() {
+	if test -s $STATEDIR/pid ; then
+		pid=`cat $STATEDIR/pid`
+		kill -s HUP $pid 2> /dev/null
+		sleep 1
+		if kill -s 0 $pid 2> /dev/null ; then
+			kill $pid 2> /dev/null
+			sleep 1
+			if kill -s 0 $pid 2> /dev/null ; then
+				kill -s 9 $pid 2> /dev/null
+				sleep 1
+			fi
+		fi
+		if ! kill -s 0 $pid 2> /dev/null ; then
+			rm -f $STATEDIR/pid
+		fi
+	fi
+}
 startslapd() {
+	stopslapd
 	cat $TESTDIR/config/dse.ldif.initial > $TESTDIR/config/dse.ldif
-	if test -n "$1" ; then
+	if test -n "$1" && test -s "$1" ; then
 		cat "$1" >> $TESTDIR/config/dse.ldif
 	fi
 	@NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV@=1 \
 	$SLAPD -D $TESTDIR/config -i $STATEDIR/pid -w $STATEDIR/pid
-}
-stopslapd() {
-	if test -s $STATEDIR/pid ; then
-		if kill `cat $STATEDIR/pid` ; then
-			rm -f $STATEDIR/pid
-		fi
-	fi
 }
