@@ -197,5 +197,33 @@ AC_SUBST(schentryformatattr)
 AC_SUBST(groupattr)
 AC_SUBST(containerattr)
 
+AC_PATH_PROG(SLAPD,[ns-slapd],no-slapd,[$PATH$PATH_SEPARATOR/usr/sbin$PATH_SEPARATOR/usr/libexec])
+AC_PATH_PROG(RPCGEN,[rpcgen],no-rpcgen,[$PATH$PATH_SEPARATOR/usr/sbin$PATH_SEPARATOR/usr/libexec])
+AM_CONDITIONAL(CAN_TEST,[test "$server" = dirsrv && test "$SLAPD" != no-slapd && test "$RPCGEN" != no-rpcgen])
+AC_SUBST(CAN_TEST)
+test_user=`id -un`
+AC_SUBST(test_user)
+test_basedn=dc=example,dc=com
+AC_SUBST(test_basedn)
+while true ; do
+	test_ldapport=$RANDOM
+	if test $test_ldapport -ge 1024 ; then
+		break
+	fi
+done
+AC_SUBST(test_ldapport)
+while true ; do
+	test_nisport=$RANDOM
+	if test $test_nisport -ge 1024 ; then
+		break
+	fi
+done
+AC_SUBST(test_nisport)
+NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV="nis_plugin_continue_without_portmap_for_testing_only_no_i_really_mean_that"
+AC_DEFINE_UNQUOTED(NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV,"$NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV",[Define to the environment variable which will override the fail-if-unable-to-use-the-portmapper logic.])
+AC_SUBST(NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV)
+
 AC_CONFIG_HEADER(config.h)
-AC_OUTPUT(Makefile src/Makefile doc/nis-plugin.ldif doc/sch-plugin.ldif)
+AC_OUTPUT(Makefile src/Makefile doc/nis-plugin.ldif doc/sch-plugin.ldif
+	  tests/Makefile tests/clients/Makefile
+	  tests/slapd.sh tests/config/dse.ldif.initial)
