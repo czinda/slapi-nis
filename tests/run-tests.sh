@@ -35,5 +35,10 @@ for subdir in "$@" ; do
 	fi
 	stopslapd
 	popd > /dev/null
+	if test -s $TESTDIR/$subdir/description.txt ; then
+		echo `basename $subdir`" ("`cat $TESTDIR/$subdir/description.txt`")": OK
+	else
+		echo `basename $subdir`: OK
+	fi
 done
 exit 0
