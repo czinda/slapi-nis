@@ -232,6 +232,9 @@ format_dup_bv_list(struct berval **bvlist)
 		for (i = 0; bvlist[i] != NULL; i++) {
 			continue;
 		}
+		if (i == 0) {
+			return NULL;
+		}
 		ret = malloc((i + 1) * sizeof(struct berval *));
 		if (ret != NULL) {
 			for (i = 0; bvlist[i] != NULL; i++) {
