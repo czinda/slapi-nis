@@ -10,11 +10,11 @@ dn: cn=Accounts, dc=example, dc=com
 objectClass: nsContainer
 cn: Accounts
 
-dn: cn=Users, cn=Accounts, dc=example, dc=com
+dn: cn=Users1, cn=Accounts, dc=example, dc=com
 objectClass: nsContainer
-cn: Users
+cn: Users1
 
-dn: uid=user1a, cn=Users, cn=Accounts, dc=example, dc=com
+dn: uid=user1a, cn=Users1, cn=Accounts, dc=example, dc=com
 objectClass: posixAccount
 objectClass: inetUser
 uid: user1a
@@ -25,7 +25,7 @@ gecos: User 1 A
 loginShell: /bin/sh
 homeDirectory: /home/user1a
 
-dn: uid=user1b, cn=Users, cn=Accounts, dc=example, dc=com
+dn: uid=user1b, cn=Users1, cn=Accounts, dc=example, dc=com
 objectClass: posixAccount
 objectClass: inetUser
 uid: user1b
@@ -36,7 +36,7 @@ gecos: User 1 B
 loginShell: /bin/sh
 homeDirectory: /home/user1b
 
-dn: uid=user1c, cn=Users, cn=Accounts, dc=example, dc=com
+dn: uid=user1c, cn=Users1, cn=Accounts, dc=example, dc=com
 objectClass: posixAccount
 objectClass: inetUser
 uid: user1c
@@ -47,15 +47,15 @@ gecos: User 1 C
 loginShell: /bin/sh
 homeDirectory: /home/user1c
 
-dn: cn=Groups, cn=Accounts, dc=example, dc=com
+dn: cn=Groups1, cn=Accounts, dc=example, dc=com
 objectClass: nsContainer
-cn: Groups
+cn: Groups1
 
 dn: cn=Users2, cn=Accounts, dc=example, dc=com
 objectClass: nsContainer
 cn: Users2
 
-dn: uid=user2a, cn=Users, cn=Accounts, dc=example, dc=com
+dn: uid=user2a, cn=Users2, cn=Accounts, dc=example, dc=com
 objectClass: posixAccount
 objectClass: inetUser
 uid: user2a
@@ -66,7 +66,7 @@ gecos: User 2 A
 loginShell: /bin/sh
 homeDirectory: /home/user2a
 
-dn: uid=user2b, cn=Users, cn=Accounts, dc=example, dc=com
+dn: uid=user2b, cn=Users2, cn=Accounts, dc=example, dc=com
 objectClass: posixAccount
 objectClass: inetUser
 uid: user2b
@@ -77,7 +77,7 @@ gecos: User 2 B
 loginShell: /bin/sh
 homeDirectory: /home/user2b
 
-dn: uid=user2c, cn=Users, cn=Accounts, dc=example, dc=com
+dn: uid=user2c, cn=Users2, cn=Accounts, dc=example, dc=com
 objectClass: posixAccount
 objectClass: inetUser
 uid: user2c
