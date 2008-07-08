@@ -60,4 +60,5 @@ startslapd() {
 	fi
 	@NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV@=1 \
 	$SLAPD -D $TESTDIR/config -i $STATEDIR/pid -w $STATEDIR/pid
+	sleep 1
 }
