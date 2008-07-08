@@ -1,0 +1,23 @@
+#!/bin/sh
+SLAPD=@SLAPD@
+TESTDIR=@abs_srcdir@
+STATEDIR=@abs_builddir@/state
+rm -rf $STATEDIR/db
+for subdir in bak db/userRoot ldif lock log tmp ; do
+	test -d $STATEDIR/$subdir || mkdir -p $STATEDIR/$subdir
+done
+startslapd() {
+	cat $TESTDIR/config/dse.ldif.initial > $TESTDIR/config/dse.ldif
+	if test -n "$1" ; then
+		cat "$1" >> $TESTDIR/config/dse.ldif
+	fi
+	@NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV@=1 \
+	$SLAPD -D $TESTDIR/config -i $STATEDIR/pid -w $STATEDIR/pid
+}
+stopslapd() {
+	if test -s $STATEDIR/pid ; then
+		if kill `cat $STATEDIR/pid` ; then
+			rm -f $STATEDIR/pid
+		fi
+	fi
+}
