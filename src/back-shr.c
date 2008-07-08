@@ -1074,12 +1074,6 @@ backend_shr_modrdn_cb(Slapi_PBlock *pb)
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_ENTRY_PRE_OP, &cbdata.e_pre);
 	slapi_pblock_get(pb, SLAPI_ENTRY_POST_OP, &cbdata.e_post);
-	cbdata.ndn_pre = slapi_entry_get_ndn(cbdata.e_pre);
-	cbdata.ndn_post = slapi_entry_get_ndn(cbdata.e_post);
-	cbdata.pb = pb;
-	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata.state->plugin_desc->spd_id,
-			"renamed \"%s\" to \"%s\"\n",
-			cbdata.ndn_pre, cbdata.ndn_post);
 	/* Check for NULL entries, indicative of a failure elsewhere (?). */
 	if (cbdata.e_pre == NULL) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
@@ -1093,6 +1087,13 @@ backend_shr_modrdn_cb(Slapi_PBlock *pb)
 				"post-modrdn entry is NULL\n");
 		return 0;
 	}
+	/* Finish retrieving in the data we'll need. */
+	cbdata.ndn_pre = slapi_entry_get_ndn(cbdata.e_pre);
+	cbdata.ndn_post = slapi_entry_get_ndn(cbdata.e_post);
+	cbdata.pb = pb;
+	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata.state->plugin_desc->spd_id,
+			"renamed \"%s\" to \"%s\"\n",
+			cbdata.ndn_pre, cbdata.ndn_post);
 	/* Modify map entries which corresponded to this directory server
 	 * entry. */
 	map_wrlock();
