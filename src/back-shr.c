@@ -856,7 +856,6 @@ backend_shr_add_cb(Slapi_PBlock *pb)
 	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata.state->plugin_desc->spd_id,
 			"added \"%s\"\n", cbdata.ndn);
 
-
 	/* Check for NULL entries, indicative of a failure elsewhere (?). */
 	if (cbdata.e == NULL) {
 		slapi_pblock_get(pb, SLAPI_ADD_EXISTING_DN_ENTRY, &cbdata.e);
