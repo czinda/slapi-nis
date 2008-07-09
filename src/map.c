@@ -306,7 +306,7 @@ map_data_foreach_domain(struct plugin_state *state,
 			bool_t (*fn)(const char *domain, void *cbdata),
 			void *cbdata)
 {
-	int i, j;
+	int i;
 	for (i = 0; i < map_data.n_domains; i++) {
 		if (!(*fn)(map_data.domains[i].name, cbdata)) {
 			return FALSE;

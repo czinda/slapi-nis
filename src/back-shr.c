@@ -423,7 +423,6 @@ backend_shr_get_vattr_str(struct plugin_state *state,
 	Slapi_Value *value;
 	int disposition, buffer_flags;
 	char *actual_attr, *ret;
-	const char *cvalue;
 	int i;
 	ret = NULL;
 	if (slapi_vattr_values_get(e, (char *) attribute,

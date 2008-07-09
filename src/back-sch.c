@@ -147,12 +147,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 {
 	char **bases, *entry_filter, **attributes, *rdn_format, *dn;
 	bool_t check_access;
-	char *actual_attr;
-	const char *cvalue;
-	int i, j, disposition, buffer_flags, count;
 	struct backend_set_data ret;
-	Slapi_ValueSet *values;
-	Slapi_Value *value;
 
 	/* Read the values from the configuration entry. */
 	bases = backend_shr_get_vattr_strlist(state, e,
@@ -347,11 +342,8 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 int
 backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 {
-	char **groups, **containers, *actual_attr;
-	const char *cvalue;
-	Slapi_ValueSet *values;
-	Slapi_Value *value;
-	int i, j, ret, disposition, buffer_flags, count;
+	char **groups, **containers;
+	int i, j, ret;
 	struct plugin_state *state;
 
 	state = callback_data;
@@ -396,7 +388,6 @@ struct backend_get_set_config_cb {
 void
 backend_free_set_config(char **bases, char *entry_filter)
 {
-	int i;
 	backend_shr_free_strlist(bases);
 	free(entry_filter);
 }

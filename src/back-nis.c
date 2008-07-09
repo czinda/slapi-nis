@@ -395,16 +395,13 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	struct backend_set_data ret;
 	const char *default_filter, *default_key_format, *default_keys_format;
 	const char *default_value_format, *default_disallowed_chars;
-	char **bases, *entry_filter, *tmp;
-	char **key_formats, **keys_formats, *value_format, *actual_attr;
+	char **bases, *entry_filter;
+	char **key_formats, **keys_formats, *value_format;
 	char *disallowed_chars;
 	char **use_bases, *use_entry_filter;
 	char **use_key_formats, **use_keys_formats;
 	char *use_value_format, *use_disallowed_chars;
-	const char *cvalue;
-	int i, j, disposition, buffer_flags, count;
-	Slapi_ValueSet *values;
-	Slapi_Value *value;
+	int i;
 	/* Read the hard-coded defaults for a map with this name. */
 	defaults_get_map_config(map, secure, &default_filter,
 				&default_key_format, &default_keys_format,
@@ -521,11 +518,8 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 int
 backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 {
-	char **domains, **maps, *actual_attr;
-	const char *cvalue;
-	Slapi_ValueSet *values;
-	Slapi_Value *value;
-	int i, j, ret, disposition, buffer_flags, count;
+	char **domains, **maps;
+	int i, j, ret;
 	struct plugin_state *state;
 
 	state = callback_data;
@@ -551,10 +545,8 @@ backend_update_params(struct plugin_state *state)
 {
 	Slapi_DN *our_dn;
 	Slapi_Entry *our_entry;
-	Slapi_ValueSet *values;
-	Slapi_Value *value;
 	char *tmp, **tmpv;
-	int i, j;
+	int i;
 	our_dn = slapi_sdn_new_dn_byval(state->plugin_base);
 	if (our_dn == NULL) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
