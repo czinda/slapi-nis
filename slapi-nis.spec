@@ -43,6 +43,7 @@ rm -rf $RPM_BUILD_ROOT
 %defattr(-,root,root,-)
 %doc COPYING STATUS doc/*.txt doc/*.ldif
 %{_libdir}/dirsrv/plugins/*.so
+%{_sbindir}/nisserver-plugin-defs
 
 %changelog
 * Wed Jul  9 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.2-1
