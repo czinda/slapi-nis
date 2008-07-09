@@ -1,8 +1,13 @@
-AC_INIT(slapi-nis,0.1)
+AC_INIT(slapi-nis,0.2)
 AM_INIT_AUTOMAKE(foreign)
 AC_PROG_LIBTOOL
 AM_CONDITIONAL(GCC,[test x$GCC = xyes])
 AM_MAINTAINER_MODE
+
+specversion=`awk '/^Version:/ {print $NF}' $srcdir/slapi-nis.spec | head -n1`
+if test x$specversion != x$PACKAGE_VERSION ; then
+	AC_MSG_ERROR([Package version skew between slapi-nis.spec and configure.ac.])
+fi
 
 AC_ARG_WITH(tcp-wrappers,
 	    AS_HELP_STRING([--with-tcp-wrappers=AUTO]

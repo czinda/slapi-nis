@@ -1,10 +1,10 @@
-EXTRA_DIST = STATUS doc/*.txt doc/migrate-nis.sh doc/*.ldif.in doc/index*.ldif
+EXTRA_DIST = COPYING STATUS slapi-nis.spec doc/*.txt doc/migrate-nis.sh doc/*.ldif.in doc/index*.ldif
 SUBDIRS = src tests
 
 VERSION=@PACKAGE_VERSION@
 RELEASE=0
-GITTAG=slapi-nis-$(VERSION)-$(RELEASE)
-distdir=slapi-nis-$(VERSION)-$(RELEASE)
+GITTAG=slapi-nis-$(VERSION)
+distdir=slapi-nis-$(VERSION)
 
 tag:
 	git tag $(GITTAG)
