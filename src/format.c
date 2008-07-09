@@ -1673,7 +1673,8 @@ format_expand_simple(struct plugin_state *state,
 	}
 	/* Retrieve the value. */
 	values = NULL;
-	tmp = format_single(state, pb, e, attribute, disallowed, &values);
+	tmp = format_single(state, pb, e, attribute, disallowed,
+			    outbuf_choices ? &values : NULL);
 	if (tmp.bv_val == NULL) {
 		/* The attribute is undefined, or we're treating it as if it
 		 * is. */
