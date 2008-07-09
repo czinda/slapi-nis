@@ -809,7 +809,7 @@ format_referred(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	for (i = 0; (set_bases != NULL) && (set_bases[i] != NULL); i++) {
 		/* Set up the search. */
 		slapi_search_internal_set_pb(local_pb,
-					     set_bases[i], LDAP_SCOPE_SUB,
+					     set_bases[i], LDAP_SCOPE_SUBTREE,
 					     filter, attrs, FALSE,
 					     NULL, NULL,
 					     state->plugin_identity, 0);

@@ -444,7 +444,7 @@ backend_get_set_config(struct plugin_state *state,
 	pb = slapi_pblock_new();
 	slapi_search_internal_set_pb(pb,
 				     state->plugin_base,
-				     LDAP_SCOPE_SUB,
+				     LDAP_SCOPE_SUBTREE,
 				     filter,
 				     attrs, FALSE,
 				     NULL,
@@ -623,7 +623,7 @@ backend_search_set_cb(const char *group, const char *set, bool_t flag,
 			return TRUE;
 		}
 		break;
-	case LDAP_SCOPE_ONE:
+	case LDAP_SCOPE_ONELEVEL:
 		/* If it's not a scope=one search of this set, then we're done
 		 * with this set. */
 		if (slapi_sdn_compare(set_data->container_sdn,
@@ -631,7 +631,7 @@ backend_search_set_cb(const char *group, const char *set, bool_t flag,
 			return TRUE;
 		}
 		break;
-	case LDAP_SCOPE_SUB:
+	case LDAP_SCOPE_SUBTREE:
 		/* If the search suffix is not a suffix of the set and it's not
 		 * the set itself, then we're done with this set. */
 		if ((slapi_sdn_compare(set_data->container_sdn,
@@ -703,7 +703,8 @@ backend_search_group_cb(const char *group, void *cb_data)
 			     backend_search_set_cb, cbdata);
 	/* If the search is confined to this group, we need to send the result
 	 * ourselves. */
-	if (slapi_sdn_scope_test(cbdata->target_dn, group_dn, LDAP_SCOPE_SUB)) {
+	if (slapi_sdn_scope_test(cbdata->target_dn, group_dn,
+				 LDAP_SCOPE_SUBTREE)) {
 		cbdata->answer = TRUE;
 	}
 	slapi_sdn_free(&group_dn);
@@ -771,7 +772,7 @@ backend_locate_cb(const char *group, const char *set, bool_t flag,
 	set_data = backend_set_data;
 	/* Check if the target DN looks like it would be part of this set. */
 	if (slapi_sdn_scope_test(cbdata->target_dn, set_data->container_sdn,
-				 LDAP_SCOPE_ONE)) {
+				 LDAP_SCOPE_ONELEVEL)) {
 		/* Pull out the RDN and check for an entry which is using the
 		 * RDN as a key. */
 		rdn = slapi_rdn_new_sdn(cbdata->target_dn);
@@ -820,7 +821,8 @@ backend_group_check_scope_cb(const char *group, void *cb_data)
 
 	cbdata = cb_data;
 	group_dn = slapi_sdn_new_dn_byref(group);
-	if (slapi_sdn_scope_test(cbdata->target_dn, group_dn, LDAP_SCOPE_SUB)) {
+	if (slapi_sdn_scope_test(cbdata->target_dn, group_dn,
+				 LDAP_SCOPE_SUBTREE)) {
 		cbdata->ours = TRUE;
 	}
 	slapi_sdn_free(&group_dn);

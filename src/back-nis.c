@@ -692,7 +692,7 @@ backend_get_set_config(struct plugin_state *state,
 	pb = slapi_pblock_new();
 	slapi_search_internal_set_pb(pb,
 				     state->plugin_base,
-				     LDAP_SCOPE_SUB,
+				     LDAP_SCOPE_SUBTREE,
 				     filter,
 				     attrs, FALSE,
 				     NULL,

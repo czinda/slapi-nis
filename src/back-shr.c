@@ -363,7 +363,7 @@ backend_shr_set_config_entry_add(struct plugin_state *state, Slapi_Entry *e,
 				set_bases[i], set_entry_filter);
 		slapi_search_internal_set_pb(pb,
 					     set_bases[i],
-					     LDAP_SCOPE_SUB,
+					     LDAP_SCOPE_SUBTREE,
 					     set_entry_filter,
 					     NULL, FALSE,
 					     NULL,
@@ -518,7 +518,7 @@ backend_shr_startup(struct plugin_state *state, const char *filter)
 			state->plugin_base);
 	slapi_search_internal_set_pb(pb,
 				     state->plugin_base,
-				     LDAP_SCOPE_ONE,
+				     LDAP_SCOPE_ONELEVEL,
 				     filter,
 				     NULL, FALSE,
 				     NULL,
@@ -645,7 +645,7 @@ backend_shr_entry_matches_set(struct backend_shr_set_data *set_data,
 		for (i = 0; set_bases[i] != NULL; i++) {
 			if (backend_shr_entry_matches(pb, e,
 						      set_bases[i],
-						      LDAP_SCOPE_SUB,
+						      LDAP_SCOPE_SUBTREE,
 						      set_filter)) {
 				return TRUE;
 			}
@@ -660,7 +660,8 @@ backend_shr_entry_is_a_set(struct plugin_state *state,
 			   Slapi_PBlock *pb, Slapi_Entry *e)
 {
 	return backend_shr_entry_matches(pb, e,
-					 state->plugin_base, LDAP_SCOPE_ONE,
+					 state->plugin_base,
+					 LDAP_SCOPE_ONELEVEL,
 					 backend_entry_get_set_config_entry_filter());
 }
 
@@ -748,7 +749,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 		     i++) {
 			slapi_search_internal_set_pb(cbdata->pb,
 						     set_bases[i],
-						     LDAP_SCOPE_SUB,
+						     LDAP_SCOPE_SUBTREE,
 						     filter,
 						     NULL, FALSE,
 						     NULL,
