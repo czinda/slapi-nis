@@ -185,6 +185,9 @@ AC_DEFINE_UNQUOTED(NIS_PLUGIN_CONFIGURATION_TCPWRAPNAME_ATTR,"$tcpwrapname_attr"
 port_attr=nsslapd-pluginarg0
 AC_DEFINE_UNQUOTED(NIS_PLUGIN_CONFIGURATION_PORT_ATTR,"$port_attr",
 		   [Define to the name of the plugin configuration attribute which holds the port which the server should use by default.  If none is specified, the server will attempt to use any available port.])
+ypserver_attr=nis-server
+AC_DEFINE_UNQUOTED(NIS_PLUGIN_CONFIGURATION_SERVER_ATTR,"$ypserver_attr",
+		   [Define to the name of the entry attribute which holds the name of a yp server which should replicate the contents of this server.])
 AC_SUBST(domainattr)
 AC_SUBST(mapattr)
 AC_SUBST(nisbaseattr)
