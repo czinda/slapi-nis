@@ -49,7 +49,7 @@ AC_ARG_WITH(server,
 	    server=dirsrv)
 case "$server" in
 dirsrv)
-	PKG_CHECK_MODULES(RUNTIME,nss nspr)
+	PKG_CHECK_MODULES(RUNTIME,mozldap nss nspr)
 	saved_CFLAGS="$CFLAGS"
 	saved_LIBS="$LIBS"
 	CFLAGS="$CFLAGS $RUNTIME_CFLAGS"

@@ -9,7 +9,7 @@ URL:		http://slapi-nis.fedoraproject.org/
 Source0:	http://people.redhat.com/~nalin/slapi-nis/slapi-nis-%{version}.tar.gz
 BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
-BuildRequires:	fedora-ds-base-devel
+BuildRequires:	fedora-ds-base-devel, mozldap-devel, tcp_wrappers-devel
 
 %description
 This slapi-nis package contains two plugins which aim to ease the
@@ -23,7 +23,7 @@ in the directory.
 %setup -q
 
 %build
-%configure --disable-static
+%configure --disable-static --with-tcp-wrappers
 make %{?_smp_mflags}
 
 %install
