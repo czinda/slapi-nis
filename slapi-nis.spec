@@ -40,5 +40,5 @@ rm -rf $RPM_BUILD_ROOT
 %{_libdir}/dirsrv/plugins/*.so
 
 %changelog
-* Wed Jul  9 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.1-1
+* Wed Jul  9 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.2-1
 - initial package
