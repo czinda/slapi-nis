@@ -31,6 +31,9 @@ rm -rf $RPM_BUILD_ROOT
 make install DESTDIR=$RPM_BUILD_ROOT
 rm $RPM_BUILD_ROOT/%{_libdir}/dirsrv/plugins/*.la
 
+%check
+make check
+
 %clean
 rm -rf $RPM_BUILD_ROOT
 
