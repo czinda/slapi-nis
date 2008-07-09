@@ -27,6 +27,16 @@ archive:
 		git checkout $(GITTAG);\
 		./autogen.sh;\
 		make dist;\
+		mkdir -p "$$tmpdir"/rpm-build-top;\
+		rpmbuild \
+			--define "_topdir $$tmpdir/rpm-build-top" \
+			--define "_sourcedir $$tmpdir/rpm-build-top" \
+			--define "_specdir $$tmpdir/rpm-build-top" \
+			--define "_builddir $$tmpdir/rpm-build-top" \
+			--define "_srpmdir $$tmpdir/rpm-build-top" \
+			--define "_rpmdir $$tmpdir/rpm-build-top" \
+			--define "_rpmdir $$tmpdir/rpm-build-top" \
+			-tb $(distdir).tar.gz;\
 		cp -v $(distdir).tar.gz $(ARCHIVEOUTDIR)/;\
 		rm -fr $$tmpdir;\
 	fi
