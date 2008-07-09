@@ -15,6 +15,10 @@ if SCHEMA
 plugin_LTLIBRARIES += schemacompat-plugin.la
 endif
 
+noinst_PROGRAMS = nisserver-plugin-defs
+nisserver_plugin_defs_CFLAGS = $(AM_CFLAGS) -DDEFS_NIS_MAIN
+nisserver_plugin_defs_SOURCES = defs-nis.c
+
 nisserver_plugin_la_SOURCES = \
 	back-nis.c \
 	backend.h \
