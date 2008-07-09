@@ -1,1 +1,1 @@
-ignore multi-valued attributes when expecting exactly one
+multi-valued attributes when expecting exactly one

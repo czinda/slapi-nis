@@ -1,1 +1,1 @@
-ignore no-valued attributes when expecting exactly one
+no-valued attributes when expecting exactly one
