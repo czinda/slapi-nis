@@ -1,1 +1,1 @@
-detect renaming of entry which appears in map (2)
+detect renaming of entry which appears in map
