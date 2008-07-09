@@ -1,1 +1,3 @@
-* Speed up searches in the in-memory map more.
+* Finish figuring out sane default key and value formats for the set of maps
+  for which we're trying to provide default settings.
+* More tests.
