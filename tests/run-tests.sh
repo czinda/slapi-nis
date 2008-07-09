@@ -2,7 +2,7 @@
 source slapd.sh
 for subdir in "$@" ; do
 	pushd $subdir > /dev/null
-	startslapd $TESTDIR/$subdir/dse.ldif
+	startslapd $TESTDIR/$subdir/dse.ldif $TESTDIR/$subdir/userRoot.ldif
 	if test -x $TESTDIR/$subdir/before.sh ; then
 		$TESTDIR/$subdir/before.sh > before.out 2>&1
 		if test -r $TESTDIR/$subdir/before.txt ; then

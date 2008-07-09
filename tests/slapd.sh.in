@@ -63,7 +63,7 @@ startslapd() {
 	$SLAPD -D $TESTDIR/config -i $STATEDIR/pid -w $STATEDIR/pid
 	if ! add -f $TESTDIR/config/userRoot.ldif > /dev/null 2> /dev/null ; then
 		local i
-		local max=10
+		local max=30
 		for i in `seq $max` ; do
 			sleep 1
 			if add -f $TESTDIR/config/userRoot.ldif > /dev/null 2> /dev/null ; then
@@ -72,6 +72,13 @@ startslapd() {
 		done
 		if test $i -eq $max ; then
 			echo ERROR: failed to add default entry set to server.
+			exit 1
+		fi
+	fi
+	if test -n "$2" && test -s "$2" ; then
+		if ! add -f "$2" > /dev/null 2> /dev/null ; then
+			echo ERROR: failed to add test-specific entries to server.
+			exit 1
 		fi
 	fi
 }
