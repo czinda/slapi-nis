@@ -1,5 +1,6 @@
 #include <sys/types.h>
 #include <sys/socket.h>
+#include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <rpc/rpc.h>
@@ -164,6 +165,28 @@ dispatch(CLIENT *client, FILE *output, int argc, char **argv)
 	return 1;
 }
 
+static void
+usage(const char *argv0)
+{
+	if (strchr(argv0, '/') != NULL) {
+		argv0 = strrchr(argv0, '/') + 1;
+	}
+	printf("Usage: %s [-c] [-h host] [-p port] "
+	       "[-t udp-timeout] command [args ...]\n", argv0);
+	printf("Recognized commands:\n");
+	printf("    domain DOMAIN\n\t"
+	       "Check if server serves DOMAIN.\n");
+	printf("    maplist DOMAIN\n\t"
+	       "Retrieve list of maps in DOMAIN.\n");
+	printf("    master DOMAIN MAP\n\t"
+	       "Retrieve name of master server for MAP in DOMAIN.\n");
+	printf("    order DOMAIN MAP\n\t"
+	       "Retrieve time of last change to MAP in DOMAIN.\n");
+	printf("    cat DOMAIN MAP\n\t"
+	       "Use yp_first/yp_next to walk contents of MAP in DOMAIN.\n");
+	printf("    all DOMAIN MAP\n\t"
+	       "Use yp_all to list contents of MAP in DOMAIN.\n");
+}
 int
 main(int argc, char **argv)
 {
@@ -172,10 +195,15 @@ main(int argc, char **argv)
 	CLIENT *client;
 	struct sockaddr_in server;
 	struct timeval tv;
-	while ((c = getopt(argc, argv, "cp:t:")) != -1) {
+	struct addrinfo *hostaddr, hints;
+	const char *host = NULL;
+	while ((c = getopt(argc, argv, "ch:p:t:")) != -1) {
 		switch (c) {
 		case 'c':
 			connected = 1;
+			break;
+		case 'h':
+			host = optarg;
 			break;
 		case 'p':
 			port = atoi(optarg);
@@ -184,19 +212,32 @@ main(int argc, char **argv)
 			timeout = atoi(optarg);
 			break;
 		default:
-			printf("Usage: %s [-c] [-p port] [-t udp-timeout] "
-			       "command [args ...]\n",
-			       argv[0]);
+			usage(argv[0]);
 			return 1;
 			break;
 		}
+	}
+	if (argc == optind) {
+		usage(argv[0]);
+		return 1;
 	}
 	output = popen("env LANG=C sort", "w");
 	if (output == NULL) {
 		perror("popen");
 		return 1;
 	}
-	get_myaddress(&server);
+	if (host != NULL) {
+		memset(&hints, 0, sizeof(hints));
+		hints.ai_family = AF_INET;
+		hints.ai_socktype = connected ? SOCK_STREAM : SOCK_DGRAM;
+		if (getaddrinfo(host, NULL, &hints, &hostaddr) != 0) {
+			perror("getaddrinfo");
+			return 1;
+		}
+		memcpy(&server, hostaddr->ai_addr, sizeof(server));
+	} else {
+		get_myaddress(&server);
+	}
 	server.sin_port = htons(port);
 	memset(&timeout, 0, sizeof(timeout));
 	tv.tv_sec = timeout;
@@ -211,9 +252,6 @@ main(int argc, char **argv)
 	}
 	if (argc == optind) {
 		fprintf(stderr, "%s: no command specified\n", argv[0]);
-		printf("Usage: %s [-c] [-p port] [-t udp-timeout] "
-		       "command [args ...]\n",
-		       argv[0]);
 		return 1;
 	}
 	ret = dispatch(client, output, argc - optind, argv + optind);
