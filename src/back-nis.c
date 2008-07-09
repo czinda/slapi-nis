@@ -435,13 +435,13 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 						     default_filter,
 						     domain, map);
 	use_key_formats = key_formats ?
-			  backend_shr_dup_strlist(key_formats) :
+			  backend_shr_dup_strlist_unless_empty(key_formats) :
 			  default_key_format ?
 			  backend_shr_dup_strlist_n((char **) &default_key_format,
 			 			    1) :
 			  NULL;
 	use_keys_formats = keys_formats ?
-			   backend_shr_dup_strlist(keys_formats) :
+			   backend_shr_dup_strlist_unless_empty(keys_formats) :
 			   default_keys_format ?
 			   backend_shr_dup_strlist_n((char **) &default_keys_format,
 			   			     1) :

@@ -30,6 +30,7 @@ int backend_shr_read_server_name(struct plugin_state *state, char **master);
 void backend_shr_free_strlist(char **strlist);
 char **backend_shr_dup_strlist_n(char **strlist, int n);
 char **backend_shr_dup_strlist(char **strlist);
+char **backend_shr_dup_strlist_unless_empty(char **strlist);
 void backend_shr_add_strlist(char ***strlist, const char *item);
 
 void backend_shr_startup(struct plugin_state *state, const char *set_filter);

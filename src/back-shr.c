@@ -164,6 +164,23 @@ backend_shr_dup_strlist(char **strlist)
 	}
 	return backend_shr_dup_strlist_n(strlist, i);
 }
+char **
+backend_shr_dup_strlist_unless_empty(char **strlist)
+{
+	int i;
+	for (i = 0;
+	     (strlist != NULL) &&
+	     (strlist[i] != NULL) &&
+	     (strlen(strlist[i]) > 0);
+	     i++) {
+		continue;
+	}
+	if (i > 0) {
+		return backend_shr_dup_strlist_n(strlist, i);
+	} else {
+		return NULL;
+	}
+}
 void
 backend_shr_add_strlist(char ***strlist, const char *value)
 {
@@ -386,7 +403,9 @@ backend_shr_get_vattr_strlist(struct plugin_state *state,
 			for (i = slapi_valueset_first_value(values, &value);
 			     i != -1;
 			     i = slapi_valueset_next_value(values, i, &value)) {
-				tmp[j++] = slapi_value_get_string(value);
+				if (slapi_value_get_length(value) > 0) {
+					tmp[j++] = slapi_value_get_string(value);
+				}
 			}
 			tmp[j] = NULL;
 			ret = backend_shr_dup_strlist((char **) tmp);
@@ -412,7 +431,9 @@ backend_shr_get_vattr_str(struct plugin_state *state,
 				   0, &buffer_flags) == 0) {
 		i = slapi_valueset_first_value(values, &value);
 		if (i != -1) {
-			ret = strdup(slapi_value_get_string(value));
+			if (slapi_value_get_length(value) > 0) {
+				ret = strdup(slapi_value_get_string(value));
+			}
 		}
 		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
 	}
