@@ -457,9 +457,11 @@ dispatch_dgram(struct plugin_state *state, int fd)
 	}
 #endif
 	/* Check securenets access control. */
-	if (dispatch_securenets_check(state, &cdata.dgram.client_addr) == 0) {
+	if (!dispatch_securenets_check(state, &cdata.dgram.client_addr)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"datagram request denied by securenets\n");
+		free(cdata.dgram.reply_buf);
+		return;
 	} else {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"datagram request permitted by securenets\n");
@@ -589,9 +591,14 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 	}
 #endif
 	/* Check securenets access control. */
-	if (dispatch_securenets_check(state, &client->client_addr) == 0) {
+	if (!dispatch_securenets_check(state, &client->client_addr)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"securenets rejected client on %d\n", fd);
+		close(fd);
+		free(workbuf);
+		free(outbuf);
+		free(client);
+		return NULL;
 	} else {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"securenets allows client on %d\n", fd);
