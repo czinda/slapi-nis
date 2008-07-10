@@ -718,7 +718,6 @@ backend_search_cb(Slapi_PBlock *pb)
 	cbdata.pb = pb;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_SEARCH_TARGET, &cbdata.target);
-	cbdata.target_dn = slapi_sdn_new_dn_byval(cbdata.target);
 	slapi_pblock_get(pb, SLAPI_SEARCH_SCOPE, &cbdata.scope);
 	slapi_pblock_get(pb, SLAPI_SEARCH_SIZELIMIT, &cbdata.sizelimit);
 	slapi_pblock_get(pb, SLAPI_SEARCH_TIMELIMIT, &cbdata.timelimit);
@@ -726,14 +725,15 @@ backend_search_cb(Slapi_PBlock *pb)
 	slapi_pblock_get(pb, SLAPI_SEARCH_STRFILTER, &cbdata.strfilter);
 	slapi_pblock_get(pb, SLAPI_SEARCH_ATTRS, &cbdata.attrs);
 	slapi_pblock_get(pb, SLAPI_SEARCH_ATTRSONLY, &cbdata.attrsonly);
-	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata.state->plugin_desc->spd_id,
-			"searching from \"%s\" for \"%s\" with scope %d\n",
-			cbdata.target, cbdata.strfilter, cbdata.scope);
 	cbdata.answer = FALSE;
 	cbdata.result = 0;
 	cbdata.matched = "";
 	cbdata.text = "";
 	cbdata.n_entries = 0;
+	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata.state->plugin_desc->spd_id,
+			"searching from \"%s\" for \"%s\" with scope %d\n",
+			cbdata.target, cbdata.strfilter, cbdata.scope);
+	cbdata.target_dn = slapi_sdn_new_dn_byval(cbdata.target);
 	map_rdlock();
 	map_data_foreach_domain(cbdata.state, backend_search_group_cb, &cbdata);
 	map_unlock();
