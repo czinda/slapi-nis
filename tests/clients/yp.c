@@ -123,7 +123,13 @@ cat(CLIENT *client, FILE *output, int argc, char **argv)
 static int
 readjunk(char *fd, char *data, int size)
 {
-	return read(* (int *) fd, data, size);
+	int ret;
+	ret = read(* (int *) fd, data, size);
+	if (ret == 0) {
+		close(* (int *) fd);
+		return -1;
+	}
+	return ret;
 }
 static int
 writejunk(char *fd, char *data, int size)
