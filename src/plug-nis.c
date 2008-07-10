@@ -302,8 +302,8 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 		if (ret != 0) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					plugin_description.spd_id,
-					"error binding %s socket to a "
-					"privileged port: %s\n",
+					"error binding %s socket to port "
+					"for incoming NIS requests: %s\n",
 					sock_desc, strerror(errno));
 			close(sockfd);
 			continue;
