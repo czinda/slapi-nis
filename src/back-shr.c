@@ -49,6 +49,15 @@
 #include "plugin.h"
 #include "map.h"
 
+/* Check if the caller for the current operation is *us*. */
+bool_t
+backend_shr_is_caller(struct plugin_state *state, Slapi_PBlock *pb)
+{
+	Slapi_ComponentId *identity;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_IDENTITY, &identity);
+	return (identity == state->plugin_identity);
+}
+
 /* Read the name of this server.  Used by the map module on behalf of the
  * NIS service logic. */
 void

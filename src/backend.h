@@ -71,4 +71,9 @@ void backend_set_config_free_config(struct backend_shr_set_data *set_data);
  * requiring a restart. */
 void backend_update_params(struct plugin_state *state);
 
+/* Check if the operation which this pblock describes was initiated by the
+ * current plugin. */
+bool_t backend_shr_is_caller(struct plugin_state *state,
+			     struct slapi_pblock *pb);
+
 #endif
