@@ -28,7 +28,6 @@ schema-compat-entry-attribute: uidNumber=%{uidNumber}
 schema-compat-entry-attribute: gidNumber=%{gidNumber}
 schema-compat-entry-attribute: loginShell=%{loginShell}
 schema-compat-entry-attribute: homeDirectory=%{homeDirectory}
-schema-compat-entry-attribute: jpegPhoto=%{jpegPhoto}
 
 dn: ou=group, cn=Schema Compatibility, cn=plugins, cn=config
 objectClass: top
