@@ -163,8 +163,8 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 						   SCH_CONTAINER_CONFIGURATION_ATTR_ATTR);
 	/* Populate the returned structure. */
 	ret.common.state = state;
-	ret.common.group = strdup(group);
-	ret.common.set = strdup(container);
+	ret.common.group = slapi_dn_normalize(strdup(group));
+	ret.common.set = slapi_dn_normalize(strdup(container));
 	ret.common.bases = bases;
 	ret.common.entry_filter = entry_filter;
 	ret.common.ref_attrs = NULL;
@@ -652,6 +652,7 @@ static int
 backend_search_cb(Slapi_PBlock *pb)
 {
 	struct backend_search_cbdata cbdata;
+	const char *ndn;
 	cbdata.pb = pb;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_SEARCH_TARGET, &cbdata.target);
@@ -681,14 +682,13 @@ backend_search_cb(Slapi_PBlock *pb)
 	cbdata.target_dn = slapi_sdn_new_dn_byval(cbdata.target);
 	map_rdlock();
 	map_data_foreach_domain(cbdata.state, backend_search_group_cb, &cbdata);
-	map_unlock();
-	slapi_sdn_free(&cbdata.target_dn);
 	if (cbdata.answer) {
 		slapi_send_ldap_result(cbdata.pb, cbdata.result,
-				       (char *) cbdata.matched,
-				       (char *) cbdata.text,
+				       cbdata.matched, cbdata.text,
 				       cbdata.n_entries, NULL);
 	}
+	map_unlock();
+	slapi_sdn_free(&cbdata.target_dn);
 	free(cbdata.matched);
 	free(cbdata.text);
 	return cbdata.answer ? -1 : 0;

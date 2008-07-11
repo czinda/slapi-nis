@@ -359,10 +359,10 @@ backend_shr_set_config_entry_add(struct plugin_state *state, Slapi_Entry *e,
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			state->plugin_desc->spd_id,
 			"initializing %s in %s, flag=%s (2)\n",
-			set, group, flag ? "yes" : "no");
-	map_data_set_map(state, group, set, flag,
+			set_data->set, set_data->group, flag ? "yes" : "no");
+	map_data_set_map(state, set_data->group, set_data->set, flag,
 			 set_data, &backend_shr_set_config_free_config);
-	map_data_clear_map(state, group, set);
+	map_data_clear_map(state, set_data->group, set_data->set);
 	/* Search under each base in turn, adding the matching directory
 	 * entries to the set. */
 	for (i = 0; (set_bases != NULL) && (set_bases[i] != NULL); i++) {
@@ -553,17 +553,24 @@ backend_shr_set_config_entry_delete(struct plugin_state *state,
 				    const char *set_attr)
 {
 	char **groups, **sets;
+	struct backend_shr_set_data *set_data;
 	int i, j;
+	bool_t flag;
 
 	groups = slapi_entry_attr_get_charray(e, group_attr);
 	sets = slapi_entry_attr_get_charray(e, set_attr);
 	for (i = 0; (groups != NULL) && (groups[i] != NULL); i++) {
 		for (j = 0; (sets != NULL) && (sets[j] != NULL); j++) {
+			backend_set_config_read_config(state, e,
+						       groups[i], sets[j],
+						       &flag, &set_data);
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"removing set %s in %s\n",
-					sets[j], groups[i]);
-			map_data_unset_map(state, groups[i], sets[j]);
+					set_data->set, set_data->group);
+			map_data_unset_map(state,
+					   set_data->group, set_data->set);
+			backend_set_config_free_config(set_data);
 		}
 	}
 	slapi_ch_array_free(sets);
