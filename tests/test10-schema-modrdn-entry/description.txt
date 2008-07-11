@@ -1,1 +1,1 @@
-ignore after modrdn while keeping old RDN
+modrdn replacing the RDN
