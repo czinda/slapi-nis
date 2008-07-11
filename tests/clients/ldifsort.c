@@ -51,7 +51,7 @@ main(int argc, char **argv)
 	memset(&entry, 0, sizeof(entry));
 	memset(&entries, 0, sizeof(entries));
 	n_entries = 0;
-	infile = (argc > 1) ? fopen(argv[0], "r") : stdin;
+	infile = (argc > 1) ? fopen(argv[1], "r") : stdin;
 	while (fgets(buf, sizeof(buf), infile) != NULL) {
 		if (buf[0] == '#') {
 			continue;
