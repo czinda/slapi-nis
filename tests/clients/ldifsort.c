@@ -42,15 +42,17 @@ compare_entries(const void *a, const void *b)
 }
 
 int
-main(int argv, char **argc)
+main(int argc, char **argv)
 {
+	FILE *infile;
 	char buf[LINE_MAX], *p;
 	struct ldif_entry entry, entries[MAX_ENTRIES];
 	size_t n_entries, l;
 	memset(&entry, 0, sizeof(entry));
 	memset(&entries, 0, sizeof(entries));
 	n_entries = 0;
-	while (fgets(buf, sizeof(buf), stdin) != NULL) {
+	infile = (argc > 1) ? fopen(argv[0], "r") : stdin;
+	while (fgets(buf, sizeof(buf), infile) != NULL) {
 		if (buf[0] == '#') {
 			continue;
 		}
