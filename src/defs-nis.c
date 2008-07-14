@@ -289,8 +289,7 @@ main(int argc, char **argv)
 		       NIS_MAP_CONFIGURATION_DOMAIN_ATTR "=%s+"
 		       NIS_MAP_CONFIGURATION_MAP_ATTR "=%s, "
 		       DEFAULT_CONFIGURATION_SUFFIX "\n",
-		       domain, config[i].map,
-		       NIS_MAP_CONFIGURATION_DOMAIN_ATTR, domain);
+		       domain, config[i].map);
 		printf("%s: %s\n",
 		       NIS_MAP_CONFIGURATION_DOMAIN_ATTR, domain);
 		printf("%s: %s%s%s\n", 
