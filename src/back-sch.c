@@ -504,9 +504,44 @@ struct backend_search_cbdata {
 
 	bool_t answer;
 	int result;
-	char *matched, *text;
+	bool_t matched;
+	char *closest_match, *text;
 	int n_entries;
 };
+
+static bool_t
+backend_should_descend(Slapi_DN *this_dn, Slapi_DN *target_dn, int scope)
+{
+	switch (scope) {
+	case LDAP_SCOPE_BASE:
+		/* The target DN needs to be a subordinate of this entry, but
+		 * not actually be the entry itself. */
+		if ((slapi_sdn_issuffix(target_dn, this_dn) != 0) &&
+		    (slapi_sdn_compare(target_dn, this_dn) != 0)) {
+			return TRUE;
+		}
+		break;
+	case LDAP_SCOPE_ONELEVEL:
+		/* The target DN needs to be a subordinate of this entry, or
+		 * be the entry itself. */
+		if (slapi_sdn_issuffix(target_dn, this_dn) != 0) {
+			return TRUE;
+		}
+		break;
+	case LDAP_SCOPE_SUBTREE:
+		/* The target DN needs to be a subordinate of this entry, or
+		 * this entry needs to be a subordinate of the target. */
+		if ((slapi_sdn_issuffix(target_dn, this_dn) != 0) ||
+		    (slapi_sdn_issuffix(this_dn, target_dn) != 0)) {
+			return TRUE;
+		}
+		break;
+	default:
+		break;
+	}
+	return FALSE;
+}
+
 static bool_t
 backend_search_entry_cb(const char *domain, const char *map, bool_t secure,
 			const char *key, unsigned int key_len,
@@ -522,10 +557,24 @@ backend_search_entry_cb(const char *domain, const char *map, bool_t secure,
 	cbdata = cb_data;
 	entry_data = backend_data;
 	sdn = slapi_entry_get_sdn(entry_data->e);
+
+	/* Check if this entry _is_ the target. */
+	if (slapi_sdn_compare(sdn, cbdata->target_dn) == 0) {
+		cbdata->matched = TRUE;
+	}
+
 	/* Check if this entry belongs. */
 	if (slapi_sdn_scope_test(sdn, cbdata->target_dn, cbdata->scope) == 0) {
+		/* If the target DN would have been a subordinate of this
+		 * entry, store its DN as the closest match. */
+		if ((slapi_sdn_issuffix(cbdata->target_dn, sdn) != 0) &&
+		    !cbdata->matched) {
+			free(cbdata->closest_match);
+			cbdata->closest_match = strdup(slapi_sdn_get_ndn(sdn));
+		}
 		return TRUE;
 	}
+
 	/* Now check the entry against the filter. */
 	result = slapi_filter_test(cbdata->pb, entry_data->e,
 				   cbdata->filter, cbdata->check_access);
@@ -544,6 +593,7 @@ backend_search_entry_cb(const char *domain, const char *map, bool_t secure,
 		cbdata->n_entries++;
 		break;
 	}
+
 	return TRUE;
 }
 static bool_t
@@ -559,6 +609,7 @@ backend_search_set_cb(const char *group, const char *set, bool_t flag,
 	cbdata = cb_data;
 	set_data = backend_data;
 	cbdata->check_access = set_data->check_access;
+
 	/* Check the set itself. */
 	if (slapi_sdn_scope_test(set_data->container_sdn,
 				 cbdata->target_dn, cbdata->scope)) {
@@ -590,9 +641,30 @@ backend_search_set_cb(const char *group, const char *set, bool_t flag,
 		}
 		slapi_entry_free(set_entry);
 	}
-	/* Walk the set of entries in this set. */
-	map_data_foreach_entry_id(cbdata->state, group, set, NULL,
-				  backend_search_entry_cb, cbdata);
+
+	/* Check if this set _is_ the target. */
+	if (slapi_sdn_compare(set_data->container_sdn,
+			      cbdata->target_dn) == 0) {
+		cbdata->matched = TRUE;
+	}
+
+	/* Walk the set of entries in this set if they're in scope. */
+	if (backend_should_descend(set_data->container_sdn,
+				   cbdata->target_dn,
+				   cbdata->scope)) {
+		map_data_foreach_entry_id(cbdata->state, group, set, NULL,
+					  backend_search_entry_cb, cbdata);
+	}
+
+	/* If we didn't find an exact match for the entry, then store this
+	 * container's DN as the closest match. */
+	if ((!cbdata->matched) &&
+	    (cbdata->closest_match == NULL) &&
+	    slapi_sdn_issuffix(cbdata->target_dn, set_data->container_sdn)) {
+		ndn = slapi_sdn_get_ndn(set_data->container_sdn);
+		cbdata->closest_match = strdup(ndn);
+	}
+
 	return TRUE;
 }
 
@@ -605,8 +677,9 @@ backend_search_group_cb(const char *group, void *cb_data)
 	int result;
 
 	cbdata = cb_data;
+
 	/* Check the group itself. */
-	group_dn = slapi_sdn_new_dn_byref(group);
+	group_dn = slapi_sdn_new_dn_byval(group);
 	if (slapi_sdn_scope_test(group_dn, cbdata->target_dn, cbdata->scope)) {
 		group_entry = slapi_entry_alloc();
 		slapi_entry_add_string(group_entry,
@@ -635,16 +708,37 @@ backend_search_group_cb(const char *group, void *cb_data)
 		}
 		slapi_entry_free(group_entry);
 	}
-	/* Now check the group's sets and their contents. */
-	map_data_foreach_map(cbdata->state, group,
-			     backend_search_set_cb, cbdata);
+
+	/* Check if this group _is_ the target. */
+	if (slapi_sdn_compare(group_dn, cbdata->target_dn) == 0) {
+		cbdata->matched = TRUE;
+	}
+
+	/* Now check the group's sets and their contents if they're in scope. */
+	if (backend_should_descend(group_dn,
+				   cbdata->target_dn,
+				   cbdata->scope)) {
+		map_data_foreach_map(cbdata->state, group,
+				     backend_search_set_cb, cbdata);
+	}
+
+	/* If we didn't find an exact match for the entry, then store this
+	 * group's DN as the closest match. */
+	if ((!cbdata->matched) &&
+	    (cbdata->closest_match == NULL) &&
+	    slapi_sdn_issuffix(cbdata->target_dn, group_dn)) {
+		cbdata->closest_match = strdup(slapi_sdn_get_ndn(group_dn));
+	}
+
 	/* If the search is confined to this group, we need to send the result
 	 * ourselves. */
 	if (slapi_sdn_scope_test(cbdata->target_dn,
 				 group_dn, LDAP_SCOPE_SUBTREE)) {
 		cbdata->answer = TRUE;
 	}
+	
 	slapi_sdn_free(&group_dn);
+
 	return TRUE;
 }
 
@@ -665,7 +759,8 @@ backend_search_cb(Slapi_PBlock *pb)
 	slapi_pblock_get(pb, SLAPI_SEARCH_ATTRSONLY, &cbdata.attrsonly);
 	cbdata.answer = FALSE;
 	cbdata.result = 0;
-	cbdata.matched = NULL;
+	cbdata.matched = FALSE;
+	cbdata.closest_match = NULL;
 	cbdata.text = NULL;
 	cbdata.n_entries = 0;
 	if (backend_shr_is_caller(cbdata.state, cbdata.pb)) {
@@ -683,13 +778,16 @@ backend_search_cb(Slapi_PBlock *pb)
 	map_rdlock();
 	map_data_foreach_domain(cbdata.state, backend_search_group_cb, &cbdata);
 	if (cbdata.answer) {
+		if (0 && (cbdata.result == 0) && !cbdata.matched) {
+			cbdata.result = LDAP_NO_SUCH_OBJECT;
+		}
 		slapi_send_ldap_result(cbdata.pb, cbdata.result,
-				       cbdata.matched, cbdata.text,
+				       cbdata.closest_match, cbdata.text,
 				       cbdata.n_entries, NULL);
 	}
 	map_unlock();
 	slapi_sdn_free(&cbdata.target_dn);
-	free(cbdata.matched);
+	free(cbdata.closest_match);
 	free(cbdata.text);
 	return cbdata.answer ? -1 : 0;
 }
