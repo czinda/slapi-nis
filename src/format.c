@@ -473,7 +473,8 @@ format_parse_args(struct plugin_state *state, const char *args,
 	return 0;
 }
 
-/* Choose the first value of the attribute in the entry. */
+/* Choose the first value of the set of results for the first argument, and if
+ * we get no results, return the second argument. */
 static int
 format_first(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	     const char *group, const char *set,
@@ -483,43 +484,54 @@ format_first(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	     char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
 	int ret, i, argc;
-	Slapi_ValueSet *values;
-	Slapi_Value *value;
-	const struct berval *val;
-	char **argv, *actual_attr;
-	int disposition, buffer_flags;
+	char **argv, *value, **values;
+	const char *value_format, *default_value;
+	unsigned int length, *lengths;
 	ret = format_parse_args(state, args, &argc, &argv);
-	if (argc != 1) {
+	if (argc < 1) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"first: error parsing arguments\n");
 		return -EINVAL;
 	}
+	if (argc < 2) {
+		value_format = argv[0];
+		default_value = NULL;
+	} else {
+		value_format = argv[0];
+		default_value = argv[1];
+	}
 	ret = -ENOENT;
-	/* Get the list of values for this attribute. */
-	if (slapi_vattr_values_get(e, argv[0], &values, &disposition,
-				   &actual_attr, 0,
-				   &buffer_flags) == 0) {
-		i = slapi_valueset_first_value(values, &value);
-		if (i != -1) {
-			/* Get the length of the value. */
-			val = slapi_value_get_berval(value);
-			/* Check if we have space for the value. */
-			if (ret + val->bv_len > (unsigned int) outbuf_len) {
-				slapi_log_error(SLAPI_LOG_PLUGIN,
-						state->plugin_desc->spd_id,
-						"first: out of space\n");
-				ret = -ENOBUFS;
-			} else {
-				/* Copy in the value. */
-				memcpy(outbuf + ret, val->bv_val, val->bv_len);
-				ret += val->bv_len;
-			}
-		} else {
-			/* No such attribute. */
+	values = format_get_data_set(state, e, group, set,
+				     value_format, disallowed,
+				     ref_attrs, inref_attrs,
+				     &lengths);
+	if (values == NULL) {
+		if (default_value == NULL) {
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"first: no values for ->%s<-, "
+					"and no default value provided\n",
+					value_format);
+			format_free_parsed_args(argv);
 			ret = -ENOENT;
+		} else {
+			i = format_expand(state, pb, e,
+					  group, set,
+					  default_value, NULL,
+					  outbuf, outbuf_len,
+					  outbuf_choices,
+					  ref_attrs, inref_attrs);
+			format_free_parsed_args(argv);
+			ret = i;
 		}
-		/* Free the value set for this attribute. */
-		slapi_vattr_values_free(&values, &actual_attr, buffer_flags);
+	} else {
+		if ((int) lengths[0] > outbuf_len) {
+			ret = -ENOSPC;
+		} else {
+			memcpy(outbuf, values[0], lengths[0]);
+			ret = lengths[0];
+		}
+		format_free_data_set(values, lengths);
 	}
 	format_free_parsed_args(argv);
 	return ret;

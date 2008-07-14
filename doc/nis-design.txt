@@ -261,6 +261,10 @@ need to escape the double-quote using a '\' character.  Naturally the
 '\' this character itself also needs to be escaped whenever it appears.
 
 === Implemented Functions ===
+  * first(PATTERN[,DEFAULT])
+    - Evaluates the pattern, and if one or more values is available,
+      provides that value.  If no values result, then DEFAULT is
+      evaluated as a pattern and the result is provided.
   * match(ATTRIBUTE,PATTERN[,DEFAULT])
     - Selects the value of ATTRIBUTE which matches the globbing pattern
       PATTERN.  If zero or two or more values match, and a DEFAULT was
