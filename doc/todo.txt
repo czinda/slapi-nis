@@ -1,3 +1,5 @@
 * Finish figuring out sane default key and value formats for the set of maps
   for which we're trying to provide default settings.
 * More tests.
+* Stop using an internal function to send the LDAP result for failed searches.
+* Reimplement / and // operator support to attribute references.
