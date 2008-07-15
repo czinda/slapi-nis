@@ -512,7 +512,6 @@ format_first(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					"first: no values for ->%s<-, "
 					"and no default value provided\n",
 					value_format);
-			format_free_parsed_args(argv);
 			ret = -ENOENT;
 		} else {
 			i = format_expand(state, pb, e,
@@ -521,7 +520,6 @@ format_first(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					  outbuf, outbuf_len,
 					  outbuf_choices,
 					  ref_attrs, inref_attrs);
-			format_free_parsed_args(argv);
 			ret = i;
 		}
 	} else {
