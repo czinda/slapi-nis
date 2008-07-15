@@ -101,7 +101,7 @@ xmemdup(char *region, int size)
 }
 
 /* Maintain an entry list.  The list takes ownership of entries which are
- * passed to it. */
+ * added to it. */
 struct entry_list {
 	Slapi_Entry *entry;
 	struct entry_list *next;
