@@ -86,6 +86,22 @@ xstrndupp(const char *start, const char *end)
 	return xstrndup(start, end - start);
 }
 
+static void *
+xmemdup(char *region, int size)
+{
+	char *ret;
+	ret = malloc(size + 1);
+	if (ret != NULL) {
+		if (size > 0) {
+			memcpy(ret, region, size);
+		}
+		ret[size] = '\0';
+	}
+	return ret;
+}
+
+/* Maintain an attribute list, which is really just a string list.  Entries
+ * named by an attribute in the list carry "interesting" information. */
 char **
 format_dup_attr_list(char **attr_list)
 {
@@ -98,6 +114,15 @@ format_free_attr_list(char **attr_list)
 	return backend_shr_free_strlist(attr_list);
 }
 
+void
+format_add_attrlist(char ***attrlist, const char *attribute)
+{
+	backend_shr_add_strlist(attrlist, attribute);
+}
+
+/* Maintain an inref attribute list, which tracks a group and set name and an
+ * attribute.  If an entry in the group and set contains this entry's name in
+ * the named attribute, then it's "interesting". */
 struct format_inref_attr **
 format_dup_inref_attrs(struct format_inref_attr **attrs)
 {
@@ -183,20 +208,7 @@ format_free_inref_attrs(struct format_inref_attr **attrs)
 	}
 }
 
-static void *
-xmemdup(char *region, int size)
-{
-	char *ret;
-	ret = malloc(size + 1);
-	if (ret != NULL) {
-		if (size > 0) {
-			memcpy(ret, region, size);
-		}
-		ret[size] = '\0';
-	}
-	return ret;
-}
-
+/* Maintain berval lists. */
 static int
 format_count_bv_list(struct berval **bvlist)
 {
@@ -209,7 +221,6 @@ format_count_bv_list(struct berval **bvlist)
 	}
 	return 0;
 }
-
 static void
 format_free_bv_list(struct berval **bvlist)
 {
@@ -372,6 +383,8 @@ format_add_choice(struct format_choice **choices, char *offset,
 		}
 	}
 }
+
+/* Convert a strlist to a berval list. */
 static struct berval **
 format_strlist_to_bv_list(char **values)
 {
@@ -580,7 +593,7 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	target_attr = argv[1];
 	/* Note that the attribute in this entry refers to other entries. */
 	if (ref_attrs != NULL) {
-		backend_shr_add_strlist(ref_attrs, ref_attr);
+		format_add_attrlist(ref_attrs, ref_attr);
 	}
 	/* Get the values of the reference attribute from this entry. */
 	if (slapi_vattr_values_get(e, ref_attr, &ref_values,
