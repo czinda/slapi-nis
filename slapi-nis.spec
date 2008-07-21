@@ -1,8 +1,7 @@
 Name:		slapi-nis
 Version:	0.6
 Release:	1%{?dist}
-Summary:	A NIS server plugin for Fedora and Red Hat Directory Server
-
+Summary:	NIS Server and Schema Compatibility plugins for Fedora and Red Hat Directory Server
 Group:		System Environment/Daemons
 License:	GPLv2
 URL:		http://slapi-nis.fedorahosted.org/
