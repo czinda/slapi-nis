@@ -1078,7 +1078,6 @@ format_match_generic(struct plugin_state *state,
 	switch (count) {
 	case 0:
 		/* No matches. */
-		free(matches);
 		if ((default_arg >= 0) && (argv[default_arg] != NULL)) {
 			/* Try to store the default. */
 			slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
@@ -1101,6 +1100,7 @@ format_match_generic(struct plugin_state *state,
 							"%s: out of space\n",
 							fnname);
 					format_free_parsed_args(argv);
+					free(matches);
 					return -ENOBUFS;
 				}
 				memcpy(outbuf, argv[default_arg], len);
@@ -1111,6 +1111,7 @@ format_match_generic(struct plugin_state *state,
 					"\"%s\", and no default value\n",
 					fnname, argv[1]);
 			format_free_parsed_args(argv);
+			free(matches);
 			return -ENOENT;
 		}
 		break;
