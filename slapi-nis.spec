@@ -5,8 +5,8 @@ Summary:	A NIS server plugin for Fedora and Red Hat Directory Server
 
 Group:		System Environment/Daemons
 License:	GPLv2
-URL:		http://slapi-nis.fedoraproject.org/
-Source0:	http://people.redhat.com/~nalin/slapi-nis/slapi-nis-%{version}.tar.gz
+URL:		http://slapi-nis.fedorahosted.org/
+Source0:	https://fedorahosted.org/releases/s/l/slapi-nis/slapi-nis-%{version}.tar.gz
 BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 BuildRequires:	fedora-ds-base-devel, mozldap-devel, tcp_wrappers-devel
