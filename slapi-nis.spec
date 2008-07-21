@@ -31,6 +31,7 @@ make install DESTDIR=$RPM_BUILD_ROOT
 rm $RPM_BUILD_ROOT/%{_libdir}/dirsrv/plugins/*.la
 
 %if 0
+# ns-slapd doesn't want to start in koji
 %check
 make check
 %endif
