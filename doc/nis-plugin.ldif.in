@@ -45,25 +45,11 @@ objectclass: extensibleObject
 @nisbaseattr@: @groups@, @mysuffix@
 nis-secure: no
 
-dn: @domainattr@=@mydomain@+@mapattr@=principals.byname, cn=NIS Server, cn=plugins, cn=config
+dn: @domainattr@=@mydomain@+@mapattr@=netid.byname, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
 objectclass: extensibleObject
 @domainattr@: @mydomain@
-@mapattr@: principals.byname
+@mapattr@: netid.byname
 @nisbaseattr@: @people@, @mysuffix@
-@nisfilterattr@: (&(krbPrincipalName=*)(uid=*))
-@niskeyformatattr@: %{uid}
-@nisvalueformatattr@: %{uid}:%{krbPrincipalName}
-nis-secure: no
-
-dn: @domainattr@=@mydomain@+@mapattr@=principals.byprincipal, cn=NIS Server, cn=plugins, cn=config
-objectclass: top
-objectclass: extensibleObject
-@domainattr@: @mydomain@
-@mapattr@: principals.byprincipal
-@nisbaseattr@: @people@, @mysuffix@
-@nisfilterattr@: (&(krbPrincipalName=*)(uid=*))
-@niskeyformatattr@: %{krbPrincipalName}
-@nisvalueformatattr@: %{uid}:%{krbPrincipalName}
 nis-secure: no
 
