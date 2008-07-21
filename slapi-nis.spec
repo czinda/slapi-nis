@@ -1,5 +1,5 @@
 Name:		slapi-nis
-Version:	0.5
+Version:	0.6
 Release:	1%{?dist}
 Summary:	A NIS server plugin for Fedora and Red Hat Directory Server
 
