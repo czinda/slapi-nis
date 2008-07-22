@@ -3,3 +3,6 @@
 * More tests.
 * Stop using an internal function to send the LDAP result for failed searches.
 * Reimplement / and // operator support to attribute references.
+* Make %first() sort the values list and then select the first one, to get
+  some guaranteed reproducibility to the results (right now we can be pretty
+  sure we'll get the same result, but it's not actually guaranteed).
