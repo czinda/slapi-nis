@@ -37,4 +37,6 @@ void wrap_rwlock_rdlock(struct wrapped_rwlock *rwlock);
 void wrap_rwlock_wrlock(struct wrapped_rwlock *rwlock);
 void wrap_rwlock_unlock(struct wrapped_rwlock *rwlock);
 
+int wrap_search_internal_get_entry(Slapi_DN *dn, char **attrs,
+				   Slapi_Entry **ret_entry, void *caller_id);
 #endif

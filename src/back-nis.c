@@ -559,8 +559,8 @@ backend_update_params(struct plugin_state *state)
 				state->plugin_base ? "\"" : "");
 		return;
 	}
-	slapi_search_internal_get_entry(our_dn, NULL, &our_entry,
-					state->plugin_identity);
+	wrap_search_internal_get_entry(our_dn, NULL, &our_entry,
+				       state->plugin_identity);
 	slapi_sdn_free(&our_dn);
 	our_dn = NULL;
 	if (our_entry == NULL) {
@@ -646,7 +646,7 @@ backend_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data)
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			cbdata->state->plugin_desc->spd_id,
 			"reading map configuration from \"%s\"\n",
-			slapi_entry_get_ndn(e));
+			slapi_entry_get_dn(e));
 	cbdata->bases = backend_shr_get_vattr_strlist(cbdata->state, e,
 						      NIS_MAP_CONFIGURATION_BASE_ATTR);
 	cbdata->entry_filter = backend_shr_get_vattr_filter(cbdata->state, e,

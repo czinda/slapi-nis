@@ -152,8 +152,8 @@ format_add_entry_list_dn(struct entry_list *list,
 	sdn = slapi_sdn_new_dn_byval(dn);
 	if (sdn != NULL) {
 		entry = NULL;
-		slapi_search_internal_get_entry(sdn, attributes, &entry,
-						plugin_identity);
+		wrap_search_internal_get_entry(sdn, attributes, &entry,
+					       plugin_identity);
 		slapi_sdn_free(&sdn);
 		if (entry != NULL) {
 			return format_add_entry_list(list, entry);
@@ -691,8 +691,8 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 			continue;
 		}
 		ref = NULL;
-		slapi_search_internal_get_entry(refdn, attrs, &ref,
-						state->plugin_identity);
+		wrap_search_internal_get_entry(refdn, attrs, &ref,
+					       state->plugin_identity);
 		if (ref == NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
