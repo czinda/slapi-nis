@@ -134,6 +134,9 @@ AC_DEFINE_UNQUOTED(NIS_MAP_CONFIGURATION_KEYS_ATTR,"$niskeysformatattr",
 nisvalueformatattr=nis-value-format
 AC_DEFINE_UNQUOTED(NIS_MAP_CONFIGURATION_VALUE_ATTR,"$nisvalueformatattr",
 		   [Define to name of the map configuration attribute which holds the format specifier for the value for a map entry.])
+nisvaluesformatattr=nis-values-format
+AC_DEFINE_UNQUOTED(NIS_MAP_CONFIGURATION_VALUES_ATTR,"$nisvaluesformatattr",
+		   [Define to name of the map configuration attribute which holds the format specifier for the possibly-multiple values for a map entry.])
 domainattr=nis-domain
 AC_DEFINE_UNQUOTED(NIS_MAP_CONFIGURATION_DOMAIN_ATTR,"$domainattr",
 		   [Define to name of the map configuration attribute which holds the name of the domain of the map.])
