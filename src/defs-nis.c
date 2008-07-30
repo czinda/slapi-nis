@@ -156,13 +156,13 @@ static struct configuration {
 	 NULL},
 	{"services.byname", config_exact, FALSE, NULL,
 	 "(objectClass=ipService)",
-	 NULL, "%{cn}",
-	 "%{cn} %{ipServicePort}/%{ipServiceProtocol} %merge(\"%{cn}\")", NULL,
+	 NULL, "%{ipServicePort}/%{ipServiceProtocol}",
+	 NULL, "%first(\"%{cn}\") %{ipServicePort}/%{ipServiceProtocol} %merge(\" \",\"%{cn}\")",
 	 NULL},
 	{"services.byservicename", config_exact, FALSE, NULL,
 	 "(objectClass=ipService)",
-	 NULL, "%{cn}",
-	 "%{cn} %{ipServicePort}/%{ipServiceProtocol} %merge(\"%{cn}\")", NULL,
+	 NULL, "%{cn}/%{ipServiceProtocol}",
+	 NULL, "%{cn} %{ipServicePort}/%{ipServiceProtocol} %merge(\" \",\"%{cn}\")",
 	 NULL},
 	{"ypservers", config_exact, FALSE,
 	 "cn=nis-servers, " DEFAULT_CONFIGURATION_SUFFIX,
@@ -298,7 +298,8 @@ main(int argc, char **argv)
 		    (config[i].keys_format == NULL)) {
 			continue;
 		}
-		if (config[i].value_format == NULL) {
+		if ((config[i].value_format == NULL) &&
+		    (config[i].values_format == NULL)) {
 			continue;
 		}
 		printf("dn: "
