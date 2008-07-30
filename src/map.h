@@ -82,7 +82,7 @@ void map_data_set_entry(struct plugin_state *state,
 			const char *domain_name, const char *map_name,
 			const char *id,
 			unsigned int *key_lengths, char **keys,
-			unsigned int value_len, char *value,
+			unsigned int *value_lengths, char **values,
 			void *backend_data, void (*free_backend_data)(void *p));
 bool_t map_data_check_entry(struct plugin_state *state,
 			    const char *domain_name, const char *map_name,
