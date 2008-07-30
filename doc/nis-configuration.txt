@@ -94,17 +94,23 @@ beneath the plugin's entry.  These attributes are recognized:
    entries to be created for a given directory server entry.
  * nis-value-format
    A format specifier which the plugin will use to convert the contents
-   of the directory server entry into the corresponding value in the NIS
+   of the directory server entry into a corresponding value in the NIS
    map.
+ * nis-values-format
+   A format specifier which the plugin will use to convert the contents
+   of the directory server entry into a series of corresponding value in
+   the NIS map.  Typically this will be used in combination with a
+   "nis-keys-format" setting to generate a set of key/value pairs for a
+   single directory server entry.
  * nis-disallowed-chars
    A list of characters which, if found in an attribute value, will
    cause that attribute value to be ignored when evaluating keys and
    values.
 
-The nis-filter, nis-key-format, nis-keys-format, and nis-value-format
-all have default settings which vary based on the name of the NIS map,
-but they can be overridden.  An example map definition might look like
-this:
+The nis-filter, nis-key-format, nis-keys-format, nis-value-format, and
+nis-values-format settings all have defaults, for well-known map names,
+which vary based on the name of the NIS map, but the defaults can always
+be overridden.  An example map definition might look like this:
 
   dn: nis-domain=example.com+map=email.byname,cn=NIS Server,cn=plugins,cn=config
   objectclass: top
