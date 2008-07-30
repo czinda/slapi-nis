@@ -92,3 +92,7 @@ dn: cn=Groups2, cn=Accounts, dc=example, dc=com
 objectClass: nsContainer
 cn: Groups2
 
+dn: cn=ipServices, dc=example, dc=com
+objectClass: nsContainer
+cn: ipServices
+
