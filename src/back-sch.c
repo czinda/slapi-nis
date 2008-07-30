@@ -213,8 +213,9 @@ backend_entry_free_entry_data(void *p)
 void
 backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 {
-	char *dn, *rdn, *ndn, *ldif, *plugin_id, *keys[2], **ava, *val;
-	unsigned int rdn_len, *ava_lens;
+	char *dn, *rdn, *ndn, *ldif, *plugin_id, *keys[2], *values[2], **ava;
+	char *val;
+	unsigned int rdn_len, value_len, *ava_lens;
 	const char *rdnstr;
 	int len, i, j;
 	Slapi_Entry *entry;
@@ -325,10 +326,13 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 				rdn, ndn, slapi_entry_get_ndn(entry));
 		keys[0] = (char *) rdnstr;
 		keys[1] = NULL;
+		values[0] = (char *) slapi_entry_get_ndn(entry);
+		values[1] = NULL;
+		value_len = -1;
 		map_data_set_entry(data->common.state,
 				   data->common.group, data->common.set, ndn,
 				   &rdn_len, keys,
-				   -1, slapi_entry_get_ndn(entry),
+				   &value_len, values,
 				   backend_entry_make_entry_data(e_dn, entry),
 				   backend_entry_free_entry_data);
 	} else {
