@@ -27,5 +27,6 @@ void defaults_get_map_config(const char *mapname,
 			     const char **key_format,
 			     const char **keys_format,
 			     const char **value_format,
+			     const char **values_format,
 			     const char **disallowed_chars);
 #endif
