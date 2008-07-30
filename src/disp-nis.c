@@ -864,13 +864,12 @@ dispatch_thread(struct wrapped_thread *t)
 	struct plugin_state *state = wrap_thread_arg(t);
 	struct pollfd *fds;
 	int i, n_fds, client_count;
-	bool_t stop;
 
 	clients = NULL;
 	client_count = 0;
 	fds = NULL;
 
-	for (stop = FALSE; !stop;) {
+	while (state->n_listeners > 0) {
 		/* Prune out recently-disconnected clients. */
 		list = &clients;
 		while (*list != NULL) {
@@ -922,17 +921,17 @@ dispatch_thread(struct wrapped_thread *t)
 		memset(fds, 0,
 		       sizeof((state->n_listeners + client_count + 1) *
 		       sizeof(fds[0])));
-		for (i = 0; i < state->n_listeners; i++) {
-			fds[i].fd = state->listener[i].fd;
-			fds[i].events = POLLIN;
-		}
 
 		/* Add the shutdown pipe reader. */
-		fds[i].fd = wrap_thread_stopfd(t);
-		fds[i].events = POLLIN;
-		if (fds[i].fd != -1) {
-			i++;
+		fds[0].fd = wrap_thread_stopfd(t);
+		fds[0].events = POLLIN;
+
+		/* Add the listeners. */
+		for (i = 0; i < state->n_listeners; i++) {
+			fds[i + 1].fd = state->listener[i].fd;
+			fds[i + 1].events = POLLIN;
 		}
+		i++;
 
 		/* Add the client list. */
 		client = clients;
@@ -979,20 +978,27 @@ dispatch_thread(struct wrapped_thread *t)
 		/* Save the head of the existing clients list. */
 		client = clients;
 
+		/* Check the shutdown pipe reader. */
+		if (fds[0].revents & POLLIN) {
+			break;
+		}
+
 		/* Iterate over listening sockets which have work for us. */
 		for (i = 0; i < state->n_listeners; i++) {
-			if ((fds[i].revents & POLLIN) == 0) {
+			if ((fds[i + 1].revents & POLLIN) == 0) {
 				continue;
 			}
 			switch (state->listener[i].type) {
 			case SOCK_DGRAM:
 				/* Datagram requests we handle right
 				 * here, right now. */
-				dispatch_dgram(state, fds[i].fd);
+				dispatch_dgram(state, fds[i + 1].fd);
 				break;
 			case SOCK_STREAM:
-				/* Try to accept a new client. */
-				next = dispatch_accept_client(state, fds[i].fd);
+				/* Try to accept a new client. New clients get
+				 * inserted at the head of the list. */
+				next = dispatch_accept_client(state,
+							      fds[i + 1].fd);
 				if (next != NULL) {
 					slapi_log_error(SLAPI_LOG_PLUGIN,
 							state->plugin_desc->spd_id,
@@ -1007,11 +1013,6 @@ dispatch_thread(struct wrapped_thread *t)
 				assert(0);
 				break;
 			}
-		}
-
-		/* Add the shutdown pipe reader. */
-		if (fds[i].revents & POLLIN) {
-			stop = TRUE;
 		}
 		i++;
 
