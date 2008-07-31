@@ -505,6 +505,8 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 						     entry_filter :
 						     default_filter,
 						     domain, map);
+	/* Use the supplied key-format.  If there is none, and there is also
+	 * not a supplied keys-format, use the default. */
 	use_key_formats = key_formats ?
 			  backend_shr_dup_strlist_unless_empty(key_formats) :
 			  (keys_formats ? NULL :
@@ -512,6 +514,8 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			    backend_shr_dup_strlist_n((char **) &default_key_format,
 			 			      1) :
 			    NULL));
+	/* Use the supplied keys-format.  If there is none, and there is also
+	 * not a supplied key-format, use the default. */
 	use_keys_formats = keys_formats ?
 			   backend_shr_dup_strlist_unless_empty(keys_formats) :
 			   (key_formats ? NULL :
@@ -519,6 +523,8 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			     backend_shr_dup_strlist_n((char **) &default_keys_format,
 			   			       1) :
 			     NULL));
+	/* Use the supplied value-format.  If there is none, and there is also
+	 * not a supplied values-format, use the default. */
 	use_value_formats = value_formats ?
 			    backend_shr_dup_strlist_unless_empty(value_formats) :
 			    (values_formats ? NULL :
@@ -526,6 +532,8 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			      backend_shr_dup_strlist_n((char **) &default_value_format,
 			 			        1) :
 			      NULL));
+	/* Use the supplied values-format.  If there is none, and there is also
+	 * not a supplied value-format, use the default. */
 	use_values_formats = values_formats ?
 			     backend_shr_dup_strlist_unless_empty(values_formats) :
 			     (value_formats ? NULL :
@@ -533,7 +541,10 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			       backend_shr_dup_strlist_n((char **) &default_values_format,
 			   			         1) :
 			       NULL));
+	/* We don't supply defaults for search locations. */
 	use_bases = backend_shr_dup_strlist(bases);
+	/* Use explicitly-configured disallowed-characters lists, else use the
+	 * defauts. */
 	use_disallowed_chars = disallowed_chars ?
 			       strdup(disallowed_chars) :
 			       (default_disallowed_chars ?
