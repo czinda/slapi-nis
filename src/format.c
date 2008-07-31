@@ -561,7 +561,7 @@ format_first(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	     struct format_choice **outbuf_choices,
 	     char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
-	int ret, i, argc;
+	int ret, i, argc, first, common_length;
 	char **argv, **values;
 	const char *value_format, *default_value;
 	unsigned int *lengths;
@@ -601,11 +601,24 @@ format_first(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 			ret = i;
 		}
 	} else {
-		if ((int) lengths[0] > outbuf_len) {
+		first = 0;
+		for (i = 1; values[i] != NULL; i++) {
+			/* Check if this entry sorts "earlier" than the current
+			 * "first" entry.  If it does, note its position as the
+			 * "first". */
+			common_length = lengths[first] < lengths[i] ?
+					lengths[first] : lengths[i];
+			ret = memcmp(values[i], values[first], common_length);
+			if ((ret < 0) ||
+			    ((ret == 0) && (lengths[i] < lengths[first]))) {
+				first = i;
+			}
+		}
+		if ((int) lengths[first] > outbuf_len) {
 			ret = -ENOSPC;
 		} else {
-			memcpy(outbuf, values[0], lengths[0]);
-			ret = lengths[0];
+			memcpy(outbuf, values[first], lengths[first]);
+			ret = lengths[first];
 		}
 		format_free_data_set(values, lengths);
 	}
