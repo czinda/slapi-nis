@@ -99,12 +99,12 @@ static struct configuration {
 	 NULL, "%{cn}",
 	 "%first(\"%{cn}\")\t%{ipHostNumber} %merge(\" \",\"%{cn}\")", NULL,
 	 NULL},
-	{"mail.aliases", config_exact, FALSE, NULL, /* XXX */
+	{"mail.aliases", config_exact, FALSE, NULL,
 	 "(objectClass=nisMailAlias)",
-	 "%{cn}", NULL,
+	 NULL, "%{cn}",
 	 "%merge(\",\",\"%{rfc822MailMember}\")", NULL,
 	 NULL},
-	{"mail.byaddr", config_exact, FALSE, NULL, /* XXX */
+	{"mail.byaddr", config_exact, FALSE, NULL,
 	 "(objectClass=nisMailAlias)",
 	 NULL, "%{rfc822MailMember}",
 	 "%merge(\",\",\"%{cn}\")", NULL,
