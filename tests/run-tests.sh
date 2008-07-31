@@ -46,7 +46,7 @@ for subdir in "$@" ; do
 	stopslapd
 	popd > /dev/null
 	if test -s $TESTDIR/$subdir/description.txt ; then
-		echo `basename $subdir`" ("`cat $TESTDIR/$subdir/description.txt`")": OK
+		echo `basename $subdir`" ("`head -n 1 $TESTDIR/$subdir/description.txt`")": OK
 	else
 		echo `basename $subdir`: OK
 	fi
