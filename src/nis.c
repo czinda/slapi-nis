@@ -378,7 +378,7 @@ static bool_t
 nis_maplist_cb(const char *domain, const char *mapname, bool_t secure,
 	       void *backend_data, void *cb_data)
 {
-	struct ypmaplist **list, *next;
+	struct ypmaplist *next;
 	struct nis_maplist_cbdata *cbdata;
 	cbdata = cb_data;
 	if (cbdata->client_secure || !secure) {

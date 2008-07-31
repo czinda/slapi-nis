@@ -970,7 +970,7 @@ map_data_set_entry(struct plugin_state *state,
 {
 	struct map *map;
 	struct map_entry *entry;
-	unsigned int i, key_len, n_keys, n_values;
+	unsigned int i, n_keys, n_values;
 	void **key_trees;
 	/* Count the number of keys and values. */
 	for (n_keys = 0; keys[n_keys] != NULL; n_keys++) {

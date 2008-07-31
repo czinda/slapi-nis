@@ -562,9 +562,9 @@ format_first(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	     char ***ref_attrs, struct format_inref_attr ***inref_attrs)
 {
 	int ret, i, argc;
-	char **argv, *value, **values;
+	char **argv, **values;
 	const char *value_format, *default_value;
-	unsigned int length, *lengths;
+	unsigned int *lengths;
 	ret = format_parse_args(state, args, &argc, &argv);
 	if (argc < 1) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
