@@ -31,7 +31,10 @@ YPPROC_NEXT
   This function retrieves the entry in a map which immediately follows
   another, specified, entry in the map.  The combination of YPPROC_FIRST
   and YPPROC_NEXT provides one mechanism for clients to walk the entire
-  set of entries in a map.
+  set of entries in a map.  If a single key occurs more than once in a
+  map, however, a client will either "skip over" entries which are
+  between instances of that key or may become stuck endlessly traversing
+  that same set of entries.
  
   While typical NIS servers have a defined order for entries in maps
   (that order usually being the same as the ordering used in the files
