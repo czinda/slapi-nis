@@ -256,18 +256,20 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
 			return NULL;
 		}
 	}
-	for (i = 0; i < n_groups; i++) {
-		groups[i] = format_get_data_set(state, e, domain, map,
+	for (i = 0, j = 0; i < n_groups; i++) {
+		groups[j] = format_get_data_set(state, e, domain, map,
 						group_formats[i],
 						disallowed_chars,
 						ref_attrs, inref_attrs,
-						&group_lengths[i]);
-		if (groups[i] != NULL) {
-			for (j = 0; groups[i][j] != NULL; j++) {
+						&group_lengths[j]);
+		if (groups[j] != NULL) {
+			for (k = 0; groups[j][k] != NULL; k++) {
 				n++;
 			}
+			j++;
 		}
 	}
+	n_groups = j;
 	ret = malloc((n + 1) * sizeof(char *));
 	lengths = malloc(n * sizeof(ret_lengths[0]));
 	if ((ret == NULL) || (ret_lengths == NULL)) {
@@ -505,28 +507,32 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 						     domain, map);
 	use_key_formats = key_formats ?
 			  backend_shr_dup_strlist_unless_empty(key_formats) :
-			  default_key_format ?
-			  backend_shr_dup_strlist_n((char **) &default_key_format,
-			 			    1) :
-			  NULL;
+			  (keys_formats ? NULL :
+			   (default_key_format ?
+			    backend_shr_dup_strlist_n((char **) &default_key_format,
+			 			      1) :
+			    NULL));
 	use_keys_formats = keys_formats ?
 			   backend_shr_dup_strlist_unless_empty(keys_formats) :
-			   default_keys_format ?
-			   backend_shr_dup_strlist_n((char **) &default_keys_format,
-			   			     1) :
-			   NULL;
+			   (key_formats ? NULL :
+			    (default_keys_format ?
+			     backend_shr_dup_strlist_n((char **) &default_keys_format,
+			   			       1) :
+			     NULL));
 	use_value_formats = value_formats ?
 			    backend_shr_dup_strlist_unless_empty(value_formats) :
-			    default_value_format ?
-			    backend_shr_dup_strlist_n((char **) &default_value_format,
-			 			      1) :
-			    NULL;
+			    (values_formats ? NULL :
+			     (default_value_format ?
+			      backend_shr_dup_strlist_n((char **) &default_value_format,
+			 			        1) :
+			      NULL));
 	use_values_formats = values_formats ?
 			     backend_shr_dup_strlist_unless_empty(values_formats) :
-			     default_values_format ?
-			     backend_shr_dup_strlist_n((char **) &default_values_format,
-			   			       1) :
-			     NULL;
+			     (value_formats ? NULL :
+			      (default_values_format ?
+			       backend_shr_dup_strlist_n((char **) &default_values_format,
+			   			         1) :
+			       NULL));
 	use_bases = backend_shr_dup_strlist(bases);
 	use_disallowed_chars = disallowed_chars ?
 			       strdup(disallowed_chars) :
