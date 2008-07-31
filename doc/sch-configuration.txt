@@ -33,7 +33,7 @@ beneath the plugin's entry.  These attributes are recognized:
    A filter used to select which candidate entries should have new
    entries created for them in this container.
  * schema-compat-entry-rdn
-   The RDN to apply to generated entries, which will be stored as
+   The RDN to give to generated entries, which will be stored as
    children of this container.
  * schema-compat-entry-attribute
    Additional attributes to add to each entry in this container.
