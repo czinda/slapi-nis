@@ -293,22 +293,22 @@ need to escape the double-quote using a '\' character.  Naturally the
     - Evaluates the pattern, and if one or more values is available,
       provides the first value.  If no values result, then DEFAULT is
       evaluated as a pattern and the result is provided.
-  * match(ATTRIBUTE,PATTERN[,DEFAULT])
-    - Selects the value of ATTRIBUTE which matches the globbing pattern
+  * match(EXPRESSION,PATTERN[,DEFAULT])
+    - Selects the value of EXPRESSION which matches the globbing pattern
       PATTERN.  If zero or two or more values match, and a DEFAULT was
       specified, the DEFAULT is produced, otherwise an error occurs.
     - Example (examining "cn=group"):
         dn: cn=group
 	member: bob
 	member: dave
-      %match("member","b*")       -> bob
-      %match("member","d*")       -> dave
-      %match("member","e*")        FAILS
-      %match("member","e*","jim") -> jim
-      %match("member","*","jim")  -> jim (when a single value is required)
-      %match("member","*","jim")  -> bob,dave (when a list is acceptable)
-  * regmatch(ATTRIBUTE,PATTERN[,DEFAULT])
-    - Selects the value of ATTRIBUTE which matches the extended regular
+      %match("%{member}","b*")       -> bob
+      %match("%{member}","d*")       -> dave
+      %match("%{member}","e*")        FAILS
+      %match("%{member}","e*","jim") -> jim
+      %match("%{member}","*","jim")  -> jim (when a single value is required)
+      %match("%{member}","*","jim")  -> bob,dave (when a list is acceptable)
+  * regmatch(EXPRESSION,PATTERN[,DEFAULT])
+    - Selects the value of EXPRESSION which matches the extended regular
       expression PATTERN.  If zero or two or more values match, and a
       DEFAULT was specified, the DEFAULT is produced, otherwise an error
       occurs.
@@ -316,15 +316,15 @@ need to escape the double-quote using a '\' character.  Naturally the
         dn: cn=group
 	member: bob
 	member: dave
-      %regmatch("member","^b.*")       -> bob
-      %regmatch("member","^d.*")       -> dave
-      %regmatch("member","e")          -> dave
-      %regmatch("member","^e")          FAILS
-      %regmatch("member","^e.*","jim") -> jim
-      %regmatch("member",".*","jim")   -> jim (when a single value is required)
-      %regmatch("member",".*","jim")   -> bob,dave (when a list is acceptable)
-  * regsub(ATTRIBUTE,PATTERN,TEMPLATE[,DEFAULT])
-    - Selects the value of ATTRIBUTE which matches the extended regular
+      %regmatch("%{member}","^b.*")       -> bob
+      %regmatch("%{member}","^d.*")       -> dave
+      %regmatch("%{member}","e")          -> dave
+      %regmatch("%{member}","^e")          FAILS
+      %regmatch("%{member}","^e.*","jim") -> jim
+      %regmatch("%{member}",".*","jim")   -> jim (when a single value is required)
+      %regmatch("%{member}",".*","jim")   -> bob,dave (when a list is acceptable)
+  * regsub(EXPRESSION,PATTERN,TEMPLATE[,DEFAULT])
+    - Selects the value of EXPRESSION which matches the extended regular
       expression PATTERN and uses TEMPLATE to construct the output.  If
       zero or two or more values match, and a DEFAULT was specified, the
       DEFAULT is produced, otherwise an error occurs.  The template is
@@ -334,13 +334,13 @@ need to escape the double-quote using a '\' character.  Naturally the
         dn: cn=group
 	member: bob
 	member: dave
-      %regsub("member","o","%0")          -> bob
-      %regsub("member","o","%1")          -> 
-      %regsub("member","^o","%0")         FAILS
-      %regsub("member","^d(.).*","%1")    -> a
-      %regsub("member","^(.*)e","t%1y")   -> tdavy
-      %regsub("member","^e","%1")         FAILS
-      %regsub("member","^e.*","%1","jim") -> jim
+      %regsub("%{member}","o","%0")          -> bob
+      %regsub("%{member}","o","%1")          -> 
+      %regsub("%{member}","^o","%0")         FAILS
+      %regsub("%{member}","^d(.).*","%1")    -> a
+      %regsub("%{member}","^(.*)e","t%1y")   -> tdavy
+      %regsub("%{member}","^e","%1")         FAILS
+      %regsub("%{member}","^e.*","%1","jim") -> jim
   * deref(THISATTRIBUTE,THATATTRIBUTE)
     - Creates a separated list of the values of THATATTRIBUTE for
       directory entries named by this entry's THISATTRIBUTE.  Will fail
