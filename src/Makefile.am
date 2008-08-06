@@ -4,7 +4,6 @@ LIBPTHREAD = @LIBPTHREAD@
 LIBWRAP = @LIBWRAP@
 
 plugindir = $(libdir)/dirsrv/plugins
-dist_noinst_SCRIPTS = ypmaplist.py
 
 plugin_LTLIBRARIES =
 if NIS
