@@ -113,7 +113,7 @@ nis-values-format settings all have defaults which vary based on the
 name of the NIS map, but the defaults can always be overridden.  An
 example map definition might look like this:
 
-  dn: nis-domain=example.com+map=email.byname,cn=NIS Server,cn=plugins,cn=config
+  dn: nis-domain=example.com+nis-map=email.byname,cn=NIS Server,cn=plugins,cn=config
   objectclass: top
   objectclass: extensibleObject
   nis-domain: example.com
