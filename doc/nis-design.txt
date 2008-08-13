@@ -355,10 +355,10 @@ need to escape the double-quote using a '\' character.  Naturally the
         -
 	dn: uid=pete
 	uid: pete
-      %deref(",","member","foo") -> FAIL     (when a single value is required)
-      %deref(",","member","foo") ->          (when a list is acceptable)
-      %deref(",","member","uid") -> FAIL     (when a single value is required)
-      %deref(",","member","uid") -> bob,pete (when a list is acceptable)
+      %deref("member","foo") -> FAIL     (when a single value is required)
+      %deref("member","foo") ->          (when a list is acceptable)
+      %deref("member","uid") -> FAIL     (when a single value is required)
+      %deref("member","uid") -> bob,pete (when a list is acceptable)
   * referred(MAP,THATATTRIBUTE,THATOTHERATTRIBUTE)
     - Creates a separated list of the values of THATOTHERATTRIBUTE for
       directory entries which have entries in the current domain in the
@@ -375,10 +375,10 @@ need to escape the double-quote using a '\' character.  Naturally the
 	dn: uid=pete
 	uid: pete
 	memberOf: cn=group
-      %referred(",","memberof","foo") -> FAIL  (when a single value is required)
-      %referred(",","memberof","foo") ->       (when a list is acceptable)
-      %referred(",","memberof","uid") -> FAIL  (when a single value is required)
-      %referred(",","memberof","uid") -> bob,pete (when a list is acceptable)
+      %referred("people","memberof","foo") -> FAIL  (when a single value is required)
+      %referred("people","memberof","foo") ->       (when a list is acceptable)
+      %referred("people","memberof","uid") -> FAIL  (when a single value is required)
+      %referred("people","memberof","uid") -> bob,pete (when a list is acceptable)
   * merge(SEPARATOR,EXPRESSION[,...])
     - Evaluates and then creates a list using multiple expressions which
       can evaluate to either single values or lists.
