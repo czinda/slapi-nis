@@ -111,6 +111,10 @@ bool_t map_data_foreach_map(struct plugin_state *state, const char *domain_name,
 					 void *backend_data,
 					 void *cbdata),
 			    void *cbdata);
+int map_data_get_domain_size(struct plugin_state *state,
+			     const char *domain_name);
+int map_data_get_map_size(struct plugin_state *state,
+			  const char *domain_name, const char *map_name);
 void map_rdlock(void);
 void map_wrlock(void);
 void map_unlock(void);
