@@ -236,10 +236,10 @@ backend_set_operational_attributes(Slapi_Entry *e,
 	slapi_entry_add_string(e, "modifiersName", state->plugin_base);
 	slapi_entry_add_string(e, "entryDN", slapi_entry_get_dn_const(e));
 	if (n_subordinates > 0) {
-		slapi_entry_add_string(e, "hassubordinates", "TRUE");
+		slapi_entry_add_string(e, "hasSubordinates", "TRUE");
 		snprintf(timestamp_str, sizeof(timestamp_str), "%ld",
 			 (long) n_subordinates);
-		slapi_entry_add_string(e, "numsubordinates", timestamp_str);
+		slapi_entry_add_string(e, "numSubordinates", timestamp_str);
 	}
 }
 
