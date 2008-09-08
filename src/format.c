@@ -106,10 +106,12 @@ static void
 format_free_sdn_list(struct slapi_dn **list)
 {
 	unsigned int i;
-	for (i = 0; (list != NULL) && (list[i] != NULL); i++) {
-		slapi_sdn_free(&(list[i]));
+	if (list != NULL) {
+		for (i = 0; list[i] != NULL; i++) {
+			slapi_sdn_free(&(list[i]));
+		}
+		free(list);
 	}
-	free(list);
 }
 
 static struct slapi_dn **
@@ -164,19 +166,23 @@ format_add_sdn_list(struct slapi_dn ***list, const char *dn)
 void
 format_free_ref_attr_list(struct format_ref_attr_list **list)
 {
+	Slapi_DN **sdn_list;
 	unsigned int i;
 	int j;
-	for (i = 0; (list != NULL) && (list[i] != NULL); i++) {
-		for (j = 0; j < list[i]->n_links; j++) {
-			free(list[i]->links[j].attribute);
-			format_free_sdn_list(list[i]->links[j].base_sdn_list);
+	if (list != NULL) {
+		for (i = 0; list[i] != NULL; i++) {
+			for (j = 0; j < list[i]->n_links; j++) {
+				free(list[i]->links[j].attribute);
+				sdn_list = list[i]->links[j].base_sdn_list;
+				format_free_sdn_list(sdn_list);
+			}
+			free(list[i]->links);
+			free(list[i]->set);
+			free(list[i]->group);
+			free(list[i]);
 		}
-		free(list[i]->links);
-		free(list[i]->set);
-		free(list[i]->group);
-		free(list[i]);
+		free(list);
 	}
-	free(list);
 }
 
 struct format_ref_attr_list **
@@ -1044,7 +1050,7 @@ format_derefx(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	 * to build a list of entries to visit the next time.  For the last
 	 * link, pull the values out and prep them to be returned to our
 	 * caller. */
-	for (i = 0; i < list->n_links; i++) {
+	for (i = 0; (these != NULL) && (i < list->n_links); i++) {
 		next = NULL;
 		attrs[0] = list->links[i].attribute;
 		attrs[1] = NULL;
@@ -1121,6 +1127,7 @@ format_derefx(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	}
 
 	/* Clean up and return any values we found. */
+	format_free_sdn_list(these);
 	format_free_parsed_args(argv);
 	if (choices != NULL) {
 		format_add_choice(outbuf_choices, outbuf, choices);
