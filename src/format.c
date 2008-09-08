@@ -982,6 +982,154 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	return 0;
 }
 
+/* For the first N-1 arguments, look up the entries matching DNs stored in the
+ * attribute named by the argument, following the chain of named entries, and
+ * at last, pull out the values for the attribute named by the last argument,
+ * and return a list of those values. */
+static int
+format_derefx(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
+	      const char *group, const char *set,
+	      const char *args, const char *disallowed,
+	      char *outbuf, int outbuf_len,
+	      struct format_choice **outbuf_choices,
+	      char ***ref_attrs, struct format_inref_attr ***inref_attrs,
+	      struct format_ref_attr_list ***ref_attr_list)
+{
+	int i, j, k, ret, argc;
+	Slapi_Entry *entry;
+	Slapi_DN **these, **next;
+	Slapi_ValueSet *values;
+	Slapi_Value *value;
+	int disposition, buffer_flags;
+	char **argv, *attrs[2], *actual_attr;
+	const char *dn, *cvalue;
+	const struct berval *bval;
+	struct berval **choices;
+	struct format_ref_attr_list *list;
+
+	ret = format_parse_args(state, args, &argc, &argv);
+	if (ret != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"derefx: error parsing arguments\n");
+		return -EINVAL;
+	}
+	if (argc < 2) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"derefx requires at least two arguments\n");
+		format_free_parsed_args(argv);
+		return -EINVAL;
+	}
+	if (outbuf_choices == NULL) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"derefx: returns a list, but a list "
+				"would not be appropriate\n");
+		format_free_parsed_args(argv);
+		return -EINVAL;
+	}
+
+	/* Note that this list of attributes is used for pulling up data. */
+	format_add_ref_attr_list(ref_attr_list, group, set,
+				 (const char **) argv);
+	list = format_find_ref_attr_list(*ref_attr_list, group, set,
+					 (const char **) argv);
+
+	/* Follow the chain: set up the first link. */
+	these = NULL;
+	choices = NULL;
+	dn = slapi_entry_get_dn(e);
+	format_add_dn_list(&these, dn);
+
+	/* For the first N-1 links, read the contents of the named attribute
+	 * from each entry we're examining at this point, and use the values
+	 * to build a list of entries to visit the next time.  For the last
+	 * link, pull the values out and prep them to be returned to our
+	 * caller. */
+	for (i = 0; i < list->n_links; i++) {
+		next = NULL;
+		attrs[0] = list->links[i].attribute;
+		attrs[1] = NULL;
+		/* Walk the set of entries for this iteration. */
+		for (j = 0; these[j] != NULL; j++) {
+			/* For heuristic use later, note the parent of the
+			 * entry which we've just found. */
+			dn = slapi_sdn_get_dn(these[j]);
+			format_add_dn_list(&list->links[i].base_sdn_list,
+					   slapi_dn_parent(dn));
+			/* Pull up the named entry. */
+			entry = NULL;
+			wrap_search_internal_get_entry(these[j], attrs, &entry,
+						       state->plugin_identity);
+			if (entry == NULL) {
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+						state->plugin_desc->spd_id,
+						"derefx: error reading entry "
+						"\"%s\"\n",
+						slapi_sdn_get_dn(these[j]));
+				continue;
+			}
+			/* Pull up the value set. */
+			if (slapi_vattr_values_get(entry, attrs[0], &values,
+						   &disposition,
+						   &actual_attr,
+						   0, &buffer_flags) != 0) {
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+						state->plugin_desc->spd_id,
+						"derefx: entry \"%s\" has no "
+						"values for \"%s\"\n",
+						slapi_sdn_get_dn(these[j]),
+						attrs[0]);
+				slapi_entry_free(entry);
+				continue;
+			}
+			for (k = slapi_valueset_first_value(values, &value);
+			     k != -1;
+			     k = slapi_valueset_next_value(values, k, &value)){
+				if (i < list->n_links - 1) {
+					/* Get the text. */
+					cvalue = slapi_value_get_string(value);
+					/* If the value is empty, skip it. */
+					if (cvalue == NULL) {
+						continue;
+					}
+#if 1
+					/* Let's visit the named entry this
+					 * time, in case we're nesting. */
+					format_add_dn_list(&these, cvalue);
+#endif
+					/* We need to visit the named entry
+					 * next time. */
+					format_add_dn_list(&next, cvalue);
+				} else {
+					/* Get the value. */
+					bval = slapi_value_get_berval(value);
+					/* If the value is empty, skip it. */
+					if (bval->bv_len == 0) {
+						continue;
+					}
+					format_add_bv_list(&choices, bval);
+				}
+			}
+			slapi_vattr_values_free(&values, &actual_attr,
+						buffer_flags);
+			slapi_entry_free(entry);
+		}
+		/* Replace the list of entries we're examining now with the
+		 * list of entries we need to examine next. */
+		format_free_dn_list(these);
+		these = next;
+		next = NULL;
+	}
+
+	/* Clean up and return any values we found. */
+	format_free_parsed_args(argv);
+	if (choices != NULL) {
+		format_add_choice(outbuf_choices, outbuf, choices);
+		format_free_bv_list(choices);
+	}
+
+	return 0;
+}
+
 /* Look up entries in the set named by the first argument, which have this
  * entry's DN stored in the attribute named by the second argument, pull out
  * the values for the attribute named by the third argument, and return a list
@@ -1660,6 +1808,7 @@ format_lookup_fn(const char *fnname)
 	} fns[] = {
 		{"first", format_first},
 		{"deref", format_deref},
+		{"derefx", format_derefx},
 		{"referred", format_referred},
 		{"merge", format_merge},
 		{"match", format_match},
