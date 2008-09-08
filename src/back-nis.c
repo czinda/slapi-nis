@@ -88,6 +88,7 @@ backend_free_set_data_contents(void *data)
 		backend_shr_free_strlist(set_data->common.bases);
 		format_free_attr_list(set_data->common.ref_attrs);
 		format_free_inref_attrs(set_data->common.inref_attrs);
+		format_free_ref_attr_list(set_data->common.ref_attr_list);
 		free(set_data->common.entry_filter);
 		free(set_data->disallowed_chars);
 		backend_shr_free_strlist(set_data->key_formats);
@@ -122,6 +123,9 @@ backend_copy_set_data(const struct backend_set_data *data)
 	ret->common.inref_attrs = data->common.inref_attrs ?
 				  format_dup_inref_attrs(data->common.inref_attrs) :
 				  NULL;
+	ret->common.ref_attr_list = data->common.ref_attr_list ?
+				    format_dup_ref_attr_list(data->common.ref_attr_list) :
+				    NULL;
 	ret->disallowed_chars = data->disallowed_chars ?
 				strdup(data->disallowed_chars) : NULL;
 	ret->key_formats = backend_shr_dup_strlist(data->key_formats);
@@ -178,6 +182,7 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
 		    const char *disallowed_chars,
 		    char ***ref_attrs,
 		    struct format_inref_attr ***inref_attrs,
+		    struct format_ref_attr_list ***ref_attr_list,
 		    unsigned int **ret_lengths,
 		    unsigned int *ret_n_singles,
 		    char ***ret_singles,
@@ -234,6 +239,7 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
 					     single_formats[i],
 					     disallowed_chars,
 					     ref_attrs, inref_attrs,
+					     ref_attr_list,
 					     &single_lengths[i]);
 		if (singles[i] != NULL) {
 			n++;
@@ -261,6 +267,7 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
 						group_formats[i],
 						disallowed_chars,
 						ref_attrs, inref_attrs,
+						ref_attr_list,
 						&group_lengths[j]);
 		if (groups[j] != NULL) {
 			for (k = 0; groups[j][k] != NULL; k++) {
@@ -329,6 +336,7 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 				       data->disallowed_chars,
 				       &data->common.ref_attrs,
 				       &data->common.inref_attrs,
+				       &data->common.ref_attr_list,
 				       &all_key_lengths,
 				       &n_key_singles,
 				       &key_singles,
@@ -343,6 +351,7 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 				         data->disallowed_chars,
 				         &data->common.ref_attrs,
 				         &data->common.inref_attrs,
+					 &data->common.ref_attr_list,
 				         &all_value_lengths,
 				         &n_value_singles,
 				         &value_singles,
@@ -566,6 +575,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	ret.common.entry_filter = use_entry_filter;
 	ret.common.ref_attrs = NULL;
 	ret.common.inref_attrs = NULL;
+	ret.common.ref_attr_list = NULL;
 	ret.disallowed_chars = use_disallowed_chars;
 	ret.key_formats = use_key_formats;
 	ret.n_key_formats = 0;

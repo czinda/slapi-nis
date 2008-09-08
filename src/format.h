@@ -55,7 +55,7 @@ char *format_get_data(struct plugin_state *state, struct slapi_entry *e,
 		      const char *disallowed_chars,
 		      char ***ref_attrs,
 		      struct format_inref_attr ***inref_attrs,
-		      struct format_ref_attr_list **ref_attr_list,
+		      struct format_ref_attr_list ***ref_attr_list,
 		      unsigned int *data_length);
 void format_free_data_set(char **data_set, unsigned int *data_lengths);
 char **format_get_data_set(struct plugin_state *state, Slapi_Entry *e,
@@ -64,7 +64,7 @@ char **format_get_data_set(struct plugin_state *state, Slapi_Entry *e,
 			   const char *disallowed,
 			   char ***ref_attrs,
 			   struct format_inref_attr ***inref_attrs,
-			   struct format_ref_attr_list **ref_attr_list,
+			   struct format_ref_attr_list ***ref_attr_list,
 			   unsigned int **data_lengths);
 
 char *format_escape_for_filter(const char *unescaped);
