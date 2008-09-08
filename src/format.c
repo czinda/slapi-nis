@@ -224,6 +224,30 @@ format_dup_ref_attr_list(struct format_ref_attr_list **list)
 	return ret;
 }
 
+static struct format_ref_attr_list *
+format_find_ref_attr_list(struct format_ref_attr_list **list,
+			  const char *group, const char *set,
+			  const char **names)
+{
+	unsigned int i;
+	int j;
+	const char *attribute;
+	for (i = 0; (list != NULL) && (list[i] != NULL); i++) {
+		for (j = 0; names[j] != NULL; j++) {
+			if (j < list[i]->n_links) {
+				attribute = list[i]->links[j].attribute;
+				if (strcmp(names[j], attribute) != 0) {
+					break;
+				}
+			}
+		}
+		if ((j == list[i]->n_links) && (names[j] == NULL)) {
+			return list[i];
+		}
+	}
+	return NULL;
+}
+
 static struct format_ref_attr_list **
 format_add_ref_attr_list(struct format_ref_attr_list ***list,
 			 const char *group, const char *set,
@@ -233,17 +257,10 @@ format_add_ref_attr_list(struct format_ref_attr_list ***list,
 	struct slapi_dn **dn_list;
 	unsigned int i;
 	int j;
+	if (format_find_ref_attr_list(*list, group, set, names) != NULL) {
+		return *list;
+	}
 	for (i = 0; (list != NULL) && (list[i] != NULL); i++) {
-		for (j = 0; names[j] != NULL; j++) {
-			if ((j < (*list)[i]->n_links) &&
-			    (strcmp(names[j],
-				    (*list)[i]->links[j].attribute) == 0)){
-				break;
-			}
-		}
-		if (names[j] == NULL) {
-			return *list;
-		}
 		continue;
 	}
 	ret = malloc((i + 2) * sizeof(struct format_ref_attr_list*));
