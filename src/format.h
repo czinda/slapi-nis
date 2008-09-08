@@ -22,10 +22,20 @@
 #ifndef format_h
 #define format_h
 struct slapi_entry;
+struct slapi_dn;
 struct plugin_state;
 
 struct format_inref_attr {
 	char *group, *set, *attribute;
+};
+
+struct format_ref_attr_list {
+	char *group, *set;
+	struct format_ref_attr_list_link {
+		char *attribute;
+		struct slapi_dn **base_sdn_list;
+	} *links;
+	int n_links;
 };
 
 void format_free_attr_list(char **attr_list);
@@ -33,6 +43,10 @@ char **format_dup_attr_list(char **attr_list);
 
 void format_free_inref_attrs(struct format_inref_attr **);
 struct format_inref_attr **format_dup_inref_attrs(struct format_inref_attr **);
+
+void format_free_ref_attr_list(struct format_ref_attr_list **);
+struct format_ref_attr_list **
+format_dup_ref_attr_list(struct format_ref_attr_list **);
 
 void format_free_data(char *data);
 char *format_get_data(struct plugin_state *state, struct slapi_entry *e,
