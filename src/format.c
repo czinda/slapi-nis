@@ -174,9 +174,10 @@ format_add_sdn_list(struct slapi_dn ***list, const char *dn)
 		}
 		ret[i++] = sdn;
 		ret[i] = NULL;
+		format_free_sdn_list(*list);
+		*list = ret;
 	}
-	*list = ret;
-	return ret;
+	return *list;
 }
 
 /* Maintain a reference attribute list, which is group of lists of attribute
@@ -217,12 +218,13 @@ format_dup_ref_attr_list(struct format_ref_attr_list **list)
 	if (ret != NULL) {
 		memset(ret, 0, (i + 1) * sizeof(struct format_ref_attr_list*));
 		for (i = 0; (list != NULL) && (list[i] != NULL); i++) {
-			ret[i] = malloc(sizeof(list[i]));
+			ret[i] = malloc(sizeof(*(list[i])));
 			if (ret[i] == NULL) {
 				format_free_ref_attr_list(ret);
 				return NULL;
 			}
-			ret[i]->links = malloc(sizeof(*ret[i]->links) *
+			memset(ret[i], 0, sizeof(*(ret[i])));
+			ret[i]->links = malloc(sizeof(*(ret[i]->links)) *
 					       list[i]->n_links);
 			if (ret[i]->links == NULL) {
 				format_free_ref_attr_list(ret);
@@ -289,55 +291,30 @@ format_add_ref_attr_list(struct format_ref_attr_list ***list,
 	}
 	ret = malloc((i + 2) * sizeof(struct format_ref_attr_list*));
 	if (ret != NULL) {
-		memset(ret, 0, (i + 2) * sizeof(struct format_ref_attr_list*));
-		for (i = 0;
-		     (list != NULL) && (*list != NULL) && ((*list)[i] != NULL);
-		     i++) {
-			ret[i] = malloc(sizeof((*list)[i]));
-			if (ret[i] == NULL) {
-				format_free_ref_attr_list(ret);
-				return *list;
-			}
-			ret[i]->links = malloc(sizeof(*ret[i]->links) *
-					       (*list)[i]->n_links);
-			if (ret[i]->links == NULL) {
-				format_free_ref_attr_list(ret);
-				return *list;
-			}
-			for (j = 0; j < (*list)[i]->n_links; j++) {
-				ret[i]->links[j].attribute =
-					strdup((*list)[i]->links[j].attribute);
-				if (ret[i]->links[j].attribute == NULL) {
-					format_free_ref_attr_list(ret);
-					return *list;
-				}
-				sdn_list = (*list)[i]->links[j].base_sdn_list;
-				ret[i]->links[j].base_sdn_list =
-					format_dup_sdn_list(sdn_list);
-				ret[i]->n_links++;
-			}
-			ret[i]->group = strdup((*list)[i]->group);
-			ret[i]->set = strdup((*list)[i]->set);
-		}
-		ret[i] = malloc(sizeof(*ret));
+		memcpy(ret, *list, i * sizeof(struct format_ref_attr_list*));
+		free(*list);
+		*list = NULL;
+		ret[i] = malloc(sizeof(*(ret[i])));
 		if (ret[i] == NULL) {
 			format_free_ref_attr_list(ret);
-			return *list;
+			return NULL;
 		}
+		memset(ret[i], 0, sizeof(*(ret[i])));
 		for (j = 0; names[j] != NULL; j++) {
 			continue;
 		}
 		ret[i]->links = malloc(sizeof(*(ret[i]->links)) * j);
 		if (ret[i]->links == NULL) {
 			format_free_ref_attr_list(ret);
-			return *list;
+			return NULL;
 		}
+		memset(ret[i]->links, 0, sizeof(*(ret[i]->links)) * j);
 		ret[i]->n_links = j;
 		for (j = 0; j < ret[i]->n_links; j++) {
 			ret[i]->links[j].attribute = strdup(names[j]);
 			if (ret[i]->links[j].attribute == NULL) {
 				format_free_ref_attr_list(ret);
-				return *list;
+				return NULL;
 			}
 			ret[i]->links[j].base_sdn_list = NULL;
 		}
@@ -345,9 +322,8 @@ format_add_ref_attr_list(struct format_ref_attr_list ***list,
 		ret[i]->set = strdup(set);
 		i++;
 		ret[i] = NULL;
+		*list = ret;
 	}
-	format_free_ref_attr_list(*list);
-	*list = ret;
 	return ret;
 }
 
@@ -1075,8 +1051,13 @@ format_derefx(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		/* Walk the set of entries for this iteration. */
 		for (j = 0; these[j] != NULL; j++) {
 			/* For heuristic use later, note the parent of the
-			 * entry which we've just found. */
-			dn = slapi_sdn_get_dn(these[j]);
+			 * entry from which we're reading this attribute. */
+			dn = slapi_sdn_get_ndn(these[j]);
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"derefx: noting parent "
+					"\"%s\" for \"%s\"\n",
+					slapi_dn_parent(dn), attrs[0]);
 			format_add_sdn_list(&list->links[i].base_sdn_list,
 					    slapi_dn_parent(dn));
 			/* Pull up the named entry. */
@@ -1090,6 +1071,12 @@ format_derefx(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 						"\"%s\"\n",
 						slapi_sdn_get_dn(these[j]));
 				continue;
+			} else {
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+						state->plugin_desc->spd_id,
+						"derefx: reading entry "
+						"\"%s\" (%d)\n",
+						slapi_sdn_get_dn(these[j]), i);
 			}
 			/* Pull up the value set. */
 			if (slapi_vattr_values_get(entry, attrs[0], &values,
@@ -1131,6 +1118,12 @@ format_derefx(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 						continue;
 					}
 					format_add_bv_list(&choices, bval);
+					slapi_log_error(SLAPI_LOG_PLUGIN,
+							state->plugin_desc->spd_id,
+							"derefx: found value "
+							"\"%.*s\" in \"%s\"\n",
+							bval->bv_len,
+							bval->bv_val, dn);
 				}
 			}
 			slapi_vattr_values_free(&values, &actual_attr,
