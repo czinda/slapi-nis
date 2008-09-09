@@ -327,7 +327,7 @@ format_add_ref_attr_list(struct format_ref_attr_list ***list,
 		for (j = 0; names[j] != NULL; j++) {
 			continue;
 		}
-		ret[i]->links = malloc(sizeof(*ret[i]->links) * j);
+		ret[i]->links = malloc(sizeof(*(ret[i]->links)) * j);
 		if (ret[i]->links == NULL) {
 			format_free_ref_attr_list(ret);
 			return *list;

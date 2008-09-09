@@ -758,7 +758,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 	struct backend_shr_set_data *set_data;
 	struct backend_shr_update_references_cbdata *cbdata;
 	Slapi_DN *referred_to_sdn, **these_entries, **prev_entries;
-	Slapi_DN **ref_bases;
+	Slapi_DN **ref_bases, **these_bases;
 	Slapi_ValueSet *values;
 	Slapi_Value *value;
 	char **ref_attrs, *actual_attr, *filter, **set_bases, *attrs[2];
@@ -869,12 +869,16 @@ backend_shr_update_references_cb(const char *group, const char *set,
 	for (i = 0;
 	     (ref_attr_list != NULL) && (ref_attr_list[i] != NULL);
 	     i++) {
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				state->plugin_desc->spd_id,
+				"updating derefx[%d] references for \"%s\"\n",
+				i, slapi_entry_get_ndn(cbdata->e));
 		ref_attr = ref_attr_list[i];
 		these_entries = NULL;
 		prev_entries = NULL;
 		format_add_sdn_list(&these_entries,
 				    slapi_entry_get_dn(cbdata->e));
-		for (j = ref_attr->n_links - 1;
+		for (j = ref_attr->n_links - 2;
 		     (j >= 0) && (these_entries != NULL);
 		     j--) {
 			/* If it's the first attribute, we can use the map's
@@ -887,13 +891,25 @@ backend_shr_update_references_cb(const char *group, const char *set,
 			} else {
 				/* Search the recorded parent locations. */
 				map_filter = NULL;
-				ref_bases = ref_attr->links[j].base_sdn_list;
+				ref_bases = ref_attr->links[j - 1].base_sdn_list;
 			}
+			these_bases = ref_attr->links[j].base_sdn_list;
 			attrs[0] = ref_attr->links[j].attribute;
 			attrs[1] = NULL;
 			/* Search for entries which would be predecessors in
 			 * the path to this entry. */
+			slapi_log_error(SLAPI_LOG_PLUGIN,
+					state->plugin_desc->spd_id,
+					"searching for references through "
+					"\"%s\" (link=%d)\n",
+					attrs[0], j);
 			for (k = 0; these_entries[k] != 0; k++) {
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+						state->plugin_desc->spd_id,
+						"searching for references to "
+						"\"%s\" (link=%d)\n",
+						slapi_sdn_get_ndn(these_entries[k]),
+						j);
 				/* Build the search filter. */
 				filter = backend_build_filter(state,
 							      these_entries[k],
@@ -905,6 +921,12 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				     (ref_bases != NULL) &&
 				     (ref_bases[l] != NULL);
 				     l++) {
+					slapi_log_error(SLAPI_LOG_PLUGIN,
+							state->plugin_desc->spd_id,
+							"searching from \"%s\""
+							" for \"%s\"\n",
+							slapi_sdn_get_ndn(ref_bases[l]),
+							filter);
 					slapi_search_internal_set_pb(cbdata->pb,
 								     slapi_sdn_get_ndn(ref_bases[l]),
 								     LDAP_SCOPE_SUBTREE,
@@ -921,6 +943,34 @@ backend_shr_update_references_cb(const char *group, const char *set,
 									  backend_shr_note_entry_sdn_cb,
 									  NULL);
 				}
+#if 1
+				for (l = 0;
+				     (these_bases != NULL) &&
+				     (these_bases[l] != NULL);
+				     l++) {
+					slapi_log_error(SLAPI_LOG_PLUGIN,
+							state->plugin_desc->spd_id,
+							"searching from \"%s\""
+							" for \"%s\"\n",
+							slapi_sdn_get_ndn(these_bases[l]),
+							filter);
+					slapi_search_internal_set_pb(cbdata->pb,
+								     slapi_sdn_get_ndn(these_bases[l]),
+								     LDAP_SCOPE_SUBTREE,
+								     filter,
+								     NULL,
+								     FALSE,
+								     NULL,
+								     NULL,
+								     state->plugin_identity,
+								     0);
+					slapi_search_internal_callback_pb(cbdata->pb,
+									  &these_entries,
+									  NULL,
+									  backend_shr_note_entry_sdn_cb,
+									  NULL);
+				}
+#endif
 			}
 			/* Back up to process the list of predecessors. */
 			format_free_sdn_list(these_entries);
@@ -931,8 +981,19 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				format_free_sdn_list(ref_bases);
 			}
 		}
-		/* In case we somehow got predecessors by mistake, clean up
-		 * that list. */
+		/* Walk the last list of predecessors and update any related
+		 * entries in this map. */
+		for (j = 0;
+		     (these_entries != NULL) && (these_entries[j] != NULL);
+		     j++) {
+			ndn = slapi_sdn_get_ndn(these_entries[j]);
+			if (!map_data_check_entry(state, group, set, ndn)) {
+				continue;
+			}
+			backend_shr_set_config_entry_set_one_dn(state,
+								ndn,
+								set_data->self);
+		}
 		format_free_sdn_list(these_entries);
 	}
 	return TRUE;
