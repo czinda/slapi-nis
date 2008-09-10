@@ -31,7 +31,7 @@ struct backend_shr_set_data {
 	char *group, *set, **bases, *entry_filter;
 	char **ref_attrs;
 	struct format_inref_attr **inref_attrs;
-	struct format_ref_attr_list **ref_attr_list;
+	struct format_ref_attr_list **ref_attr_list, **inref_attr_list;
 	struct backend_set_data *self;
 };
 
