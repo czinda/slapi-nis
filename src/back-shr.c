@@ -737,7 +737,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 		     i++) {
 			filter_size += (strlen("(=)") +
 					strlen(ref_attrs[i]) +
-					strlen(ndn));
+					strlen(tndn));
 		}
 		filter = malloc(filter_size);
 		if (filter == NULL) {
