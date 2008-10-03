@@ -46,7 +46,7 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
-* Wed Aug  6 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8.1-1
+* Fri Oct  3 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8.1-1
 - update to 0.8.1 to fix a heap corruption (Rich Megginson)
 
 * Wed Aug  6 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8-1
