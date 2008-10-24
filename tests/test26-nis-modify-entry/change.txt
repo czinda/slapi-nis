@@ -1,4 +1,0 @@
-modifying entry "uid=user1, cn=Users1, cn=Accounts, dc=example, dc=com"
-
-modifying entry "uid=user2c, cn=Users2, cn=Accounts, dc=example, dc=com"
-

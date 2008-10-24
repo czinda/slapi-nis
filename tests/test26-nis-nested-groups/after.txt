@@ -4,8 +4,8 @@ users
 test
 users
 contents of example.com:test:
-group1	user1
-group2	user2c,user1
+group1	user2a
+group2	group1-fake-uid,user2b,user2a
 contents of example.com:users:
 user1	user1:user1
 user1a	user1a:User 1 A

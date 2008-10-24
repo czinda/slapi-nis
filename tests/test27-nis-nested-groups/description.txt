@@ -1,1 +1,1 @@
-nested group memberships (group->user)
+nested group memberships (group->member)

@@ -19,6 +19,7 @@ gidNumber: 1002
 dn: cn=group2, cn=Groups1, cn=Accounts, dc=example, dc=com
 objectClass: posixgroup
 objectClass: extensibleObject
+cn: group2
 uid: group2-fake-uid
 gidNumber: 1003
 member: cn=group1, cn=Groups1, cn=Accounts, dc=example, dc=com
