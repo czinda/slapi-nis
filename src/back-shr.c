@@ -905,7 +905,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 	     i++) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
-				"updating derefx[%d] references for \"%s\"\n",
+				"updating deref_r[%d] references for \"%s\"\n",
 				i, slapi_entry_get_ndn(cbdata->e));
 		ref_attr = ref_attr_list[i];
 		these_entries = NULL;
@@ -1073,7 +1073,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 	     i++) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
-				"updating referredx[%d] references for "
+				"updating referred_r[%d] references for "
 				"\"%s\"\n",
 				i, slapi_entry_get_ndn(cbdata->e));
 		inref_attr = inref_attr_list[i];
