@@ -19,7 +19,7 @@
  *
  */
 
-#include "../../config.h"
+#include "../../src/config.h"
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netdb.h>
