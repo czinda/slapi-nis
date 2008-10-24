@@ -359,6 +359,32 @@ need to escape the double-quote using a '\' character.  Naturally the
       %deref("member","foo") ->          (when a list is acceptable)
       %deref("member","uid") -> FAIL     (when a single value is required)
       %deref("member","uid") -> bob,pete (when a list is acceptable)
+  * deref_r(ATTRIBUTE[,OTHERATTRIBUTE[...]],VALUEATTRIBUTE)
+    - Looks for entries named by this entry's ATTRIBUTE, and then by
+      those entries' ATTRIBUTE, repeating the search no more entries to
+      find named by ATTRIBUTE.  Then searches for entries named by that
+      set's OTHERATTRIBUTE, similarly repeating until a complete set of
+      entries is obtained, repeating the process for listed attribute
+      except the last.  The VALUEATTRIBUTE of every entry examined along
+      the way will be returned.
+    - Example (examining "cn=group"):
+        dn: cn=group
+	member: cn=othergroup
+	member: uid=bob
+        -
+        dn: cn=othergroup
+	member: uid=pete
+	uid: bogus
+        -
+	dn: uid=bob
+	uid: bob
+        -
+	dn: uid=pete
+	uid: pete
+      %deref_r("member","foo") -> FAIL     (when a single value is required)
+      %deref_r("member","foo") ->          (when a list is acceptable)
+      %deref_r("member","uid") -> FAIL     (when a single value is required)
+      %deref_r("member","uid") -> bogus,bob,pete (when a list is acceptable)
   * referred(MAP,THATATTRIBUTE,THATOTHERATTRIBUTE)
     - Creates a separated list of the values of THATOTHERATTRIBUTE for
       directory entries which have entries in the current domain in the
@@ -379,6 +405,32 @@ need to escape the double-quote using a '\' character.  Naturally the
       %referred("people","memberof","foo") ->       (when a list is acceptable)
       %referred("people","memberof","uid") -> FAIL  (when a single value is required)
       %referred("people","memberof","uid") -> bob,pete (when a list is acceptable)
+  * referred_r(MAP,ATTRIBUTE[,OTHERMAP,OTHERATTRIBUTE[,...],VALUEATTRIBUTE)
+    - Searches for entries in the current domain in both the current map
+      and MAP which refer to this entry using ATTRIBUTE, searching for
+      entries in the current map and MAP for the resulting entries,
+      until a complete set is formed.  Then searches for entries in MAP
+      and OTHERMAP which refer to entries in this set, repeating the
+      process until a new set is formed.  The value of VALUEATTRIBUTE
+      for every entry encountered will be returned.  Will fail if used
+      in a context where a single value is required.
+    - Example (examining "cn=group"):
+        dn: cn=group
+        -
+        dn: cn=othergroup
+	memberOf: cn=group
+	-
+	dn: uid=bob
+	uid: bob
+	memberOf: cn=group
+        -
+	dn: uid=pete
+	uid: pete
+	memberOf: cn=othergroup
+      %referred("people","memberof","foo") -> FAIL  (when a single value is required)
+      %referred("people","memberof","foo") ->       (when a list is acceptable)
+      %referred("people","memberof","uid") -> FAIL  (when a single value is required)
+      %referred("people","memberof","uid") -> bob,pete (when a list is acceptable)
   * merge(SEPARATOR,EXPRESSION[,...])
     - Evaluates and then creates a list using multiple expressions which
       can evaluate to either single values or lists.
@@ -394,3 +446,14 @@ need to escape the double-quote using a '\' character.  Naturally the
 	dn: uid=pete
 	uid: pete
       %merge(",","%{membername}","%deref(\"member\",\"uid\")") -> jim,bob,pete
+  * ifelse(EXPRESSION,VALUE,MATCH,NOMATCH)
+    - Evaluates EXPRESSION and VALUE and compares the two.  If they produce
+      the same result, evaluate and return MATCH, otherwise evaluate and
+      return NOMATCH.  If either EXPRESSION or VALUE (or MATCH or NOMATCH,
+      as appropriate) can not be evaluated, fails to evaluate.
+    - Example (examining "cn=group"):
+        dn: cn=group
+	membername: jim
+	member: uid=bob
+	member: uid=pete
+      %ifelse("%match(\"%{member}\",\"uid=bob\")","uid=bob","yes","no") -> yes
