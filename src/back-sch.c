@@ -122,6 +122,9 @@ backend_copy_set_config(const struct backend_set_data *data)
 	ret->common.ref_attrs = data->common.ref_attrs ?
 				format_dup_attr_list(data->common.ref_attrs) :
 				NULL;
+	ret->common.ref_attr_list = data->common.ref_attr_list ?
+				    format_dup_ref_attr_list(data->common.ref_attr_list) :
+				    NULL;
 	ret->common.inref_attrs = data->common.inref_attrs ?
 				  format_dup_inref_attrs(data->common.inref_attrs) :
 				  NULL;
