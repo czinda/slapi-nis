@@ -5,7 +5,9 @@ test
 users
 contents of example.com:test:
 group1	is-not-group2 ifeq-handles-bogus-attrs-correctly
+group1-alternate-name	is-not-group2 ifeq-handles-bogus-attrs-correctly
 group2	is-group2 ifeq-handles-bogus-attrs-correctly
+group2-alternate-name	is-group2 ifeq-handles-bogus-attrs-correctly
 contents of example.com:users:
 user1	user1:user1
 user1a	user1a:User 1 A
