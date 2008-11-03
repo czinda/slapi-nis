@@ -446,14 +446,19 @@ need to escape the double-quote using a '\' character.  Naturally the
 	dn: uid=pete
 	uid: pete
       %merge(",","%{membername}","%deref(\"member\",\"uid\")") -> jim,bob,pete
-  * ifelse(EXPRESSION,VALUE,MATCH,NOMATCH)
-    - Evaluates EXPRESSION and VALUE and compares the two.  If they produce
-      the same result, evaluate and return MATCH, otherwise evaluate and
-      return NOMATCH.  If either EXPRESSION or VALUE (or MATCH or NOMATCH,
-      as appropriate) can not be evaluated, fails to evaluate.
+  * ifeq(ATTRIBUTE,VALUE,MATCH,NOMATCH)
+    - Evaluates VALUE and compares it to the entry's values for ATTRIBUTE.
+      If there is at least one value which is considered equal according to
+      the matching rules for ATTRIBUTE, evaluate and return MATCH, otherwise
+      evaluate and return NOMATCH.  If VALUE can not be evaluated, fails to
+      evaluate.  If MATCH or NOMATCH (whichever is appropriate) can not be
+      evaluated, fails to evaluate.
     - Example (examining "cn=group"):
         dn: cn=group
+	cn: group
 	membername: jim
 	member: uid=bob
 	member: uid=pete
-      %ifelse("%match(\"%{member}\",\"uid=bob\")","uid=bob","yes","no") -> yes
+      %ifeq("membername","jim","yes","no") -> yes
+      %ifeq("membername","jeff","yes","no") -> no
+      %ifeq("madeup","jeff","yes","no") -> no

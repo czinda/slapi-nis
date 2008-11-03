@@ -2128,71 +2128,77 @@ format_regsub(struct plugin_state *state,
 				    "format_regsub", format_regsub_cb);
 }
 
-/* If the expression given by the first argument evaluates to the value given
- * in the second, return the third, else return the fourth. */
+/* If the attribute given by the first argument is equal to the value given in
+ * the second, return the third, else return the fourth.  We used to allow an
+ * expression instead of an attribute name, but then it was never clear how
+ * exactly we needed to do the comparison check (specifically,
+ * case-sensitivity). */
 static int
-format_ifelse(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
-	      const char *group, const char *set,
-	      const char *args, const char *disallowed,
-	      char *outbuf, int outbuf_len,
-	      struct format_choice **outbuf_choices,
-	      char ***ref_attrs, struct format_inref_attr ***inref_attrs,
-	      struct format_ref_attr_list ***ref_attr_list,
-	      struct format_ref_attr_list ***inref_attr_list)
+format_ifeq(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
+	    const char *group, const char *set,
+	    const char *args, const char *disallowed,
+	    char *outbuf, int outbuf_len,
+	    struct format_choice **outbuf_choices,
+	    char ***ref_attrs, struct format_inref_attr ***inref_attrs,
+	    struct format_ref_attr_list ***ref_attr_list,
+	    struct format_ref_attr_list ***inref_attr_list)
 {
-	int ret, argc;
-	unsigned int expression_len, value_len, result_len;
-	char **argv, *expression, *value, *result;
+	int ret, argc, i;
+	unsigned int length, *lengths;
+	char **argv, **values, *result;
 	bool_t matched;
+	struct berval bv;
+	Slapi_Value *value;
 
 	ret = format_parse_args(state, args, &argc, &argv);
 	if (argc < 1) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"ifelse: error parsing arguments\n");
+				"ifeq: error parsing arguments\n");
 		return -EINVAL;
 	}
 	if (argc != 4) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"ifelse: expected four arguments (got %d)\n",
+				"ifeq: expected four arguments (got %d)\n",
 				argc);
+		format_free_parsed_args(argv);
 		return -EINVAL;
 	}
-	expression = format_get_data(state, e, group, set, argv[0],
-				     disallowed,
+	values = format_get_data_set(state, e, group, set,
+				     argv[1], disallowed,
 				     ref_attrs, inref_attrs,
 				     ref_attr_list, inref_attr_list,
-				     &expression_len);
-	if (expression == NULL) {
+				     &lengths);
+	if (values == NULL) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"ifelse: error evaluating \"%s\"\n", argv[0]);
+				"ifeq: error evaluating \"%s\"\n", argv[1]);
 		format_free_parsed_args(argv);
 		return -EINVAL;
 	}
-	value = format_get_data(state, e, group, set, argv[1],
-				disallowed,
-				ref_attrs, inref_attrs,
-				ref_attr_list, inref_attr_list,
-				&value_len);
-	if (value == NULL) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"ifelse: error evaluating \"%s\"\n", argv[1]);
-		format_free_data(expression);
-		format_free_parsed_args(argv);
-		return -EINVAL;
+
+	matched = FALSE;
+	value = slapi_value_new();
+	for (i = 0; values[i] != NULL; i++) {
+		bv.bv_val = values[i];
+		bv.bv_len = lengths[i];
+		slapi_value_set_berval(value, &bv);
+		if ((slapi_vattr_value_compare(e, argv[0], value,
+					       &ret, 0) == 0) &&
+		    (ret == 1)) {
+			matched = TRUE;
+			break;
+		}
 	}
-	matched = (expression_len == value_len) &&
-	          (memcmp(expression, value, value_len) == 0);
+	slapi_value_free(&value);
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-			"ifelse: \"%s\" %s \"%s\"\n",
-			expression, matched ? "matches" : "doesn't match",
-			value);
-	format_free_data(expression);
-	format_free_data(value);
+			"ifeq: \"%s\" %s \"%s\"\n",
+			argv[0], matched ? "matches" : "doesn't match",
+			argv[1]);
+	format_free_data_set(values, lengths);
 	result = format_get_data(state, e, group, set, argv[matched ? 2 : 3],
 				 disallowed,
 				 ref_attrs, inref_attrs,
 				 ref_attr_list, inref_attr_list,
-				 &result_len);
+				 &length);
 	if (result == NULL) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"ifelse: error evaluating \"%s\"\n",
@@ -2201,14 +2207,15 @@ format_ifelse(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		return -EINVAL;
 	}
 	format_free_parsed_args(argv);
-	if ((int) result_len > outbuf_len) {
+	if ((int) length > outbuf_len) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 				"ifelse: out of space\n");
+		format_free_data(result);
 		return -ENOBUFS;
 	}
-	memcpy(outbuf, result, result_len);
+	memcpy(outbuf, result, length);
 	format_free_data(result);
-	return result_len;
+	return length;
 }
 
 /* Choose a formatting function by name. */
@@ -2238,7 +2245,7 @@ format_lookup_fn(const char *fnname)
 		{"match", format_match},
 		{"regmatch", format_regmatch},
 		{"regsub", format_regsub},
-		{"ifelse", format_ifelse},
+		{"ifeq", format_ifeq},
 	};
 	for (i = 0; i < sizeof(fns) / sizeof(fns[0]); i++) {
 		if ((fns[i].name != NULL) &&
