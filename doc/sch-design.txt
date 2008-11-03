@@ -271,8 +271,8 @@ need to escape the double-quote using a '\' character.  Naturally the
       %referred("people","memberof","uid") -> FAIL  (when a single value is required)
       %referred("people","memberof","uid") -> bob,pete (when a list is acceptable)
   * merge(SEPARATOR,EXPRESSION[,...])
-    - Evaluates and then creates a list using multiple expressions which
-      can evaluate to either single values or lists.
+    - Evaluates and then creates a single value using multiple expressions
+      which can evaluate to either single values or lists.
     - Example (examining "cn=group"):
         dn: cn=group
 	membername: jim
@@ -285,6 +285,17 @@ need to escape the double-quote using a '\' character.  Naturally the
 	dn: uid=pete
 	uid: pete
       %merge(",","%{membername}","%deref(\"member\",\"uid\")") -> jim,bob,pete
+  * collect(EXPRESSION[,...])
+    - Evaluates each EXPRESSION in turn, creating a single list using all of
+      the values which are produced by evaluating every expression.
+    - Example (examining "cn=group"):
+        dn: cn=group
+	cn: group
+	membername: jim
+	member: uid=bob
+	member: uid=pete
+      %collect("%{member}","%{membername}") -> ["uid=bob","uid=pete","jim"] (when a list is acceptable)
+      %collect("%{member}","%{membername}") -> FAIL (when a list is not acceptable)
   * ifeq(ATTRIBUTE,VALUE,MATCH,NOMATCH)
     - Evaluates VALUE and compares it to the entry's values for ATTRIBUTE.
       If there is at least one value which is considered equal according to
