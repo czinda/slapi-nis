@@ -13,7 +13,6 @@ dn: cn=group1, cn=Groups1, cn=Accounts, dc=example, dc=com
 objectClass: posixgroup
 objectClass: extensibleObject
 cn: group1
-cn: group1-alternate-name
 uid: group1-fake-uid
 gidNumber: 1002
 
