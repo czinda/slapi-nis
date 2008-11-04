@@ -50,7 +50,7 @@ nsslapd-auditlog-maxlogsize: 100
 nsslapd-auditlog-logrotationtime: 1
 nsslapd-auditlog-logrotationtimeunit: day
 nsslapd-rootdn: cn=Directory Manager
-nsslapd-maxdescriptors: 1024
+nsslapd-maxdescriptors: 768
 nsslapd-max-filter-nest-level: 40
 nsslapd-rootpw: {SSHA}I5PjkCi6hBa6qcemk39EqU2lZIdmFYk3JHR0MA==
 nsslapd-ldapifilepath: @abs_top_builddir@/tests/state/slapd-blade.socket
