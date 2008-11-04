@@ -281,7 +281,6 @@ format_add_ref_attr_list(struct format_ref_attr_list ***list,
 			 const char **names)
 {
 	struct format_ref_attr_list **ret;
-	struct slapi_dn **sdn_list;
 	unsigned int i;
 	int j;
 	if (format_find_ref_attr_list(*list, group, set, names) != NULL) {
@@ -1428,19 +1427,14 @@ format_referred_r(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		  struct format_ref_attr_list ***ref_attr_list,
 		  struct format_ref_attr_list ***inref_attr_list)
 {
-	int i, j, k, ret, argc, attrs_list_length, disposition, buffer_flags;
+	int i, j, k, ret, argc, attrs_list_length;
 	Slapi_PBlock *local_pb;
 	Slapi_DN **these_bases, **next_bases, **these_entries, **next_entries;
-	Slapi_Entry *entry;
-	Slapi_ValueSet *values;
-	Slapi_Value *value;
 	struct berval **choices;
-	const struct berval *bval;
 	struct format_referred_r_entry_cbdata entry_cbdata;
 	struct format_ref_attr_list *list;
 	char **argv, *attrs[2], *filter, *tndn, *attr;
-	char *actual_attr;
-	char *set_filter, **set_bases, *use_filter;
+	char *set_filter, **set_bases;
 	const char **attr_links, *ndn;
 
 	ret = format_parse_args(state, args, &argc, &argv);
@@ -2331,7 +2325,6 @@ format_link(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	unsigned int **lengths, length, max_length;
 	char **argv, ***values, *buffer, *p;
 	struct berval bv, **choices;
-	Slapi_Value *value;
 
 	ret = format_parse_args(state, args, &argc, &argv);
 	if (ret != 0) {

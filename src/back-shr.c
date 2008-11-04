@@ -795,7 +795,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 	struct format_ref_attr_list **inref_attr_list, *inref_attr;
 	struct format_ref_attr_list_link *this_attr_link, *prev_attr_link;
 	struct format_ref_attr_list_link *next_attr_link;
-	const char *ndn, *dn, *map_filter;
+	const char *ndn, *dn;
 	int i, j, k, l, disposition, buffer_flags, n_ref_attrs;
 
 	set_data = backend_data;
