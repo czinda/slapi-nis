@@ -1,0 +1,15 @@
+dn: cn=ng,cn=Schema Compatibility,cn=plugins,cn=config
+objectClass: top
+objectClass: extensibleObject
+cn: ng
+schema-compat-container-group: cn=compat, cn=Accounts, dc=example, dc=com
+schema-compat-container-rdn: cn=ng
+schema-compat-check-access: yes
+schema-compat-search-base: cn=ng,cn=accounts,dc=example,dc=com
+schema-compat-search-filter: !(cn=ng)
+schema-compat-entry-rdn: cn=%{cn}
+schema-compat-entry-attribute: objectclass=nisNetgroup
+schema-compat-entry-attribute: memberNisNetgroup=%deref_r("member","cn")
+schema-compat-entry-attribute: memberNisNetgroup=%referred_r("cn=ng","memberOf","cn")
+schema-compat-entry-attribute: nisNetgroupTriple=(%ifeq("allHostsFlag","TRUE","","%collect(\"%{externalHost}\",\"%deref_r(\\\"memberHosts\\\",\\\"fqdn\\\")\",\"%deref_r(\\\"memberHosts\\\",\\\"member\\\",\\\"fqdn\\\")\")"),%ifeq("allUsersFlag","TRUE","","%collect(\"%deref_r(\\\"memberUsers\\\",\\\"uid\\\")\",\"%deref_r(\\\"memberUsers\\\",\\\"member\\\",\\\"uid\\\")\")"),%{nisDomainName:-})
+
