@@ -7,6 +7,7 @@ YP="@abs_builddir@/clients/yp -p @test_nisport@"
 export YP
 LDIFSORT="@abs_builddir@/clients/ldifsort"
 export LDIFSORT
+VALGRIND="valgrind --leak-check=full --log-file=valgrind.log --num-callers=50"
 
 PORT=@test_ldapport@
 export PORT
@@ -62,6 +63,7 @@ startslapd() {
 		cat "$1" >> $TESTDIR/config/dse.ldif
 	fi
 	@NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV@=1 \
+	@TRACE_CMD@ \
 	$SLAPD -D $TESTDIR/config -i $STATEDIR/pid -w $STATEDIR/pid
 	if ! add -f $TESTDIR/config/userRoot.ldif > /dev/null 2> /dev/null ; then
 		local i
