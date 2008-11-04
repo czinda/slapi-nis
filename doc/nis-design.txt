@@ -457,6 +457,20 @@ need to escape the double-quote using a '\' character.  Naturally the
 	member: uid=pete
       %collect("%{member}","%{membername}") -> ["uid=bob","uid=pete","jim"] (when a list is acceptable)
       %collect("%{member}","%{membername}") -> FAIL (when a list is not acceptable)
+  * link(EXPRESSION,PAD[,SEPARATOR,EXPRESSION,PAD[,...])
+    - Evaluates each EXPRESSION in turn, padding each list of values using the
+      corresponding PAD value until they are all the same length, and then
+      producing a value using the first values from each list (separated by
+      the corresponding SEPARATOR), then using the second values from each
+      list, continuing until all lists have been exhausted.
+    - Example (examining "cn=group"):
+        dn: cn=group
+	cn: group
+	membername: jim
+	member: uid=bob
+	member: uid=pete
+      %link("%{member}","?","/","%{membername}","?") -> ["uid=bob/jim","uid=pete/?"] (when a list is acceptable)
+      %link("%{member}","-","/","%{membername}","") -> FAIL (when a list is not acceptable)
   * ifeq(ATTRIBUTE,VALUE,MATCH,NOMATCH)
     - Evaluates VALUE and compares it to the entry's values for ATTRIBUTE.
       If there is at least one value which is considered equal according to
