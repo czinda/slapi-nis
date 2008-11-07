@@ -558,7 +558,7 @@ objectClass: top
 objectClass: nsSlapdPlugin
 objectClass: extensibleObject
 cn: Schema Compatibility
-nsslapd-pluginPath: /usr/src/local/slapi-nis/src/.libs/schemacompat-plugin.so
+nsslapd-pluginPath: @abs_top_builddir@/src/.libs/schemacompat-plugin.so
 nsslapd-pluginInitfunc: schema_compat_plugin_init
 nsslapd-pluginType: object
 nsslapd-pluginEnabled: on
