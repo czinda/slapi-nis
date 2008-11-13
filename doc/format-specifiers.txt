@@ -1,23 +1,45 @@
-=== Functions In Function Specifiers ===
+=== Function Specifiers ===
 
 Format specifiers can reference values of attributes in the entry which
 is currently being examined like so:
   %{attribute}
+
+The values of multiple attributes can be mixed together like so:
+  %{one_attribute}:%{another_attribute}
+
+Like shell variables, a reference to an attribute can specify a default
+value to be used in cases where the entry has no value for the specified
+attribute:
+  %{gecos:-%{cn:-}}
+
+Again, like shell variables, a reference can also specify an alternate
+value to be provided when the entry has a value (though this is not
+expected to be used as frequently) which should be overridden:
+  %{cn:+%{cn},,,}%{cn:-%{gecos}}
+
+Or to borrow a more real example:
+  %{uid}:*:%{uidNumber}:%{gidNumber}:%{gecos:-%{cn:-}}:%{homeDirectory:-/}:%{loginShell:-/bin/sh}
+
+Additional operators include "#", "##", "%", "%%", "/", "//", which
+operate in ways similar to their shell counterparts (with one notable
+exception being that patterns for the "/" operator can not currently be
+anchored to the beginning or end of the string).
 
 More built-in "function"s are available for importing values from other
 entries and combining them with data from the current entry.  Generally,
 function invocations look like this:
   %function(ARG1[,...])
 
-A function-like invocation expects a comma-separated list of
-double-quoted arguments.  Any arguments which themselves contain a
-double-quote need to escape the double-quote using a '\' character.
-Naturally the '\' this character itself also needs to be escaped
-whenever it appears.  Some functions can take expressions as arguments,
-allowing functions to operate on data after it has been acted on by
-other functions.
+A function invocation uses a comma-separated list of double-quoted
+arguments.  Any arguments which themselves contain a double-quote need
+to escape the double-quote using a '\' character.  Naturally, the '\'
+this character itself also needs to be escaped whenever it appears.
+Some functions can take expressions as arguments, allowing functions to
+operate on data after it has been acted on by other functions.
 
 === Implemented Functions ===
+
+
   * first(EXPRESSION[,DEFAULT])
     - Evaluates EXPRESSION, and if one or more values is available,
       provides the first value.  If no values result, then DEFAULT is
