@@ -961,6 +961,13 @@ dispatch_thread(struct wrapped_thread *t)
 		n_fds = i;
 		switch (poll(fds, n_fds, -1)) {
 		case -1:
+			switch (errno) {
+			case EINTR:
+				continue;
+				break;
+			default:
+				break;
+			}
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"done waiting\n");
