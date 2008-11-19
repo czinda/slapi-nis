@@ -1,5 +1,5 @@
 Name:		slapi-nis
-Version:	0.8.1
+Version:	0.8.2
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -46,6 +46,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Wed Nov 19 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8.2-1
+- update to 0.8.2 to remove a redundant read lock in the schema-compat plugin
+
 * Fri Oct  3 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8.1-1
 - update to 0.8.1 to fix a heap corruption (Rich Megginson)
 

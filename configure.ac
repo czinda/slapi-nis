@@ -1,4 +1,4 @@
-AC_INIT(slapi-nis,0.8.1)
+AC_INIT(slapi-nis,0.8.2)
 AM_INIT_AUTOMAKE(foreign)
 AC_PROG_LIBTOOL
 AM_CONDITIONAL(GCC,[test x$GCC = xyes])

@@ -909,31 +909,18 @@ backend_group_check_scope_cb(const char *group, void *cb_data)
 }
 
 static bool_t
-backend_check_scope(struct plugin_state *state, const char *target)
+backend_check_scope_pb(Slapi_PBlock *pb)
 {
 	struct backend_group_check_scope_cbdata cbdata;
 
-	cbdata.state = state;
-	cbdata.target = target;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
+	slapi_pblock_get(pb, SLAPI_TARGET_DN, &cbdata.target);
 	cbdata.target_dn = slapi_sdn_new_dn_byval(cbdata.target);
 	cbdata.ours = FALSE;
-	map_rdlock();
 	map_data_foreach_domain(cbdata.state, backend_group_check_scope_cb,
 				&cbdata);
-	map_unlock();
 	slapi_sdn_free(&cbdata.target_dn);
 	return cbdata.ours;
-}
-
-static bool_t
-backend_check_scope_pb(Slapi_PBlock *pb)
-{
-	struct plugin_state *state;
-	char *target;
-
-	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
-	slapi_pblock_get(pb, SLAPI_TARGET_DN, &target);
-	return backend_check_scope(state, target);
 }
 
 static int
