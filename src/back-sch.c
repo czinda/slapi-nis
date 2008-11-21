@@ -811,6 +811,16 @@ static int
 backend_search_cb(Slapi_PBlock *pb)
 {
 	struct backend_search_cbdata cbdata;
+#if 0
+	Slapi_Operation *op;
+	/* If we were called to service an internal search (made by us or any
+	 * other plugin), stop right here. */
+	op = NULL;
+	slapi_pblock_get(pb, SLAPI_OPERATION, &op);
+	if (slapi_operation_is_flag_set(op, OP_FLAG_INTERNAL)) {
+		return 0;
+	}
+#endif
 	memset(&cbdata, 0, sizeof(cbdata));
 	cbdata.pb = pb;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
@@ -1100,7 +1110,7 @@ backend_init_preop(Slapi_PBlock *pb, struct plugin_state *state)
 	if (slapi_pblock_set(pb, SLAPI_PLUGIN_PRE_COMPARE_FN,
 			     backend_compare_cb) != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error hooking up bind callback\n");
+				"error hooking up compare callback\n");
 	}
 	/* Intercept search requests and return the right data. */
 	if (slapi_pblock_set(pb, SLAPI_PLUGIN_PRE_SEARCH_FN,
