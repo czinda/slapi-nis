@@ -1,5 +1,6 @@
 EXTRA_DIST = COPYING STATUS slapi-nis.spec doc/*.txt doc/migrate-nis.sh doc/ypmaplist.py doc/*.ldif.in doc/index*.ldif
 SUBDIRS = src tests
+ACLOCAL_AMFLAGS=-I m4
 
 VERSION=@PACKAGE_VERSION@
 RELEASE=0
