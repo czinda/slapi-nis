@@ -989,8 +989,10 @@ format_deref(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	if (choices != NULL) {
 		format_add_choice(outbuf_choices, outbuf, choices);
 		format_free_bv_list(choices);
+		return 0;
+	} else {
+		return -ENOENT;
 	}
-	return 0;
 }
 
 /* For the first N-1 arguments, look up the entries matching DNs stored in the
