@@ -750,6 +750,9 @@ static int
 backend_search_cb(Slapi_PBlock *pb)
 {
 	struct backend_search_cbdata cbdata;
+	if (wrap_get_call_level() > 0) {
+		return 0;
+	}
 	cbdata.pb = pb;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_SEARCH_TARGET, &cbdata.target);
@@ -766,25 +769,17 @@ backend_search_cb(Slapi_PBlock *pb)
 	cbdata.closest_match = NULL;
 	cbdata.text = NULL;
 	cbdata.n_entries = 0;
-	/* If we were called to service one of our internal searches, stop
-	 * right here. */
-	if (backend_shr_is_caller(cbdata.state, cbdata.pb)) {
-		slapi_log_error(SLAPI_LOG_PLUGIN,
-				cbdata.state->plugin_desc->spd_id,
-				"ignoring self-started search from \"%s\" for "
-				"\"%s\" with scope %d\n",
-				cbdata.target, cbdata.strfilter, cbdata.scope);
-		return 0;
-	}
 	/* Okay, we can search. */
 	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata.state->plugin_desc->spd_id,
 			"searching from \"%s\" for \"%s\" with scope %d\n",
 			cbdata.target, cbdata.strfilter, cbdata.scope);
 	cbdata.target_dn = slapi_sdn_new_dn_byval(cbdata.target);
 	/* Walk the list of groups. */
+	wrap_inc_call_level();
 	map_rdlock();
 	map_data_foreach_domain(cbdata.state, backend_search_group_cb, &cbdata);
 	map_unlock();
+	wrap_dec_call_level();
 	/* If we "own" the search target DN, then we need to send a response. */
 	if (cbdata.answer) {
 		if (cbdata.matched || (cbdata.n_entries > 0)) {
@@ -927,6 +922,12 @@ static int
 backend_write_cb(Slapi_PBlock *pb)
 {
 	int ret;
+
+	if (wrap_get_call_level() > 0) {
+		return 0;
+	}
+
+	wrap_inc_call_level();
 	map_rdlock();
 	if (backend_check_scope_pb(pb)) {
 		slapi_send_ldap_result(pb, LDAP_INSUFFICIENT_ACCESS,
@@ -936,6 +937,8 @@ backend_write_cb(Slapi_PBlock *pb)
 		ret = 0;
 	}
 	map_unlock();
+	wrap_dec_call_level();
+
 	return ret;
 }
 
@@ -948,6 +951,11 @@ backend_bind_cb(Slapi_PBlock *pb)
 	struct berval *urls[] = {&ref, NULL};
 	const char *ndn;
 
+	if (wrap_get_call_level() > 0) {
+		return 0;
+	}
+
+	wrap_inc_call_level();
 	map_rdlock();
 	backend_locate(pb, &data);
 	if (data != NULL) {
@@ -974,6 +982,7 @@ backend_bind_cb(Slapi_PBlock *pb)
 		}
 	}
 	map_unlock();
+	wrap_dec_call_level();
 	return ret;
 }
 
@@ -981,6 +990,10 @@ static int
 backend_compare_cb(Slapi_PBlock *pb)
 {
 	int ret;
+	if (wrap_get_call_level() > 0) {
+		return 0;
+	}
+	wrap_inc_call_level();
 	map_rdlock();
 	if (backend_check_scope_pb(pb)) {
 		slapi_send_ldap_result(pb, LDAP_UNWILLING_TO_PERFORM,
@@ -990,6 +1003,7 @@ backend_compare_cb(Slapi_PBlock *pb)
 		ret = 0;
 	}
 	map_unlock();
+	wrap_dec_call_level();
 	return ret;
 }
 

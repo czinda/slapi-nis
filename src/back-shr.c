@@ -896,6 +896,12 @@ backend_shr_add_cb(Slapi_PBlock *pb)
 {
 	struct backend_add_entry_cbdata cbdata;
 
+	/* If we somehow recursed here from ourselves, just bail. */
+	if (wrap_get_call_level() > 0) {
+		return 0;
+	}
+
+	/* Read parameters from the pblock. */
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_ADD_TARGET, &cbdata.ndn);
 	slapi_pblock_get(pb, SLAPI_ENTRY_POST_OP, &cbdata.e);
@@ -916,6 +922,7 @@ backend_shr_add_cb(Slapi_PBlock *pb)
 
 	/* Add map entries which corresponded to this directory server
 	 * entry. */
+	wrap_inc_call_level();
 	map_wrlock();
 	if (!map_data_foreach_map(cbdata.state, NULL,
 				  backend_shr_add_entry_cb, &cbdata)) {
@@ -939,6 +946,7 @@ backend_shr_add_cb(Slapi_PBlock *pb)
 	backend_shr_update_references(cbdata.state, cbdata.e);
 
 	map_unlock();
+	wrap_dec_call_level();
 	return 0;
 }
 
@@ -991,6 +999,13 @@ backend_shr_modify_cb(Slapi_PBlock *pb)
 {
 	Slapi_DN *sdn;
 	struct backend_shr_modify_entry_cbdata cbdata;
+
+	/* If we somehow recursed here from ourselves, just bail. */
+	if (wrap_get_call_level() > 0) {
+		return 0;
+	}
+
+	/* Read parameters from the pblock. */
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_MODIFY_TARGET, &cbdata.ndn);
 	slapi_pblock_get(pb, SLAPI_MODIFY_MODS, &cbdata.mods);
@@ -1014,6 +1029,7 @@ backend_shr_modify_cb(Slapi_PBlock *pb)
 	}
 	/* Modify map entries which corresponded to this directory server
 	 * entry. */
+	wrap_inc_call_level();
 	map_wrlock();
 	if (!map_data_foreach_map(cbdata.state, NULL,
 				  backend_shr_modify_entry_cb, &cbdata)) {
@@ -1056,6 +1072,7 @@ backend_shr_modify_cb(Slapi_PBlock *pb)
 		slapi_sdn_free(&sdn);
 	}
 	map_unlock();
+	wrap_dec_call_level();
 	return 0;
 }
 
@@ -1110,9 +1127,17 @@ static int
 backend_shr_modrdn_cb(Slapi_PBlock *pb)
 {
 	struct backend_shr_modrdn_entry_cbdata cbdata;
+
+	/* If we somehow recursed here from ourselves, just bail. */
+	if (wrap_get_call_level() > 0) {
+		return 0;
+	}
+
+	/* Read parameters from the pblock. */
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_ENTRY_PRE_OP, &cbdata.e_pre);
 	slapi_pblock_get(pb, SLAPI_ENTRY_POST_OP, &cbdata.e_post);
+
 	/* Check for NULL entries, indicative of a failure elsewhere (?). */
 	if (cbdata.e_pre == NULL) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
@@ -1135,6 +1160,7 @@ backend_shr_modrdn_cb(Slapi_PBlock *pb)
 			cbdata.ndn_pre, cbdata.ndn_post);
 	/* Modify map entries which corresponded to this directory server
 	 * entry. */
+	wrap_inc_call_level();
 	map_wrlock();
 	if (!map_data_foreach_map(cbdata.state, NULL,
 				  backend_shr_modrdn_entry_cb, &cbdata)) {
@@ -1160,6 +1186,7 @@ backend_shr_modrdn_cb(Slapi_PBlock *pb)
 		backend_set_config_entry_add_cb(cbdata.e_post, cbdata.state);
 	}
 	map_unlock();
+	wrap_dec_call_level();
 	return 0;
 }
 
@@ -1199,6 +1226,13 @@ static int
 backend_shr_delete_cb(Slapi_PBlock *pb)
 {
 	struct backend_shr_delete_entry_cbdata cbdata;
+
+	/* If we somehow recursed here from ourselves, just bail. */
+	if (wrap_get_call_level() > 0) {
+		return 0;
+	}
+
+	/* Read parameters from the pblock. */
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
 	slapi_pblock_get(pb, SLAPI_DELETE_TARGET, &cbdata.ndn);
 	slapi_pblock_get(pb, SLAPI_ENTRY_PRE_OP, &cbdata.e);
@@ -1214,6 +1248,7 @@ backend_shr_delete_cb(Slapi_PBlock *pb)
 	}
 	/* Remove map entries which corresponded to this directory server
 	 * entry. */
+	wrap_inc_call_level();
 	map_wrlock();
 	if (!map_data_foreach_map(cbdata.state, NULL,
 				  backend_shr_delete_entry_cb, &cbdata)) {
@@ -1233,6 +1268,7 @@ backend_shr_delete_cb(Slapi_PBlock *pb)
 	 * refers to them. */
 	backend_shr_update_references(cbdata.state, cbdata.e);
 	map_unlock();
+	wrap_dec_call_level();
 	return 0;
 }
 
