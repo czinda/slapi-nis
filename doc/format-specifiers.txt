@@ -170,6 +170,9 @@ And here's how various expressions evaluate for ''cn=group'':
   %deref("member","foo") -> no values
   %deref("member","uid") -> (bob,pete)
 
+Because the plugin attempts to track updates, the ''THISATTRIBUTE''
+attribute should be indexed.
+
 === deref_r ===
 
   deref_r(''ATTRIBUTE''[,''OTHERATTRIBUTE''[...]],''VALUEATTRIBUTE'')
@@ -253,6 +256,9 @@ Here's another example:
 
   The result list is pulled from this set of entries.
 
+Because the plugin attempts to track updates, every attribute used here
+(except for ''VALUEATTRIBUTE'') should be indexed.
+
 === referred ===
 
   referred(''SET'',''THATATTRIBUTE'',''THATOTHERATTRIBUTE'')
@@ -280,6 +286,9 @@ And here's how various expressions evaluate for ''cn=group'', if
 
   %referred("SET","memberof","foo") -> no values
   %referred("SET","memberof","uid") -> (bob,pete)
+
+Because the plugin performs searches internally, ''THATATTRIBUTE''
+should be indexed.
 
 === referred_r ===
 
@@ -317,6 +326,9 @@ the entries with ''uid'' values are in a set named ''people'':
 
   %referred("people","memberof","foo") -> no values
   %referred("people","memberof","uid") -> (bob,pete)
+
+Because the plugin performs searches internally, every attribute used
+here (except for ''VALUEATTRIBUTE'') should be indexed.
 
 === merge ===
 
