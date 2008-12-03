@@ -21,7 +21,7 @@ cn=config tree:
     cn: NIS Server
     nsslapd-pluginPath: /usr/lib/dirsrv/plugins/nisserver-plugin.so
     nsslapd-pluginInitfunc: nis_plugin_init
-    nsslapd-pluginType: postoperation
+    nsslapd-pluginType: object
     nsslapd-pluginEnabled: on
     nsslapd-pluginDescription: NIS Server Plugin
     nsslapd-pluginVendor: redhat.com
