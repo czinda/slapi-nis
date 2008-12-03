@@ -929,10 +929,18 @@ backend_startup(struct plugin_state *state)
 }
 
 /* Set up our post-op callbacks. */
-void
-backend_init(Slapi_PBlock *pb, struct plugin_state *state)
+int
+backend_init_postop(Slapi_PBlock *pb, struct plugin_state *state)
 {
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"hooking up postoperation callbacks\n");
-	backend_shr_postop_init(pb, state);
+	return backend_shr_postop_init(pb, state);
+}
+
+int
+backend_init_internal_postop(Slapi_PBlock *pb, struct plugin_state *state)
+{
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"hooking up internal postoperation callbacks\n");
+	return backend_shr_internal_postop_init(pb, state);
 }
