@@ -856,6 +856,10 @@ backend_get_set_config(struct plugin_state *state,
 		domain, map, NIS_MAP_CONFIGURATION_FILTER);
 
 	/* Perform the search. */
+	slapi_log_error(SLAPI_LOG_PLUGIN,
+			state->plugin_desc->spd_id,
+			"searching from \"%s\" for \"%s\" for configuration\n",
+			state->plugin_base, filter);
 	pb = slapi_pblock_new();
 	slapi_search_internal_set_pb(pb,
 				     state->plugin_base,
