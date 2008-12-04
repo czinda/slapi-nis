@@ -1,5 +1,5 @@
 Name:		slapi-nis
-Version:	0.8.3
+Version:	0.8.4
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -46,6 +46,12 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Thu Dec  4 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8.4-1
+- update to 0.8.4 to fix:
+  - problems updating references, particularly those for %%referred() (#474478)
+  - inability to notice internal add/modify/modrdn/delete operations (really
+    this time) (#474426)
+
 * Wed Dec  3 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8.3-1
 - update to 0.8.3 to also notice and reflect changes caused by internal
   add/modify/modrdn/delete operations

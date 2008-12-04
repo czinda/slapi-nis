@@ -1,4 +1,4 @@
-AC_INIT(slapi-nis,0.8.3)
+AC_INIT(slapi-nis,0.8.4)
 AM_INIT_AUTOMAKE(foreign)
 AC_CONFIG_MACRO_DIR([m4])
 LT_INIT
