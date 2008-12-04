@@ -6,6 +6,7 @@ dn: cn=ng1,cn=ng,cn=compat,cn=accounts,dc=example,dc=com
 objectClass: nisNetgroup
 objectClass: top
 memberNisNetgroup: ng2
+memberNisNetgroup: ng3
 nisNetgroupTriple: (myhost.lab.com,steve_sss,oldnis.domain.com)
 nisNetgroupTriple: (guest1.vg.com,gorelock,oldnis.domain.com)
 nisNetgroupTriple: (guest2.vg.com,dev1,oldnis.domain.com)
