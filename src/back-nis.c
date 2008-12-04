@@ -838,6 +838,10 @@ backend_get_set_config(struct plugin_state *state,
 		domain, map, NIS_MAP_CONFIGURATION_FILTER);
 
 	/* Perform the search. */
+	slapi_log_error(SLAPI_LOG_PLUGIN,
+			state->plugin_desc->spd_id,
+			"searching from \"%s\" for \"%s\" for configuration\n",
+			state->plugin_base, filter);
 	pb = slapi_pblock_new();
 	slapi_search_internal_set_pb(pb,
 				     state->plugin_base,
@@ -911,10 +915,18 @@ backend_startup(struct plugin_state *state)
 }
 
 /* Set up our post-op callbacks. */
-void
-backend_init(Slapi_PBlock *pb, struct plugin_state *state)
+int
+backend_init_postop(Slapi_PBlock *pb, struct plugin_state *state)
 {
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"hooking up postoperation callbacks\n");
-	backend_shr_postop_init(pb, state);
+	return backend_shr_postop_init(pb, state);
+}
+
+int
+backend_init_internal_postop(Slapi_PBlock *pb, struct plugin_state *state)
+{
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"hooking up internal postoperation callbacks\n");
+	return backend_shr_internal_postop_init(pb, state);
 }
