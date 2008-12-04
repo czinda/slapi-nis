@@ -80,6 +80,24 @@ objectClass: top
 gidNumber: 3002
 cn: group1c
 
+dn: cn=group2a,cn=groups,cn=compat,cn=accounts,dc=example,dc=com
+objectClass: posixgroup
+objectClass: top
+gidNumber: 4001
+cn: group2a
+
+dn: cn=group2b,cn=groups,cn=compat,cn=accounts,dc=example,dc=com
+objectClass: posixgroup
+objectClass: top
+gidNumber: 4002
+cn: group2b
+
+dn: cn=group2c,cn=groups,cn=compat,cn=accounts,dc=example,dc=com
+objectClass: posixgroup
+objectClass: top
+gidNumber: 4002
+cn: group2c
+
 dn: cn=groups,cn=compat,cn=Accounts,dc=example,dc=com
 objectClass: extensibleObject
 cn: groups
