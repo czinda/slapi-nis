@@ -36,9 +36,9 @@ struct backend_shr_set_data {
 
 /* Startup/initialization functions called through the map. */
 void backend_startup(struct plugin_state *state);
-void backend_init(struct slapi_pblock *pb, struct plugin_state *state);
-void backend_init_preop(struct slapi_pblock *pb, struct plugin_state *state);
-void backend_init_postop(struct slapi_pblock *pb, struct plugin_state *state);
+int backend_init_preop(struct slapi_pblock *pb, struct plugin_state *state);
+int backend_init_postop(struct slapi_pblock *pb, struct plugin_state *state);
+int backend_init_internal_postop(struct slapi_pblock *pb, struct plugin_state *state);
 
 /* Read the server's name. */
 int backend_read_master_name(struct plugin_state *state, char **master);

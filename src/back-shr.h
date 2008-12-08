@@ -34,7 +34,8 @@ char **backend_shr_dup_strlist_unless_empty(char **strlist);
 void backend_shr_add_strlist(char ***strlist, const char *item);
 
 void backend_shr_startup(struct plugin_state *state, const char *set_filter);
-void backend_shr_postop_init(Slapi_PBlock *pb, struct plugin_state *state);
+int backend_shr_postop_init(Slapi_PBlock *pb, struct plugin_state *state);
+int backend_shr_internal_postop_init(Slapi_PBlock *pb, struct plugin_state *state);
 
 int backend_shr_set_config_entry_add(struct plugin_state *state,
 				     Slapi_Entry *e,
