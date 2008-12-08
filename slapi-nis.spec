@@ -1,5 +1,5 @@
 Name:		slapi-nis
-Version:	0.8.4
+Version:	0.8.5
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -46,6 +46,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Mon Dec  8 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8.5-1
+- update to 0.8.5 to suppress duplicate values for attributes in the schema
+  compatibility plugin
+
 * Thu Dec  4 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8.4-1
 - update to 0.8.4 to fix:
   - problems updating references, particularly those for %%referred() (#474478)
