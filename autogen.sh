@@ -1,5 +1,5 @@
 #!/bin/sh
-export CFLAGS="`rpm --eval '%{optflags}'` -Wall -Wimplicit -Wextra -Wuninitialized -Wno-unused"
+export CFLAGS="`rpm --eval '%{optflags}'` -Wall -Wimplicit -Wextra -Wuninitialized -Wno-unused -fstrict-aliasing"
 libarch=`gcc --print-multi-os-directory`
 usrlibarch=`cd /usr/lib/$libarch; /bin/pwd`
 libarch=`basename $usrlibarch`
