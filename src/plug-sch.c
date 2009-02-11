@@ -37,7 +37,6 @@
 #include <unistd.h>
 
 #include <rpc/rpc.h>
-#include <rpc/pmap_clnt.h>
 #include <rpcsvc/yp_prot.h>
 
 #ifdef HAVE_TCPD_H
