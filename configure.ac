@@ -84,6 +84,22 @@ dirsrv)
 esac
 AC_SUBST(LIBPTHREAD)
 
+AC_ARG_WITH(tirpc,
+	    AS_HELP_STRING([--with-tirpc],
+	    		   [explicitly enable or disable using libtirpc]),
+	    use_tirpc=$withval,
+	    use_tirpc=AUTO)
+if pkg-config libtirpc 2> /dev/null ; then
+	if test $use_tirpc != no ; then
+		AC_DEFINE(HAVE_TIRPC,1,[Define if you have libtirpc.])
+		PKG_CHECK_MODULES(TIRPC,libtirpc)
+	fi
+else
+	if test $use_tirpc = yes ; then
+		PKG_CHECK_MODULES(TIRPC,libtirpc)
+	fi
+fi
+
 mylibdir=`eval echo "$libdir" | sed "s,NONE,${ac_default_prefix},g"`
 mylibdir=`eval echo "$mylibdir" | sed "s,NONE,${ac_prefix},g"`
 case "$server" in
