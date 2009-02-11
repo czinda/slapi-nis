@@ -41,7 +41,6 @@
 #endif
 
 #include <rpc/rpc.h>
-#include <rpc/pmap_clnt.h>
 #include <rpcsvc/yp_prot.h>
 
 #include "disp-nis.h"
