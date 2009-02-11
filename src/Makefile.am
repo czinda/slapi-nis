@@ -18,6 +18,11 @@ sbin_PROGRAMS = nisserver-plugin-defs
 nisserver_plugin_defs_CFLAGS = $(AM_CFLAGS) -DDEFS_NIS_MAIN
 nisserver_plugin_defs_SOURCES = defs-nis.c
 
+noinst_PROGRAMS = portmap
+portmap_CFLAGS = $(AM_CFLAGS) -DPORTMAP_MAIN
+portmap_SOURCES = portmap.c
+
+nisserver_plugin_la_CFLAGS = $(AM_CFLAGS) $(TIRPC_CFLAGS)
 nisserver_plugin_la_SOURCES = \
 	back-nis.c \
 	backend.h \
@@ -39,7 +44,7 @@ nisserver_plugin_la_SOURCES = \
 	portmap.h \
 	wrap.c \
 	wrap.h
-nisserver_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBWRAP) -lnsl $(LIBPTHREAD)
+nisserver_plugin_la_LIBADD = $(RUNTIME_LIBS) $(TIRPC_LIBS) $(LIBWRAP) -lnsl $(LIBPTHREAD)
 
 schemacompat_plugin_la_SOURCES = \
 	back-sch.c \
