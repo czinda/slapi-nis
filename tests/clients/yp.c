@@ -322,14 +322,18 @@ usage(const char *argv0)
 int
 main(int argc, char **argv)
 {
-	int c, sock, port = 0, timeout = 60, ret;
+	int c, sock, port = 0, timeout = 60, ret, six;
 	FILE *output;
 	CLIENT *client;
 	struct timeval tv;
 	struct addrinfo *hostaddr, hints;
 	const char *host = NULL;
-	while ((c = getopt(argc, argv, "ch:p:t:")) != -1) {
+	six = 0;
+	while ((c = getopt(argc, argv, "6ch:p:t:")) != -1) {
 		switch (c) {
+		case '6':
+			six = 1;
+			break;
 		case 'c':
 			connected = 1;
 			break;
@@ -359,7 +363,7 @@ main(int argc, char **argv)
 	}
 	if (host != NULL) {
 		memset(&hints, 0, sizeof(hints));
-		hints.ai_family = AF_INET;
+		hints.ai_family = six ? AF_INET6 : AF_INET;
 		hints.ai_socktype = connected ? SOCK_STREAM : SOCK_DGRAM;
 		if (getaddrinfo(host, NULL, &hints, &hostaddr) != 0) {
 			perror("getaddrinfo");
@@ -373,10 +377,15 @@ main(int argc, char **argv)
 	memset(&timeout, 0, sizeof(timeout));
 	tv.tv_sec = timeout;
 	sock = RPC_ANYSOCK;
-	client = connected ? clnttcp_create(&server, YPPROG, YPVERS, &sock,
-					    0, 0) :
-			     clntudp_create(&server, YPPROG, YPVERS, tv,
-			     		    &sock);
+	client = six ?
+		 (connected ? clnttcp6_create(&server, YPPROG, YPVERS, &sock,
+					      0, 0) :
+			      clntudp6_create(&server, YPPROG, YPVERS, tv,
+			     		      &sock)) :
+		 (connected ? clnttcp_create(&server, YPPROG, YPVERS, &sock,
+					     0, 0) :
+			      clntudp_create(&server, YPPROG, YPVERS, tv,
+			     		     &sock));
 	if (client == NULL) {
 		fprintf(stderr, "error setting up RPC client\n");
 		return -1;
