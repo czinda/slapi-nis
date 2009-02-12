@@ -91,14 +91,22 @@ AC_ARG_WITH(tirpc,
 	    use_tirpc=AUTO)
 if pkg-config libtirpc 2> /dev/null ; then
 	if test $use_tirpc != no ; then
-		AC_DEFINE(HAVE_TIRPC,1,[Define if you have libtirpc.])
+		AC_DEFINE(HAVE_LIBTIRPC,1,[Define if you have libtirpc.])
 		PKG_CHECK_MODULES(TIRPC,libtirpc)
+	else
+		RPC_CFLAGS=
+		RPC_LIBS=-lnsl
 	fi
 else
 	if test $use_tirpc = yes ; then
 		PKG_CHECK_MODULES(TIRPC,libtirpc)
+	else
+		RPC_CFLAGS=
+		RPC_LIBS=-lnsl
 	fi
 fi
+AC_SUBST(RPC_CFLAGS)
+AC_SUBST(RPC_LIBS)
 
 mylibdir=`eval echo "$libdir" | sed "s,NONE,${ac_default_prefix},g"`
 mylibdir=`eval echo "$mylibdir" | sed "s,NONE,${ac_prefix},g"`
