@@ -27,6 +27,8 @@ bool_t portmap_register(const char *log_id, int resv_sock,
 			int family, int protocol, int port);
 bool_t portmap_unregister(const char *log_id, int resv_sock,
 			  int program, int version,
-			  int family, int protocol);
+			  int family, int protocol, int port);
+int portmap_create_client_socket(char *module, int but_not);
+int portmap_bind_resvport(int fd, int family, int but_not);
 
 #endif
