@@ -87,12 +87,11 @@ esac
 AC_SUBST(LIBPTHREAD)
 
 AC_ARG_WITH(tirpc,
-	    AS_HELP_STRING([--with-tirpc],
-	    		   [explicitly enable or disable using libtirpc]),
+	    AS_HELP_STRING([--with-tirpc], [use libtirpc]),
 	    use_tirpc=$withval,
-	    use_tirpc=AUTO)
+	    use_tirpc=no)
 if pkg-config libtirpc 2> /dev/null ; then
-	if test $use_tirpc != no ; then
+	if test $use_tirpc = yes ; then
 		AC_DEFINE(HAVE_LIBTIRPC,1,[Define if you have libtirpc.])
 		PKG_CHECK_MODULES(TIRPC,libtirpc)
 	else

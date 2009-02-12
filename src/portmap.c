@@ -169,11 +169,7 @@ portmap_register_work(const char *module, int client_sock,
 
 	/* Encode the message header and the call itself. */
 	xdr_callmsg(&portmap_xdrs, &msg);
-	portmap_length = xdr_getpos(&portmap_xdrs);
 	(*args_xdr)(&portmap_xdrs, args);
-	slapi_log_error(SLAPI_LOG_PLUGIN, log_id,
-			"encoded %d bytes of args\n",
-			xdr_getpos(&portmap_xdrs) - portmap_length);
 	portmap_length = xdr_getpos(&portmap_xdrs);
 	auth_destroy(auth);
 	xdr_destroy(&auth_xdrs);
