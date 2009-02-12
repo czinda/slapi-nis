@@ -97,7 +97,10 @@ plugin_startup(Slapi_PBlock *pb)
 		/* Kick off any other NIS servers on the local box. */
 		portmap_unregister(plugin_description.spd_id,
 				   state->pmap_client_socket,
-				   YPPROG, YPVERS, AF_INET);
+				   YPPROG, YPVERS, AF_INET, IPPROTO_TCP);
+		portmap_unregister(plugin_description.spd_id,
+				   state->pmap_client_socket,
+				   YPPROG, YPVERS, AF_INET, IPPROTO_UDP);
 		/* Register our listening ports. */
 		for (i = 0; i < state->n_listeners; i++) {
 			if (state->listener[i].pf != PF_INET) {
@@ -158,7 +161,10 @@ plugin_shutdown(Slapi_PBlock *pb)
 		/* Clear our registration with the portmapper. */
 		portmap_unregister(plugin_description.spd_id,
 				   state->pmap_client_socket,
-				   YPPROG, YPVERS, AF_INET);
+				   YPPROG, YPVERS, AF_INET, IPPROTO_TCP);
+		portmap_unregister(plugin_description.spd_id,
+				   state->pmap_client_socket,
+				   YPPROG, YPVERS, AF_INET, IPPROTO_UDP);
 	}
 	wrap_stop_thread(state->tid);
 	map_done(state);
@@ -252,6 +258,7 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 	struct plugin_state *state = NULL;
 	struct sockaddr_in sin;
 	struct sockaddr_in6 sin6;
+	struct sockaddr_un sockun;
 
 	state = malloc(sizeof(*state));
 	if (state == NULL) {
@@ -289,6 +296,29 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 #endif
 
 	/* Create a socket for use in communicating with the portmapper. */
+#ifdef HAVE_LIBTIRPC
+	sockfd = socket(PF_LOCAL, SOCK_STREAM, 0);
+	if (sockfd == -1) {
+		slapi_log_error(SLAPI_LOG_FATAL, state->plugin_desc->spd_id,
+				"error allocating portmap client socket\n");
+		goto failed;
+	}
+	memset(&sockun, 0, sizeof(sockun));
+	sockun.sun_family = AF_LOCAL;
+	strcpy(sockun.sun_path, _PATH_RPCBINDSOCK);
+	if (connect(sockfd, (struct sockaddr *) &sockun, sizeof(sockun)) != 0) {
+		if ((getenv(NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV) == NULL) ||
+		    !atol(getenv(NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV))) {
+			slapi_log_error(SLAPI_LOG_FATAL,
+					state->plugin_desc->spd_id,
+					"error connecting rpcbind client "
+					"socket to the service\n");
+			close(sockfd);
+			sockfd = -1;
+			goto failed;
+		}
+	}
+#else
 	sockfd = socket(PF_INET, SOCK_DGRAM, 0);
 	if (sockfd == -1) {
 		slapi_log_error(SLAPI_LOG_FATAL, state->plugin_desc->spd_id,
@@ -314,6 +344,7 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 		close(sockfd);
 		sockfd = -1;
 	}
+#endif
 	state->pmap_client_socket = sockfd;
 
 	/* We need to bind on privileged ports for both datagram and connected
