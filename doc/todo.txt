@@ -3,9 +3,6 @@
 * More tests.
 * Stop using an internal function to send the LDAP result for failed searches.
 * Reintroduce / and // operator support in attribute references.
-* Log messages at the right levels -- right now we log most everything at
-  level "plugin" which isn't useful until you crank up the log level to
-  ridiculous extremes.
 * Look at moving the schema compatibility plugin to using a private database,
   so that it doesn't have to store everything it has in memory, we get working
   indexing, and so on and so forth.
