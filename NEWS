@@ -1,0 +1,24 @@
+0.10	* IPv6 support for the NIS server plugin.
+	* Make the NIS server reject client requests which are too big.
+	* Expanded docs, including a NEWS file.
+0.9	* Added recursive attribute dereferencing using deref_r and referred_r.
+	* Added conditional support (ifeq), and more merging functions (link
+	  collect).
+	* More tests.
+	* Entries supplied by the Schema Compatibility plugin now provide these
+	  operational attributes:
+	  * createTimestamp
+	  * modifyTimestamp
+	  * creatorsName
+	  * modifiersName
+	  * entryDN
+	  * hasSubordinates
+0.8	* Added a quick start guide for the Schema Compatibility plugin.
+	* Tweak default format specifiers for the NIS Server plugin so that
+	  we ensure that we only ever return UID and GID values which are
+	  actually numbers.
+0.7	* Teach the NIS Server plugin to be able to produce multiple NIS
+	  map entries for a single directory server entry.
+	* Make the Schema Compatibility plugin warn if a result set is empty.
+	* Change match,regmatch,regsub to match against expressions, not just
+	  attribute names.
