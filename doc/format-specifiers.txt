@@ -406,7 +406,8 @@ And here's how an example expression evaluates for ''cn=group'':
   ifeq(''ATTRIBUTE'',''EXPRESSION'',''MATCH-EXPRESSION'',''NONMATCH-EXPRESSION'')
 
 Evaluates ''EXPRESSION'', and if the entry's ''ATTRIBUTE'' attribute
-matches the value provided by the expression, evaluates and returns
+matches the value provided by the expression (as determined by the
+server's matching rules for the attribute), evaluates and returns
 ''MATCH-EXPRESSION'', otherwise ''NONMATCH-EXPRESSION'' will be
 evaluated and returned.
 
