@@ -45,6 +45,18 @@ objectclass: extensibleObject
 @nisbaseattr@: @groups@, @mysuffix@
 nis-secure: no
 
+dn: @domainattr@=@mydomain@+@mapattr@=group.upg, cn=NIS Server, cn=plugins, cn=config
+objectclass: top
+objectclass: extensibleObject
+@domainattr@: @mydomain@
+@mapattr@: group.upg
+@nisbaseattr@: @people@, @mysuffix@
+nis-filter: (objectclass=posixAccount)
+nis-key-format: %{uid}
+nis-value-format: %{uid}:*:%{gidNumber}:%{uid}
+nis-secure: no
+nis-disallowed-chars: :,
+
 dn: @domainattr@=@mydomain@+@mapattr@=netid.byname, cn=NIS Server, cn=plugins, cn=config
 objectclass: top
 objectclass: extensibleObject
