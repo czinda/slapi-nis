@@ -41,6 +41,19 @@ schema-compat-entry-rdn: cn=%{cn}
 schema-compat-entry-attribute: objectclass=posixGroup
 schema-compat-entry-attribute: gidNumber=%{gidNumber}
 schema-compat-entry-attribute: memberUid=%{memberUid}
-schema-compat-entry-attribute: memberUid=%deref("member","uid")
+schema-compat-entry-attribute: memberUid=%deref_r("member","uid")
 schema-compat-entry-attribute: memberUid=%referred("ou=people","memberOf","uid")
+schema-compat-entry-attribute: memberUid=%referred_r("ou=group","memberOf","ou=people","memberOf","uid")
+
+dn: ou=upgroup, cn=Schema Compatibility, cn=plugins, cn=config
+objectClass: top
+objectClass: extensibleObject
+ou: upgroup
+schema-compat-container-group: cn=compat, @mysuffix@
+schema-compat-container-rdn: ou=upgroup
+schema-compat-search-base: @people@, @mysuffix@
+schema-compat-search-filter: objectclass=posixAccount
+schema-compat-entry-rdn: cn=%{uid}
+schema-compat-entry-attribute: objectclass=posixGroup
+schema-compat-entry-attribute: gidNumber=%{uidNumber}
 
