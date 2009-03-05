@@ -49,6 +49,9 @@ rm -rf $RPM_BUILD_ROOT
 * Wed Mar  4 2009 Nalin Dahyabhai <nalin@redhat.com> - 0.10-1
 - update to 0.10
 
+* Wed Feb 25 2009 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.9-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_11_Mass_Rebuild
+
 * Fri Nov  7 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.9-1
 - update to 0.9
 
