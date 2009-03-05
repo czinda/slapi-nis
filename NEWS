@@ -1,5 +1,6 @@
 0.10	* IPv6 support for the NIS server plugin.
 	* Make the NIS server reject client requests which are too big.
+	* Make the NIS defaults use recursive attribute functions.
 	* Expanded docs, including a NEWS file.
 0.9	* Added recursive attribute dereferencing using deref_r and referred_r.
 	* Added conditional support (ifeq), and more merging functions (link
