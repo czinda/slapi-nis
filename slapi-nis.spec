@@ -78,7 +78,7 @@ rm -rf $RPM_BUILD_ROOT
 - update to 0.8.2 to remove a redundant read lock in the schema-compat plugin
 
 * Fri Nov  7 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.9-1
- update to 0.9
+- update to 0.9
 
 * Fri Oct  3 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8.1-1
 - update to 0.8.1 to fix a heap corruption (Rich Megginson)
