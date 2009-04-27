@@ -70,13 +70,13 @@ rm -rf $RPM_BUILD_ROOT
   - inability to notice internal add/modify/modrdn/delete operations (really
     this time) (#474426)
 
-* Fri Nov  7 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.9-1
- update to 0.9
-
 * Wed Dec  3 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8.3-1
 - update to 0.8.3 to also notice and reflect changes caused by internal
   add/modify/modrdn/delete operations
  
+* Fri Nov  7 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.9-1
+ update to 0.9
+
 * Wed Nov 19 2008 Nalin Dahyabhai <nalin@redhat.com> - 0.8.2-1
 - update to 0.8.2 to remove a redundant read lock in the schema-compat plugin
 
