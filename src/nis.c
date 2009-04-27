@@ -74,7 +74,7 @@ nis_domain(struct plugin_state *state,
 		} else {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"domain(%s) -> %d (no reply)\n",
+					"domain(%s) -> %s (no reply)\n",
 					domain, *reply_bool ? "TRUE" : "FALSE");
 		}
 		map_unlock();
@@ -914,10 +914,10 @@ nis_process_request(struct plugin_state *state,
 	/* Now we know we've got a request to respond to. */
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			state->plugin_desc->spd_id,
-			"client request prog=%d,ver=%d,proc=%d\n",
-			request.rm_call.cb_prog,
-			request.rm_call.cb_vers,
-			request.rm_call.cb_proc);
+			"client request prog=%ld,ver=%ld,proc=%ld\n",
+			(long) request.rm_call.cb_prog,
+			(long) request.rm_call.cb_vers,
+			(long) request.rm_call.cb_proc);
 	xdrmem_create(&reply_xdrs, reply_buf, reply_buf_size, XDR_ENCODE);
 
 	/* Validate the client's credentials. */

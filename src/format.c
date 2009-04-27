@@ -3349,9 +3349,9 @@ format_get_data_set(struct plugin_state *state, Slapi_Entry *e,
 		for (i = 0; i < this_choice->n_values; i++) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"choice: %d at %d\n",
-					this_choice->values[i]->bv_len,
-					this_choice->offset - template);
+					"choice: %ld at %ld\n",
+					(long) this_choice->values[i]->bv_len,
+					(long) this_choice->offset);
 		}
 		combinations *= this_choice->n_values;
 	}

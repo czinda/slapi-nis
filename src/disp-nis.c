@@ -407,9 +407,10 @@ dispatch_reply_fragment_connected(struct plugin_state *state,
 	cdata->connected->client_outbuf_used += (4 + xdr_getpos(reply_xdrs));
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			state->plugin_desc->spd_id,
-			"queued stream reply (4+%d bytes), %d total in queue\n",
+			"queued stream reply (4+%d bytes), "
+			"%ld total in queue\n",
 			xdr_getpos(reply_xdrs),
-			cdata->connected->client_outbuf_used);
+			(long) cdata->connected->client_outbuf_used);
 	return TRUE;
 }
 /* Send an entire reply record at once. */
@@ -688,8 +689,8 @@ client_read(struct plugin_state *state, struct dispatch_client *client)
 		client->client_inbuf_used += count;
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
-				"have %d bytes from %d\n",
-				client->client_inbuf_used,
+				"have %ld bytes from %d\n",
+				(long) client->client_inbuf_used,
 				client->client_fd);
 		/* Check if we've got a complete fragment. */
 		if (client->client_inbuf_used < 4) {
@@ -713,9 +714,10 @@ client_read(struct plugin_state *state, struct dispatch_client *client)
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
 				"fragment is %d bytes long%s, "
-				"have %d bytes pending, on %d\n",
+				"have %ld bytes pending, on %d\n",
 				len, last ? " (last one)" : "",
-				client->client_inbuf_used, client->client_fd);
+				(long) client->client_inbuf_used,
+				client->client_fd);
 		if ((len + 4) <= client->client_inbuf_used) {
 			/* Got at least one fragment! */
 			nlen = len + client->client_query_size;
@@ -753,16 +755,16 @@ client_read(struct plugin_state *state, struct dispatch_client *client)
 				slapi_log_error(SLAPI_LOG_FATAL,
 						state->plugin_desc->spd_id,
 						"client request claims to be "
-						"%d bytes long, assuming it's "
+						"%ld bytes long, assuming it's "
 						"an error\n",
-						client->client_query_size);
+						(long) client->client_query_size);
 				client_set_closing(state, client);
 				return;
 			}
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"query is %d bytes long on %d\n",
-					client->client_query_size,
+					"query is %ld bytes long on %d\n",
+					(long) client->client_query_size,
 					client->client_fd);
 			/* We have a complete query.  Pass it on down. */
 			memset(&client_data, 0, sizeof(client_data));
@@ -801,8 +803,8 @@ client_write(struct plugin_state *state, struct dispatch_client *client)
 		if ((count != -1) || (errno != EAGAIN)) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
-					"error sending %d bytes to %d\n",
-					client->client_outbuf_used,
+					"error sending %ld bytes to %d\n",
+					(long) client->client_outbuf_used,
 					client->client_fd);
 			/* Fail, disconnect because we're out of sync. */
 			client_set_closing(state, client);
@@ -810,7 +812,8 @@ client_write(struct plugin_state *state, struct dispatch_client *client)
 		return;
 	}
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-			"sent %d bytes to %d\n", count, client->client_fd);
+			"sent %ld bytes to %d\n", (long) count,
+			client->client_fd);
 	if (count == client->client_outbuf_used) {
 		/* There's no more data to send. */
 		if (client->client_state == client_replying_final) {
@@ -847,8 +850,8 @@ client_write(struct plugin_state *state, struct dispatch_client *client)
 			client->client_outbuf_used - count);
 		client->client_outbuf_used -= count;
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"%d bytes to go for %d\n",
-				client->client_outbuf_used,
+				"%ld bytes to go for %d\n",
+				(long) client->client_outbuf_used,
 				client->client_fd);
 	}
 }

@@ -1569,14 +1569,14 @@ backend_shr_modrdn_cb(Slapi_PBlock *pb)
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				cbdata.state->plugin_desc->spd_id,
 				"renamed entry \"%s\" was a set\n",
-				cbdata.e_pre);
+				slapi_entry_get_ndn(cbdata.e_pre));
 		backend_set_config_entry_delete_cb(cbdata.e_pre, cbdata.state);
 	}
 	if (backend_shr_entry_is_a_set(cbdata.state, pb, cbdata.e_post)) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				cbdata.state->plugin_desc->spd_id,
 				"renamed entry \"%s\" is now a set\n",
-				cbdata.e_post);
+				slapi_entry_get_ndn(cbdata.e_post));
 		backend_set_config_entry_add_cb(cbdata.e_post, cbdata.state);
 	}
 	map_unlock();
