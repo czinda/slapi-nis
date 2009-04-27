@@ -436,6 +436,10 @@ map_match(struct plugin_state *state,
 	struct map *map;
 	struct map_entry *entry;
 	unsigned int key_index;
+	*value_len = 0;
+	*value = NULL;
+	*id = NULL;
+	*backend_data = NULL;
 	map = map_data_find_map(state, domain_name, map_name);
 	if (map == NULL) {
 		return FALSE;
@@ -465,6 +469,12 @@ map_match_id(struct plugin_state *state,
 {
 	struct map *map;
 	struct map_entry *entry;
+	*key_len = 0;
+	*key = NULL;
+	*value_len = 0;
+	*value = NULL;
+	*id = NULL;
+	*backend_data = NULL;
 	map = map_data_find_map(state, domain_name, map_name);
 	if (map == NULL) {
 		return FALSE;
@@ -503,6 +513,12 @@ map_first(struct plugin_state *state,
 {
 	struct map *map;
 	struct map_entry *entry;
+	*first_key_len = 0;
+	*first_key = NULL;
+	*first_value_len = 0;
+	*first_value = NULL;
+	*first_id = NULL;
+	*first_key_index = 0;
 	map = map_data_find_map(state, domain_name, map_name);
 	if (map == NULL) {
 		return FALSE;
@@ -534,6 +550,10 @@ map_next(struct plugin_state *state,
 	struct map *map;
 	struct map_entry *entry;
 	unsigned int key_index;
+	*next_key_len = 0;
+	*next_key = NULL;
+	*next_value_len = 0;
+	*next_value = NULL;
 	map = map_data_find_map(state, domain_name, map_name);
 	if (map == NULL) {
 		return FALSE;
@@ -570,6 +590,12 @@ map_next_id(struct plugin_state *state,
 {
 	struct map *map;
 	struct map_entry *entry;
+	*next_key_len = 0;
+	*next_key = NULL;
+	*next_value_len = 0;
+	*next_value = NULL;
+	*next_id = NULL;
+	*next_key_index = 0;
 	map = map_data_find_map(state, domain_name, map_name);
 	if (map == NULL) {
 		return FALSE;
