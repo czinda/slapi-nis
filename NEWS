@@ -1,10 +1,10 @@
-0.11	* Fix a crash while reading NIS maps with no entries.
+0.11	* Fix a crash while reading NIS maps with no entries (#497904).
 0.10	* IPv6 support for the NIS server plugin.
 	* Make the NIS server reject client requests which are too big.
 	* Make the NIS defaults use recursive attribute functions.
 	* Expanded docs, including a NEWS file.
 0.9	* Added recursive attribute dereferencing using deref_r and referred_r.
-	* Added conditional support (ifeq), and more merging functions (link
+	* Added conditional support (ifeq), and more merging functions (link,
 	  collect).
 	* More tests.
 	* Entries supplied by the Schema Compatibility plugin now provide these
