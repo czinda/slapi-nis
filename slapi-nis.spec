@@ -1,5 +1,5 @@
 Name:		slapi-nis
-Version:	0.10
+Version:	0.11
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -46,6 +46,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Apr 28 2009 Nalin Dahyabhai <nalin@redhat.com> - 0.11-1
+- update to 0.11
+
 * Wed Mar  4 2009 Nalin Dahyabhai <nalin@redhat.com> - 0.10-1
 - update to 0.10
 
