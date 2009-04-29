@@ -65,13 +65,14 @@ The backend then instructs the map cache to prepare to hold a set of
 entries in the given container group (or container groups) with the
 given subcontainer RDN name (or names), and then performs a subtree
 search under the specified base (or bases, if there's more than one
-"schema-compat-search-base" value) for entries which match the provided
-filter ("schema-compat-search-filter").
+''schema-compat-search-base'' value) for entries which match the provided
+filter (''schema-compat-search-filter'').
 
 For entry found, a new entry is generated and "added" to the
 subcontainer, using the format specifier stored in the
-"schema-compat-entry-rdn" and "schema-compat-entry-attribute" attributes
-to construct the RDN and attribute values for the entry in the set.
+''schema-compat-entry-rdn'' and ''schema-compat-entry-attribute''
+attributes to construct the RDN and attribute values for the entry in
+the set.
 
 Should one of the directory server entries which was used to construct
 one or more entries be modified or removed, the corresponding entries in
@@ -82,17 +83,17 @@ container.
 
 == Specifying Entry Contents ==
 
-The "schema-compat-entry-rdn" specifier resembles an RPM format
+The ''schema-compat-entry-rdn'' specifier resembles an RPM format
 specifier, and can include the values of multiple attributes in any part
 of the specifier.  The backend composes the string using the attribute
 values stored in the directory server entry, using the format specifier
 as a guide, and names the resulting entry using the subcontainer's name
 and the generated RDN.  Attributes specified using values of the
-"schema-compat-entry-attribute" attribute are then added.  If the
+''schema-compat-entry-attribute'' attribute are then added.  If the
 resulting entry fails schema checks, it is automatically given the
-"extensibleObject" object class.
+''extensibleObject'' object class.
 
-An example specification for the "schema-compat-entry-rdn" for a user's
+An example specification for the ''schema-compat-entry-rdn'' for a user's
 entry could look something like this:
   uid=%{uid}
 The syntax borrows from RPM's syntax, which in turn borrows from shell
@@ -110,9 +111,9 @@ entry's object classes) or an existing attribute, like so:
   cn=%{cn}
 
 A format specifier can actually be interpreted in two ways: it can be
-interpreted as a single value (as it is for "schema-compat-entry-rdn"
+interpreted as a single value (as it is for ''schema-compat-entry-rdn''
 values), or it can be interpreted as providing a list of values (as it
-is for "schema-compat-entry-attribute" values).  When the format
+is for ''schema-compat-entry-attribute'' values).  When the format
 specifier is being interpreted as a single value, any reference to an
 attribute value which does not also specify an alternate value will
 cause the directory server entry to be ignored if the referenced

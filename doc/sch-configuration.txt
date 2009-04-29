@@ -22,8 +22,8 @@ beneath the plugin's entry.  These attributes are recognized:
 
  * schema-compat-container-group
    The top-level container DN under which this container's entry
-   appears.  This level of grouping is useful when using the "referred"
-   function.
+   appears.  This level of grouping is primarily useful when using the
+   ''referred'' function.
  * schema-compat-container-rdn
    The RDN of this particular container.
  * schema-compat-search-base
