@@ -146,7 +146,7 @@ And here's how it evaluates out:
 
 === deref ===
 
-  * deref(''THISATTRIBUTE'',''THATATTRIBUTE'')
+  deref(''THISATTRIBUTE'',''THATATTRIBUTE'')
 
 Returns a list of the values of ''THATATTRIBUTE'' for directory entries
 named by this entry's ''THISATTRIBUTE''.  Its function is similar in
@@ -224,29 +224,29 @@ And here's how various expressions evaluate for ''cn=group'':
   %deref_r("member","foo") -> no values
   %deref_r("member","uid") -> (bogus,bob,pete)
 
-  When evaluating the first attribute, the ''member'' attribute of
-  ''cn=group'' produces this set of entries:
+When evaluating the first attribute, the ''member'' attribute of
+''cn=group'' produces this set of entries:
 
     * cn=group (the original entry)
     * cn=othergroup (added because it was named by ''cn=group'')
     * uid=bob (added because it was named by ''cn=group'')
     * uid=pete (added because it was named by ''cn=othergroup'')
 
-  The result list is pulled from this set of entries.
+The result list is pulled from this set of entries.
 
 Here's another example:
 
   %deref_r("includedgroup","member","uid") -> (bogus,bob,cmacleod,dmacleod,pete)
 
-  When evaluating the first attribute, the ''includedgroup'' attribute
-  of ''cn=group'' leads to this set of entries:
+When evaluating the first attribute, the ''includedgroup'' attribute
+of ''cn=group'' leads to this set of entries:
 
     * cn=group (the original entry)
     * clan=macleod (named by cn=group)
     * cn=foundlings (named by clan=macleod)
 
-  When evaluating the second attribute, the ''member'' attribute values
-  for the previous set of entries produces this set of entries:
+When evaluating the second attribute, the ''member'' attribute values
+for the previous set of entries produces this set of entries:
 
     * cn=othergroup (named by cn=group)
     * uid=bob (named by cn=group)
@@ -254,7 +254,7 @@ Here's another example:
     * uid=dmacleod (named by cn=foundlings)
     * uid=pete (named by cn=othergroup)
 
-  The result list is pulled from this set of entries.
+The result list is pulled from this set of entries.
 
 Because the plugin attempts to track updates, every attribute used here
 (except for ''VALUEATTRIBUTE'') should be indexed.
