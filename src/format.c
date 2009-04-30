@@ -3171,8 +3171,8 @@ format_expand(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 							spd_id,
 							"expansion "
 							"failed: function "
-							"'%s' failed: %s\n",
-							fnname,
+							"'%s'(%s) failed: %s\n",
+							fnname, params,
 							strerror(-used));
 					free(fnname);
 					return used;
