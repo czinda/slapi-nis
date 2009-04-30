@@ -1,5 +1,5 @@
 #!/bin/sh
-source slapd.sh
+source ${builddir:-.}/slapd.sh
 showdiff()
 {
 	base1=`basename "$1"`

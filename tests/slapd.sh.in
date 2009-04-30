@@ -1,6 +1,7 @@
 #!/bin/sh
 SLAPD=@SLAPD@
 TESTDIR=@abs_srcdir@
+BTESTDIR=@abs_builddir@
 STATEDIR=@abs_builddir@/state
 
 YP="@abs_builddir@/clients/yp -p @test_nisport@"
@@ -58,14 +59,15 @@ startslapd() {
 	for subdir in bak db/userRoot ldif lock log tmp run ; do
 		test -d $STATEDIR/$subdir || mkdir -p $STATEDIR/$subdir
 	done
-	cat $TESTDIR/config/dse.ldif.initial > $TESTDIR/config/dse.ldif
+	test -h $BTESTDIR/config/schema || ln -s -t $BTESTDIR/config $TESTDIR/config/schema
+	cat $BTESTDIR/config/dse.ldif.initial > $BTESTDIR/config/dse.ldif
 	if test -n "$1" && test -s "$1" ; then
-		cat "$1" >> $TESTDIR/config/dse.ldif
+		cat "$1" >> $BTESTDIR/config/dse.ldif
 	fi
 	@NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV@=1 \
 	@TRACE_CMD@ \
-	$SLAPD -D $TESTDIR/config -i $STATEDIR/pid -w $STATEDIR/pid
-	if ! add -f $TESTDIR/config/userRoot.ldif > /dev/null 2> /dev/null ; then
+	$SLAPD -D $BTESTDIR/config -i $STATEDIR/pid -w $STATEDIR/pid
+	if ! add -f $BTESTDIR/config/userRoot.ldif > /dev/null 2> /dev/null ; then
 		local i
 		local max=30
 		for i in `seq $max` ; do

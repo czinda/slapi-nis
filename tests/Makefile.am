@@ -4,9 +4,11 @@ if CAN_TEST
 check:
 	@true
 if NIS
-	./run-tests.sh $(srcdir)/test*-nis-*
+	builddir=$(abs_builddir) \
+	$(srcdir)/run-tests.sh $(srcdir)/test*-nis-*
 endif
 if SCHEMA
-	./run-tests.sh $(srcdir)/test*-schema-*
+	builddir=$(abs_builddir) \
+	$(srcdir)/run-tests.sh $(srcdir)/test*-schema-*
 endif
 endif
