@@ -132,6 +132,17 @@ AC_SUBST(myplugindir)
 AC_SUBST(mydomain)
 AC_SUBST(mysuffix)
 
+myincludedir=`eval echo "$includedir" | sed "s,NONE,${ac_default_prefix},g"`
+myincludedir=`eval echo "$myincludedir" | sed "s,NONE,${ac_prefix},g"`
+AC_MSG_CHECKING([for yp.x])
+if test -s $myincludedir/rpcsvc/yp.x ; then
+	yp_x_include_dir=$myincludedir
+else
+	yp_x_include_dir=/usr/include
+fi
+AC_MSG_RESULT($yp_x_include_dir/rpcsvc/yp.x)
+AC_SUBST(yp_x_include_dir)
+
 AC_ARG_WITH(users,
 	    AS_HELP_STRING([--with-users=cn=Users],
 	    		   [select a specific user entry container (cn=Users)]),
