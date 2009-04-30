@@ -1,1 +1,1 @@
-Rob's netgroups from bug #498432
+IPA-style netgroups from bug #498432, initial
