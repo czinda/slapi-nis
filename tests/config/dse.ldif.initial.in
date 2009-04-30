@@ -12,6 +12,7 @@ nsslapd-schemadir: @abs_top_srcdir@/tests/config/schema
 nsslapd-certdir: @abs_top_srcdir@/tests/config
 nsslapd-lockdir: @abs_top_builddir@/tests/state/lock
 nsslapd-tmpdir: @abs_top_builddir@/tests/state/tmp
+nsslapd-rundir: @abs_top_builddir@/tests/state/run
 nsslapd-ldifdir: @abs_top_builddir@/tests/state/ldif
 nsslapd-bakdir: @abs_top_builddir@/tests/state/bak
 nsslapd-instancedir: @abs_top_builddir@/tests/state
@@ -60,7 +61,6 @@ nsslapd-ldapimaptoentries: off
 nsslapd-ldapiuidnumbertype: uidNumber
 nsslapd-ldapigidnumbertype: gidNumber
 nsslapd-ldapientrysearchbase: dc=example, dc=com
-nsslapd-ldapiautodnsuffix: cn=peercred,cn=external,cn=auth
 nsslapd-security: off
 
 dn: cn=monitor

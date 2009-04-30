@@ -55,7 +55,7 @@ startslapd() {
 	stopslapd
 	rm -rf $STATEDIR/db
 	local subdir=
-	for subdir in bak db/userRoot ldif lock log tmp ; do
+	for subdir in bak db/userRoot ldif lock log tmp run ; do
 		test -d $STATEDIR/$subdir || mkdir -p $STATEDIR/$subdir
 	done
 	cat $TESTDIR/config/dse.ldif.initial > $TESTDIR/config/dse.ldif
