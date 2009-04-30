@@ -59,7 +59,7 @@ startslapd() {
 	for subdir in bak db/userRoot ldif lock log tmp run ; do
 		test -d $STATEDIR/$subdir || mkdir -p $STATEDIR/$subdir
 	done
-	test -h $BTESTDIR/config/schema || ln -s -t $BTESTDIR/config $TESTDIR/config/schema
+	test -s $BTESTDIR/config/schema/00core.ldif || ln -s -t $BTESTDIR/config $TESTDIR/config/schema
 	cat $BTESTDIR/config/dse.ldif.initial > $BTESTDIR/config/dse.ldif
 	if test -n "$1" && test -s "$1" ; then
 		cat "$1" >> $BTESTDIR/config/dse.ldif
