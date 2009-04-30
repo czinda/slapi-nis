@@ -6,3 +6,4 @@ add: uid
 uid: user3a
 -
 
+EOF
