@@ -1,0 +1,16 @@
+dn: cn=Membership,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Membership
+nsslapd-pluginPath: libmemberof-plugin
+nsslapd-pluginInitfunc: memberof_postop_init
+nsslapd-pluginType: postoperation
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: libmemberof
+nsslapd-pluginVersion: 1.1.3
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: membership plugin
+memberOfAttr: memberOf
+memberOfGroupAttr: member
+
