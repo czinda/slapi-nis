@@ -870,6 +870,10 @@ backend_search_cb(Slapi_PBlock *pb)
 	memset(&cbdata, 0, sizeof(cbdata));
 	cbdata.pb = pb;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
+	if (cbdata.state->plugin_base == NULL) {
+		/* The plugin was not actually started. */
+		return 0;
+	}
 	slapi_pblock_get(pb, SLAPI_SEARCH_TARGET, &cbdata.target);
 	slapi_pblock_get(pb, SLAPI_SEARCH_SCOPE, &cbdata.scope);
 	slapi_pblock_get(pb, SLAPI_SEARCH_SIZELIMIT, &cbdata.sizelimit);
@@ -985,6 +989,11 @@ backend_locate(Slapi_PBlock *pb, struct backend_entry_data **data)
 	struct backend_locate_cbdata cbdata;
 
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
+	if (cbdata.state->plugin_base == NULL) {
+		/* The plugin was not actually started. */
+		*data = NULL;
+		return;
+	}
 	slapi_pblock_get(pb, SLAPI_TARGET_DN, &cbdata.target);
 	cbdata.target_dn = slapi_sdn_new_dn_byval(cbdata.target);
 	cbdata.entry_data = NULL;
@@ -1024,6 +1033,10 @@ backend_check_scope_pb(Slapi_PBlock *pb)
 	struct backend_group_check_scope_cbdata cbdata;
 
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
+	if (cbdata.state->plugin_base == NULL) {
+		/* The plugin was not actually started. */
+		return FALSE;
+	}
 	slapi_pblock_get(pb, SLAPI_TARGET_DN, &cbdata.target);
 	cbdata.target_dn = slapi_sdn_new_dn_byval(cbdata.target);
 	cbdata.ours = FALSE;

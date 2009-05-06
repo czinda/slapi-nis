@@ -1298,6 +1298,10 @@ backend_shr_add_cb(Slapi_PBlock *pb)
 
 	/* Read parameters from the pblock. */
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
+	if (cbdata.state->plugin_base == NULL) {
+		/* The plugin was not actually started. */
+		return 0;
+	}
 	slapi_pblock_get(pb, SLAPI_ADD_TARGET, &cbdata.ndn);
 	slapi_pblock_get(pb, SLAPI_ENTRY_POST_OP, &cbdata.e);
 	cbdata.pb = pb;
@@ -1401,6 +1405,10 @@ backend_shr_modify_cb(Slapi_PBlock *pb)
 
 	/* Read parameters from the pblock. */
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
+	if (cbdata.state->plugin_base == NULL) {
+		/* The plugin was not actually started. */
+		return 0;
+	}
 	slapi_pblock_get(pb, SLAPI_MODIFY_TARGET, &cbdata.ndn);
 	slapi_pblock_get(pb, SLAPI_MODIFY_MODS, &cbdata.mods);
 	slapi_pblock_get(pb, SLAPI_ENTRY_PRE_OP, &cbdata.e_pre);
@@ -1529,6 +1537,10 @@ backend_shr_modrdn_cb(Slapi_PBlock *pb)
 
 	/* Read parameters from the pblock. */
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
+	if (cbdata.state->plugin_base == NULL) {
+		/* The plugin was not actually started. */
+		return 0;
+	}
 	slapi_pblock_get(pb, SLAPI_ENTRY_PRE_OP, &cbdata.e_pre);
 	slapi_pblock_get(pb, SLAPI_ENTRY_POST_OP, &cbdata.e_post);
 
@@ -1628,6 +1640,10 @@ backend_shr_delete_cb(Slapi_PBlock *pb)
 
 	/* Read parameters from the pblock. */
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
+	if (cbdata.state->plugin_base == NULL) {
+		/* The plugin was not actually started. */
+		return 0;
+	}
 	slapi_pblock_get(pb, SLAPI_DELETE_TARGET, &cbdata.ndn);
 	slapi_pblock_get(pb, SLAPI_ENTRY_PRE_OP, &cbdata.e);
 	cbdata.pb = pb;
