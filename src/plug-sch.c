@@ -72,8 +72,12 @@ plugin_description = {
 };
 static struct plugin_state *global_plugin_state;
 
-/* Handle the part of startup that needs to be done before we drop privileges.
- */
+static int schema_compat_plugin_init_preop(Slapi_PBlock *pb);
+static int schema_compat_plugin_init_postop(Slapi_PBlock *pb);
+static int schema_compat_plugin_init_internal_postop(Slapi_PBlock *pb);
+
+/* Handle the part of startup that needs to be done before we drop privileges,
+ * which for this plugin isn't much at all. */
 static int
 plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 {
@@ -87,12 +91,7 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 	state->plugin_base = NULL;
 	state->plugin_desc = &plugin_description;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_IDENTITY, &state->plugin_identity);
-	slapi_pblock_get(pb, SLAPI_TARGET_DN, &state->plugin_base);
-	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-			"init: target-dn is %s%s%s\n",
-			state->plugin_base ? "\"" : "",
-			state->plugin_base ? state->plugin_base : "NULL",
-			state->plugin_base ? "\"" : "");
+	state->plugin_base = NULL;
 	*lstate = state;
 	return 0;
 }
@@ -105,11 +104,48 @@ plugin_startup(Slapi_PBlock *pb)
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
 	slapi_pblock_get(pb, SLAPI_TARGET_DN, &state->plugin_base);
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-			"startup: target-dn is %s%s%s\n",
+			"configuration entry is %s%s%s\n",
 			state->plugin_base ? "\"" : "",
 			state->plugin_base ? state->plugin_base : "NULL",
 			state->plugin_base ? "\"" : "");
+	/* Populate the tree of fake entries. */
+	map_init(pb, state);
 	backend_startup(state);
+	/* Register the sub-plugins. */
+	global_plugin_state = state;
+	if (slapi_register_plugin("preoperation", TRUE,
+				  "schema_compat_plugin_init_preop",
+				  schema_compat_plugin_init_preop,
+				  PLUGIN_PREOP_ID, NULL,
+				  state->plugin_identity) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error registering preoperation plugin\n");
+		return -1;
+	}
+	if (slapi_register_plugin("postoperation", TRUE,
+				  "schema_compat_plugin_init_postop",
+				  schema_compat_plugin_init_postop,
+				  PLUGIN_POSTOP_ID, NULL,
+				  state->plugin_identity) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error registering postoperation plugin\n");
+		return -1;
+	}
+	if (slapi_register_plugin("internalpostoperation", TRUE,
+				  "schema_compat_plugin_init_internal_postop",
+				  schema_compat_plugin_init_internal_postop,
+				  PLUGIN_INTERNAL_POSTOP_ID, NULL,
+				  state->plugin_identity) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error registering internal postoperation plugin\n");
+		return -1;
+	}
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"registered plugin hooks\n");
+	global_plugin_state = NULL;
+
+	slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
+			"plugin startup completed\n");
 	return 0;
 }
 
@@ -118,8 +154,11 @@ plugin_shutdown(Slapi_PBlock *pb)
 {
 	struct plugin_state *state;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id, "close");
 	map_done(state);
-	free(state);
+	state->plugin_base = NULL;
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"plugin shutdown completed\n");
 	return 0;
 }
 
@@ -181,39 +220,8 @@ schema_compat_plugin_init(Slapi_PBlock *pb)
 	slapi_pblock_set(pb, SLAPI_PLUGIN_START_FN, &plugin_startup);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_CLOSE_FN, &plugin_shutdown);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
-	/* Let the backend do its setup. */
-	map_init(pb, state);
-	/* Register the sub-plugins. */
-	global_plugin_state = state;
-	if (slapi_register_plugin("preoperation", TRUE,
-				  "schema_compat_plugin_init_preop",
-				  schema_compat_plugin_init_preop,
-				  PLUGIN_PREOP_ID, NULL,
-				  state->plugin_identity) != 0) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error registering preoperation plugin\n");
-		return -1;
-	}
-	if (slapi_register_plugin("postoperation", TRUE,
-				  "schema_compat_plugin_init_postop",
-				  schema_compat_plugin_init_postop,
-				  PLUGIN_POSTOP_ID, NULL,
-				  state->plugin_identity) != 0) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error registering postoperation plugin\n");
-		return -1;
-	}
-	if (slapi_register_plugin("internalpostoperation", TRUE,
-				  "schema_compat_plugin_init_internal_postop",
-				  schema_compat_plugin_init_internal_postop,
-				  PLUGIN_INTERNAL_POSTOP_ID, NULL,
-				  state->plugin_identity) != 0) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error registering internal postoperation plugin\n");
-		return -1;
-	}
-	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-			"registered plugin\n");
-	global_plugin_state = NULL;
+	/* Note that the plugin was successfully loaded. */
+	slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
+			"plugin initialized\n");
 	return 0;
 }

@@ -72,6 +72,9 @@ plugin_description = {
 };
 static struct plugin_state *global_plugin_state;
 
+static int nis_plugin_init_postop(Slapi_PBlock *pb);
+static int nis_plugin_init_internal_postop(Slapi_PBlock *pb);
+
 /* Populate the map cache, register with the local portmapper, and then start
  * the plugin's work thread to answer requests using the cache. */
 static int
@@ -82,7 +85,13 @@ plugin_startup(Slapi_PBlock *pb)
 	int i, protocol;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
 	slapi_pblock_get(pb, SLAPI_TARGET_DN, &state->plugin_base);
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"configuration entry is %s%s%s\n",
+			state->plugin_base ? "\"" : "",
+			state->plugin_base ? state->plugin_base : "NULL",
+			state->plugin_base ? "\"" : "");
 	/* Populate the maps and data. */
+	map_init(pb, state);
 	backend_startup(state);
 	/* Start a new listening thread to handle incoming traffic. */
 	state->tid = wrap_start_thread(&dispatch_thread, state);
@@ -156,6 +165,30 @@ plugin_startup(Slapi_PBlock *pb)
 			}
 		}
 	}
+	/* Register the sub-plugins. */
+	global_plugin_state = state;
+	if (slapi_register_plugin("postoperation", TRUE,
+				  "nis_plugin_init_postop",
+				  nis_plugin_init_postop,
+				  PLUGIN_POSTOP_ID, NULL,
+				  state->plugin_identity) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error registering postoperation plugin\n");
+		return -1;
+	}
+	if (slapi_register_plugin("internalpostoperation", TRUE,
+				  "nis_plugin_init_internal_postop",
+				  nis_plugin_init_internal_postop,
+				  PLUGIN_INTERNAL_POSTOP_ID, NULL,
+				  state->plugin_identity) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error registering internal postoperation plugin\n");
+		return -1;
+	}
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"registered plugin hooks\n");
+	global_plugin_state = NULL;
+
 	slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
 			"plugin startup completed\n");
 	return 0;
@@ -206,7 +239,9 @@ plugin_shutdown(Slapi_PBlock *pb)
 #ifdef HAVE_TCPD_H
 	free(state->request_info);
 #endif
-	free(state);
+	state->plugin_base = NULL;
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"plugin shutdown completed\n");
 	return 0;
 }
 
@@ -222,7 +257,6 @@ plugin_read_config(Slapi_PBlock *plugin_pb, int *port)
 	*port = 0;
 
 	slapi_pblock_get(plugin_pb, SLAPI_PLUGIN_IDENTITY, &id);
-	slapi_pblock_get(plugin_pb, SLAPI_TARGET_DN, &dn);
 	slapi_pblock_get(plugin_pb, SLAPI_PLUGIN_ARGC, &argc);
 	slapi_pblock_get(plugin_pb, SLAPI_PLUGIN_ARGV, &argv);
 	for (i = 0; (i < argc) && (argv != NULL) && (argv[i] != NULL); i++) {
@@ -254,17 +288,11 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 	}
 	memset(state, 0, sizeof(*state));
 	state->plugin_base = NULL;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_IDENTITY, &state->plugin_identity);
 	state->plugin_desc = &plugin_description;
 	state->max_value_size = DEFAULT_MAX_VALUE_SIZE;
 	state->max_dgram_size = DEFAULT_MAX_DGRAM_SIZE;
 	state->pmap_client_socket = -1;
-	slapi_pblock_get(pb, SLAPI_PLUGIN_IDENTITY, &state->plugin_identity);
-	slapi_pblock_get(pb, SLAPI_TARGET_DN, &state->plugin_base);
-	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-			"init: target-dn is %s%s%s\n",
-			state->plugin_base ? "\"" : "",
-			state->plugin_base ? state->plugin_base : "NULL",
-			state->plugin_base ? "\"" : "");
 	plugin_read_config(pb, &port);
 
 #ifdef HAVE_TCPD_H
@@ -476,30 +504,8 @@ nis_plugin_init(Slapi_PBlock *pb)
 	slapi_pblock_set(pb, SLAPI_PLUGIN_START_FN, &plugin_startup);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_CLOSE_FN, &plugin_shutdown);
 	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
-	/* Let the map cache initialize itself. */
-	map_init(pb, state);
-	/* Register the sub-plugins. */
-	global_plugin_state = state;
-	if (slapi_register_plugin("postoperation", TRUE,
-				  "nis_plugin_init_postop",
-				  nis_plugin_init_postop,
-				  PLUGIN_POSTOP_ID, NULL,
-				  state->plugin_identity) != 0) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error registering postoperation plugin\n");
-		return -1;
-	}
-	if (slapi_register_plugin("internalpostoperation", TRUE,
-				  "nis_plugin_init_internal_postop",
-				  nis_plugin_init_internal_postop,
-				  PLUGIN_INTERNAL_POSTOP_ID, NULL,
-				  state->plugin_identity) != 0) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error registering internal postoperation plugin\n");
-		return -1;
-	}
-	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-			"registered plugin hooks\n");
-	global_plugin_state = NULL;
+	/* Note that the plugin was successfully loaded. */
+	slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
+			"plugin initialized\n");
 	return 0;
 }
