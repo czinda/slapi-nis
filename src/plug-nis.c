@@ -224,7 +224,7 @@ static void
 plugin_read_config(Slapi_PBlock *plugin_pb, int *port)
 {
 	Slapi_ComponentId *id;
-	const char *dn, **argv = NULL;
+	const char **argv = NULL;
 	int argc = 0, i;
 
 	*port = 0;
@@ -253,7 +253,6 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 	struct plugin_state *state = NULL;
 	struct sockaddr_in sin;
 	struct sockaddr_in6 sin6;
-	struct sockaddr_un sockun;
 
 	state = malloc(sizeof(*state));
 	if (state == NULL) {

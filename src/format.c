@@ -1749,7 +1749,6 @@ format_match_generic(struct plugin_state *state,
 		     			char **argv))
 {
 	char *cvalue, **argv, **matches, **values, *plugin_id, *default_value;
-	struct berval *defaults[2], default_bv;
 	int i, count, argc, ret, len;
 	unsigned int *lengths, default_length;
 
@@ -2125,7 +2124,7 @@ format_ifeq(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	unsigned int *lengths;
 	char **argv, **values;
 	bool_t matched;
-	struct berval bv, **choices;
+	struct berval bv;
 	Slapi_Value *value;
 
 	ret = format_parse_args(state, args, &argc, &argv);
@@ -2210,9 +2209,7 @@ format_collect(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	int ret, argc, i, j;
 	unsigned int *lengths;
 	char **argv, **values;
-	bool_t matched;
 	struct berval bv, **choices;
-	Slapi_Value *value;
 
 	ret = format_parse_args(state, args, &argc, &argv);
 	if (ret != 0) {
