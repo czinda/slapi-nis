@@ -64,6 +64,12 @@ startslapd() {
 	if test -n "$1" && test -s "$1" ; then
 		cat "$1" >> $BTESTDIR/config/dse.ldif
 	fi
+	if test -x $TESTDIR/$subdir/edit-dse-config.sh ; then
+		if ! $TESTDIR/$subdir/edit-dse-config.sh $BTESTDIR/config/dse.ldif ; then
+			echo ERROR: failed edit dse.ldif before starting server.
+			exit 1
+		fi
+	fi
 	@NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV@=1 \
 	@TRACE_CMD@ \
 	$SLAPD -D $BTESTDIR/config -i $STATEDIR/pid -w $STATEDIR/pid

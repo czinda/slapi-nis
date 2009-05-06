@@ -9,7 +9,11 @@ showdiff()
 }
 for subdir in "$@" ; do
 	pushd $subdir > /dev/null
-	startslapd $TESTDIR/$subdir/dse.ldif $TESTDIR/$subdir/userRoot.ldif
+	precmd=
+	if test -x edit-dse-config.sh ; then
+		precmd="$TESTDIR/$subdir/edit-dse-config.sh $BTESTDIR/config/dse.ldif"
+	fi
+	startslapd $TESTDIR/$subdir/dse.ldif $TESTDIR/$subdir/userRoot.ldif "$precmd"
 	if test -x $TESTDIR/$subdir/before.sh ; then
 		$TESTDIR/$subdir/before.sh > before.out 2>&1
 		if test -r $TESTDIR/$subdir/before.txt ; then
