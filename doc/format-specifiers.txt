@@ -335,7 +335,7 @@ here (except for ''VALUEATTRIBUTE'') should be indexed.
   merge(''SEPARATOR'',''EXPRESSION''[,...])
 
 Evaluates and then creates a single value using multiple expressions
-which can evaluate to either single values or lists.  Any expressions
+which may evaluate to either single values or lists.  Any expressions
 which cannot be evaluated are ignored.
 
 Here are some example entries:
@@ -354,6 +354,7 @@ Here are some example entries:
 And here's how an example expression evaluates for ''cn=group'':
 
   %merge(":","%{membername}","%deref(\"member\",\"uid\")") -> jim:bob:pete
+  %merge(":","%{madeup}") -> (empty string)
 
 === collect ===
 
