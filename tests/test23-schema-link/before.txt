@@ -1,0 +1,24 @@
+dn: cn=compat,cn=Accounts,dc=example,dc=com
+
+dn: cn=example,cn=compat,cn=Accounts,dc=example,dc=com
+
+dn: uid=user1,cn=example,cn=compat,cn=accounts,dc=example,dc=com
+thingy: -,user1,user1,user1|user1
+thingy: -,-,user1,user1|user1
+thingy: -,-,-,user1|user1
+
+dn: uid=user1a,cn=example,cn=compat,cn=accounts,dc=example,dc=com
+thingy: -,user1a,user1a,user1a|user1a
+thingy: -,-,user1a,user1a|user1a
+thingy: -,-,-,user1a|user1a
+
+dn: uid=user1b,cn=example,cn=compat,cn=accounts,dc=example,dc=com
+thingy: -,user1b,user1b,user1b|user1b
+thingy: -,-,user1b,user1b|user1b
+thingy: -,-,-,user1b|user1b
+
+dn: uid=user1c,cn=example,cn=compat,cn=accounts,dc=example,dc=com
+thingy: -,user1c,user1c,user1c|user1c
+thingy: -,-,user1c,user1c|user1c
+thingy: -,-,-,user1c|user1c
+
