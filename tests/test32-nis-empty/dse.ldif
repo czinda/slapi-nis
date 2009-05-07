@@ -29,5 +29,5 @@ nis-base: cn=Users1, cn=Accounts, dc=example, dc=com
 nis-base: cn=Users2, cn=Accounts, dc=example, dc=com
 nis-filter: objectclass=posixAccount
 nis-keys-format: %{uid}
-nis-values-format: %merge(",", "%collect(\"%{uid},\",\"%{madeup}\",\"%{uid}\",\"%deref(\\\"madeup\\\",\\\"madeup\\\")\",\"%{uid}\")")
+nis-values-format: %merge(",", "%{madeup}", "%collect(\"%{uid}\",\"%{madeup}\",\"%{uid}\",\"%deref(\\\"madeup\\\",\\\"madeup\\\")\",\"%{uid}\")")
 
