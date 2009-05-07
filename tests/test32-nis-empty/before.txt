@@ -18,10 +18,10 @@ user2a
 user2b	
 user2c	
 contents of example.com:self:
-user1	user1,user1,user1
-user1a	user1a,user1a,user1a
-user1b	user1b,user1b,user1b
-user1c	user1c,user1c,user1c
-user2a	user2a,user2a,user2a
-user2b	user2b,user2b,user2b
-user2c	user2c,user2c,user2c
+user1	user1,user1,user1,user1
+user1a	user1a,user1a,user1a,user1a
+user1b	user1b,user1b,user1b,user1b
+user1c	user1c,user1c,user1c,user1c
+user2a	user2a,user2a,user2a,user2a
+user2b	user2b,user2b,user2b,user2b
+user2c	user2c,user2c,user2c,user2c
