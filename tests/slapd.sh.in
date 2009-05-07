@@ -64,9 +64,9 @@ startslapd() {
 	if test -n "$1" && test -s "$1" ; then
 		cat "$1" >> $BTESTDIR/config/dse.ldif
 	fi
-	if test -x $TESTDIR/$subdir/edit-dse-config.sh ; then
-		if ! $TESTDIR/$subdir/edit-dse-config.sh $BTESTDIR/config/dse.ldif ; then
-			echo ERROR: failed edit dse.ldif before starting server.
+	if test -x $TESTDIR/$TEST/edit-dse-config.sh ; then
+		if ! $TESTDIR/$TEST/edit-dse-config.sh $BTESTDIR/config/dse.ldif ; then
+			echo ERROR: failed to edit dse.ldif before starting server.
 			exit 1
 		fi
 	fi

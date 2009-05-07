@@ -9,6 +9,7 @@ showdiff()
 }
 for subdir in "$@" ; do
 	pushd $subdir > /dev/null
+	TEST="$subdir"
 	precmd=
 	if test -x edit-dse-config.sh ; then
 		precmd="$TESTDIR/$subdir/edit-dse-config.sh $BTESTDIR/config/dse.ldif"
