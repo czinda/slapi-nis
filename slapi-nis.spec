@@ -1,5 +1,5 @@
 Name:		slapi-nis
-Version:	0.14
+Version:	0.15
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -46,6 +46,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Fri May  8 2009 Nalin Dahyabhai <nalin@redhat.com> - 0.15-1
+- fix %deref and %referred to fail rather than return a valid-but-empty
+  result when they fail to evaluate (reported by Rob Crittenden)
+
 * Wed May  6 2009 Nalin Dahyabhai <nalin@redhat.com> - 0.14-1
 - correctly handle being loaded but disabled (#499404)
 
