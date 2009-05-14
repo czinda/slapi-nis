@@ -307,9 +307,10 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 		/* Figure out what kind of socket we need, and a textual
 		 * term to use in log messages. */
 		pf = (i & 2) ? PF_INET : PF_INET6;
-		type = (i & 1) ? SOCK_DGRAM : SOCK_STREAM;
-		sock_desc = (i & 2) ? ((i & 1) ? "tcp" : "udp") :
-				      ((i & 1) ? "tcp6" : "udp6");
+		type = (i & 1) ? SOCK_STREAM: SOCK_DGRAM;
+		sock_desc = (pf == PF_INET6) ?
+			    ((type == SOCK_DGRAM) ? "udp6" : "tcp6") :
+			    ((type == SOCK_DGRAM) ? "udp" : "tcp");
 		/* Allocate the socket. */
 		sockfd = socket(pf, type, 0);
 		if (sockfd == -1) {
