@@ -1,5 +1,5 @@
 Name:		slapi-nis
-Version:	0.16
+Version:	0.17
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -46,6 +46,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Thu May 14 2009 Nalin Dahyabhai <nalin@redhat.com> - 0.17-1
+- actually send portmap registrations to the right server
+
 * Thu May 14 2009 Nalin Dahyabhai <nalin@redhat.com> - 0.16-1
 - fix NIS server startup problem when no port is explicitly configured and
   we're using portmap instead of rpcbind (#500903)

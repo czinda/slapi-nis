@@ -449,7 +449,7 @@ portmap_register_portmap(const char *module, int client_sock,
 	struct sockaddr_in sin;
 	memset(&sin, 0, sizeof(sin));
 	sin.sin_family = AF_INET;
-	sin.sin_addr.s_addr = INADDR_LOOPBACK;
+	sin.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 	sin.sin_port = htons(PMAPPORT);
 	map.pm_prog = program;
 	map.pm_vers = version;

@@ -1,3 +1,4 @@
+0.17    * Actually send portmap registrations to the right address.
 0.16    * Fix NIS server startup problem when no listening port is explicitly
 	  configured and we're using portmap instead of rpcbind (#500903).
 0.15	* Avoid returning an empty-but-valid result when %deref and %referred
