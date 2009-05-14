@@ -1,5 +1,5 @@
 /*
- * Copyright 2008 Red Hat, Inc.
+ * Copyright 2008,2009 Red Hat, Inc.
  *
  * This Program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -321,7 +321,7 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 		}
 		/* Mark the socket as reusable and non-blocking. */
 		one = 1;
-		if (setsockopt(sockfd, IPPROTO_IP, SO_REUSEADDR,
+		if (setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR,
 			       &one, sizeof(one)) != 0) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					plugin_description.spd_id,
