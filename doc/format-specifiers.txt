@@ -40,9 +40,11 @@ directory.
 
 === Functions ===
 
-Additionally, several built-in "function"s are available for importing
-values from other entries and combining them with data from the current
-entry.  Generally, function invocations look like this:
+Additionally, several built-in "function"s are available.  These can be
+used to modify data that's been read from the current entry before it's
+incorporated into the result, or for importing values from other entries
+and combining them with data from the current entry.  Generally,
+function invocations look like this:
 
   %function(ARG[,...])
 

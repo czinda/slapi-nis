@@ -98,10 +98,11 @@ The new entry for the list looks like this:
     objectClass: extensibleObject
     objectClass: top
 
-The ''schema-compat-entry-rdn'' attribute allows an expression to be used,
-to allow the value it takes in a new entry to vary based on the contents
-of the corresponding source entry.  In this example, we copied the value
-of the ''cn'' attribute, but it could as easily have been anything else.
+The ''schema-compat-entry-rdn'' attribute allows a format specifier to
+be used, to allow the value it takes in a new entry to vary based on the
+contents of the corresponding source entry.  In this example, we copied
+the value of the ''cn'' attribute, but it could as easily have been
+anything else.
 
 == Configuring a Useful Set of Entries ==
 
@@ -138,11 +139,11 @@ shell syntax, to allow default and alternate values to be used.
 
 == Functions ==
 
-The syntax for ''schema-compat-entry-attribute'' we've seen so far lets us
-create synthetic attributes with data from the source entry, and even
-rename attributes, but we can do more than that.  The expression used to
-build the value used can also include a number of function-like
-expressions which are evaluated by the plugin.  A function's result is
+The syntax for ''schema-compat-entry-attribute'' we've seen so far lets
+us create synthetic attributes with data from the source entry, and even
+rename attributes, but we can do more than that.  The format specifier
+used to build the value used can also include a number of function-like
+operators which are evaluated by the plugin.  A function's result is
 referenced used like so:
 
     %function("argument"[,...])
@@ -234,3 +235,7 @@ The resulting synthetic entry looks like this:
 
 Now, if we point our finicky mailing list manager at this section of the
 directory tree, it will like what it sees.
+
+The module also provides several other function-like operators which
+were not used in any of these examples.  They are described in the
+"format-specifiers.txt" file.

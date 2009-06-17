@@ -176,9 +176,9 @@ setting a "nis-disallowed-chars" value in the map's configuration entry.
     nis-value-format: %{uid}:%{userPassword-:*}:%{uidNumber}:%{gidNumber}:%{gecos:-%{cn:-Some Unnamed User}}:%{homeDirectory}:%{loginShell:-/bin/bash}
     nis-disallowed-chars: :
 
-== Functions ==
+Format specifiers are described in more detail in "format-specifiers.txt".
 
-=== Matching ===
+== Functions ==
 
 We have another problem: the user has multiple values for the
 "userPassword" attribute.  One of them looks like a Unix-style hash:
@@ -212,81 +212,24 @@ Other matching functions are provided to perform wildcard matches
 The parameters passed to functions need to be enclosed in quotation
 marks and separated by a ",".
 
-=== Lists ===
+Now our configuration entry will correctly serve any {CRYPT}-style
+passwords which are present in entries.
 
-As an additional measure, attempting to reference attributes which have
-more than one value (consider multiple "uidNumber" values in a user
-entry) will also cause the entry to be rejected.
+    dn: nis-domain=example.com+nis-map=users,cn=NIS Server,cn=plugins,cn=config
+    objectclass: extensibleObject
+    nis-domain: example.com
+    nis-map: users
+    nis-base: ou=People, dc=example, dc=com
+    nis-filter: (objectClass=posixAccount)
+    nis-key-format: %{uid}
+    nis-value-format: %{uid}:%regsub("%{userPassword}","^\{CRYPT\}(..*)","%1","*"):%{uidNumber}:%{gidNumber}:%{gecos:-%{cn:-Some Unnamed User},,,}:%{homeDirectory}:%{loginShell:-/bin/bash}
+    nis-disallowed-chars: :,
 
-In some cases, we'll want just one value, and it's not particularly
-important which one is used, so long as there is one.
-
-    %first(EXPRESSION)
-
-At other times, though, we want to use all of the values of a particular
-attribute, for example when that attribute names a member of a group.
-
-The plugin provides the "merge" function to handle this.
-
-    %merge(SEPARATOR,EXPRESSION[,...])
-
-The function simply evaluates every expression it is given, creating a
-list of every value it finds, separated by the given separator.  The
-specifier for a group entry which stores its members' names in its
-"memberUid" attribute might look like this:
-
-    %{cn}:%{userPassword}:%{gidNumber}:%merge(",","%{memberUid}")
-
-=== References ===
-
-Sometimes it's not enough to read an attribute from the entry which is
-being examined.  Sometimes the entry contains the distinguished name of
-another entry, and it's that entry which actually holds the data we
-seek.  Take for example, this group:
-
-   dn: cn=minions,ou=Groups,dc=example,dc=com
-   objectClass: posixGroup
-   cn: minions
-   member: uid=timtom,ou=People,dc=example,dc=com
-   member: uid=kevin,ou=People,dc=example,dc=com
-
-The "deref" function is provided to handle this case.  Given two
-attribute names, it will search out entries whose names are stored in
-that attribute in the current entry, and will read the contents of the
-second attribute from those entries.  It will typically be used in
-combination with the "merge" function.
-
-   %merge(",","%deref(\"member\",\"uid\")")
-
-Now, the plugin will read the "member" attribute from the group entry,
-visit the entries it names, read the "uid" attribute from those entries,
-and build a list from the values.
-
-=== Backward References ===
-
-Keeping track of group memberships by storing the names of groups of
-which the user is a member in the user's entry is also common.  For
-example:
-
-   dn: uid=timtom,ou=People,dc=example,dc=com
-   objectClass: posixAccount
-   uid: timtom
-   uidNumber: 1000
-   gidNumber: 1000
-   cn: Tim Tom
-   homeDirectory: /home/timtom
-   loginShell: /bin/sh
-   memberOf: cn=minions,ou=Groups,dc=example,dc=com
-   memberOf: cn=moppets,ou=Groups,dc=example,dc=com
-
-The "referred" function is provided to handle this case.  Given the name
-of another map in the same domain, and two attribute names, it will
-search out entries which are part of the other map which contain this
-entry's distinguished name as a value for the first attribute, and will
-read the contents of the second attribute from those entries.  It will
-typically be used in combination with the "merge" function.
-
-   %merge(",","%referred(\"passwd.byname\",\"memberOf\",\"uid\")")
+The module provides more function-like operators than just %regsub(),
+but most of those aren't useful when examining user entries.  They turn
+out to be more useful when examining entries which represent other types
+of information, particularly groups.  They, too, are described in the
+"format-specifiers.txt" documentation.
 
 == Defaults ==
 
@@ -311,4 +254,6 @@ from the configuration:
 
 The above configuration sets up both the "passwd.byname" and
 "passwd.byuid" maps using the default key and value specifiers, which
-should work correctly for most cases.
+should work correctly for most cases.  Likewise, the module has compiled
+into it suitable defaults for a number of common NIS maps.  The full
+list is stored in "nis-known-maps.txt".
