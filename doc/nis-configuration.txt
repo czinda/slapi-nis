@@ -78,31 +78,37 @@ beneath the plugin's entry.  These attributes are recognized:
    clients whose queries originated from port numbers below 1024.  The
    default setting for all maps is "no".
  * nis-filter
-   The filter which is used to select entries for conversion.
+   The filter which is used to select entries for conversion, given as
+   an LDAP search filter.  A default value, which varies based on the
+   name of the map, is used if none is specified.
  * nis-key-format
    A format specifier which the plugin will use to convert the contents
    of the directory server entry into a key for the NIS map.  If the
    expression fails to evaluate, or evaluates to more than one value,
    the entry will be ignored.  This can be used to ensure a 1-to-1
-   mapping between entries in the directory server and a NIS map.
+   mapping between entries in the directory server and a NIS map.  The
+   syntax of format specifiers is described in "format-specifiers.txt".
  * nis-keys-format
    A format specifier which the plugin will use to convert the contents
    of the directory server entry into a set of keys for the NIS map.
    The resulting NIS map will include a key for each value to which the
    expression evaluates.  This can be used to allow for an arbitrary
    number of NIS map entries to be created for a given directory server
-   entry.
+   entry.  The syntax of format specifiers is described in
+   "format-specifiers.txt".
  * nis-value-format
    A format specifier which the plugin will use to convert the contents
    of the directory server entry into a NIS map entry's value.  If the
-   entry will have multiple keys, each key will use the same value.
+   entry will have multiple keys, each key will use the same value.  The
+   syntax of format specifiers is described in "format-specifiers.txt".
  * nis-values-format
    A format specifier which the plugin will use to convert the contents
    of the directory server entry into values for NIS map entries.
    Typically this will be used in combination with a "nis-keys-format"
    setting to generate a set of key/value pairs for a single directory
    server entry.  If there are fewer values than keys, the values will
-   be reused.
+   be reused.  The syntax of format specifiers is described in
+   "format-specifiers.txt".
  * nis-disallowed-chars
    A list of characters which, if found in an attribute value, will
    cause that attribute value to be ignored when evaluating keys and
