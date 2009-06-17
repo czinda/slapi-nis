@@ -5,7 +5,7 @@ objectclass: extensibleObject
 cn: NIS Server
 nsslapd-pluginpath: @myplugindir@/nisserver-plugin.so
 nsslapd-plugininitfunc: nis_plugin_init
-nsslapd-plugintype: object
+nsslapd-plugintype: postoperation
 nsslapd-pluginenabled: on
 nsslapd-pluginid: nis-server
 nsslapd-pluginversion: @PACKAGE_VERSION@
