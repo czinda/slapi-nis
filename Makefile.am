@@ -1,4 +1,4 @@
-EXTRA_DIST = COPYING NEWS README STATUS slapi-nis.spec doc/*.txt doc/migrate-nis.sh doc/ypmaplist.py doc/*.ldif.in doc/index*.ldif
+EXTRA_DIST = COPYING NEWS README STATUS slapi-nis.spec doc/*.txt doc/examples/*.ldif.in doc/devel doc/ipa
 SUBDIRS = src tests
 ACLOCAL_AMFLAGS=-I m4
 
