@@ -131,3 +131,7 @@ example map definition might look like this:
   nis-disallowed-chars: :
   nis-secure: no
 
+In this example, a filter, key-format, and value-format needed to be
+specified because the module has no built-in defaults for a map named
+"email.byname".  Default filter and format settings are built into the
+module for the maps listed in "nis-known-maps.txt".
