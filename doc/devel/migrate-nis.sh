@@ -1,7 +1,10 @@
 #!/bin/sh
-
+#
+#  A simplistic migration script, useful for pulling data from a production
+#  NIS domain and transforming it into LDIF for import into an IPA server.
+#
 domain=`domainname`
-server=`ypwhich -d $domain`
+server=`ypwhich -d $domain 2> /dev/null`
 suffix=dc=example,dc=com
 people=cn=Users
 groups=cn=Group

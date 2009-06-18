@@ -41,7 +41,7 @@ rm -rf $RPM_BUILD_ROOT
 
 %files
 %defattr(-,root,root,-)
-%doc COPYING NEWS README STATUS doc/*.txt doc/ipa doc/examples/*.ldif
+%doc COPYING NEWS README STATUS doc/*.txt doc/ipa doc/examples/*.ldif doc/devel
 %{_libdir}/dirsrv/plugins/*.so
 %{_sbindir}/nisserver-plugin-defs
 
