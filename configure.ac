@@ -114,6 +114,29 @@ LIBS="$LIBS $TIRPC_LIBS $RPC_LIBS"
 AC_CHECK_FUNCS(clnttcp6_create)
 LIBS="$savedlibs"
 
+AC_ARG_WITH(asyncns,
+	    AS_HELP_STRING([--with-asyncns=AUTO], [use libasyncns to back-end hosts maps]),
+	    use_asyncns=$withval,
+	    use_asyncns=AUTO)
+if pkg-config libasyncns 2> /dev/null ; then
+	if test $use_asyncns != no ; then
+		AC_DEFINE(HAVE_LIBASYNCNS,1,[Define if you have libasyncns.])
+		PKG_CHECK_MODULES(ASYNCNS,libasyncns)
+	else
+		ASYNCNS_CFLAGS=
+		ASYNCNS_LIBS=
+	fi
+else
+	if test $use_asyncns = yes ; then
+		PKG_CHECK_MODULES(ASYNCNS,libasyncns)
+	else
+		ASYNCNS_CFLAGS=
+		ASYNCNS_LIBS=
+	fi
+fi
+AC_SUBST(ASYNCNS_CFLAGS)
+AC_SUBST(ASYNCNS_LIBS)
+
 mylibdir=`eval echo "$libdir" | sed "s,NONE,${ac_default_prefix},g"`
 mylibdir=`eval echo "$mylibdir" | sed "s,NONE,${ac_prefix},g"`
 case "$server" in
