@@ -56,6 +56,10 @@ migrate_passwd() {
 		fi
 		uid=`echo "$value" | cut -d: -f1`
 		userpassword=`echo "$value" | cut -d: -f2`
+		case "$userpassword" in
+		'*'*|'!'*) userpassword= ;;
+		*);;
+		esac
 		uidnumber=`echo "$value" | cut -d: -f3`
 		gidnumber=`echo "$value" | cut -d: -f4`
 		gecos=`echo "$value" | cut -d: -f5`
@@ -89,7 +93,11 @@ migrate_passwd() {
 		if $ipa ; then
 			grep -v '^$' <<- EOF
 				objectClass: krbprincipalaux
+				objectClass: krbticketpolicyaux
 				krbPrincipalName: $uid@$realm
+				krbTicketFlags: 640
+				krbLastPwdChange: 19700101000000Z
+				krbPasswordExpiration: 19700101000000Z
 			EOF
 		fi
 		echo
