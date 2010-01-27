@@ -19,6 +19,8 @@ email=false
 containers=false
 entries=true
 files=false
+minuid=-1
+mingid=-1
 
 object_from_attr()
 {
@@ -69,6 +71,9 @@ migrate_passwd() {
 		cn=`echo "$gecos" | cut -d, -f1`
 		givenname=`echo "$gecos" | awk '{print $1}'`
 		sn=`echo "$gecos" | awk '{print $NF}'`
+		if test "$uidnumber" -lt "$minuid" ; then
+			continue
+		fi
 		grep -v '^$' <<- EOF
 			dn: uid=$uid,$people,$suffix
 			objectClass: posixAccount
@@ -125,6 +130,9 @@ migrate_group() {
 		userpassword=`echo "$value" | cut -d: -f2`
 		gidnumber=`echo "$value" | cut -d: -f3`
 		members=`echo "$value" | cut -d: -f4`
+		if test "$gidnumber" -lt "$mingid" ; then
+			continue
+		fi
 		grep -v '^$' <<- EOF
 			dn: cn=$gid,$groups,$suffix
 			objectClass: posixGroup
