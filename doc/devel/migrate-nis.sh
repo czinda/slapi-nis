@@ -18,6 +18,7 @@ help=false
 email=false
 containers=false
 entries=true
+files=false
 
 object_from_attr()
 {
@@ -224,13 +225,25 @@ mergegroups() {
 get_map() {
 	case "$1" in
 	passwd*)
-		ypcat -k ${server:+-h $server} ${domain:+-d $domain} passwd.byname | sort
+		if $files ; then
+			awk -F: '{print $1,$0}' /etc/passwd | sort
+		else
+			ypcat -k ${server:+-h $server} ${domain:+-d $domain} passwd.byname | sort
+		fi
 		;;
 	group*)
-		ypcat -k ${server:+-h $server} ${domain:+-d $domain} group.byname | mergegroups | sort
+		if $files ; then
+			awk -F: '{print $1,$0}' /etc/group | mergegroups | sort
+		else
+			ypcat -k ${server:+-h $server} ${domain:+-d $domain} group.byname | mergegroups | sort
+		fi
 		;;
 	*)
-		ypcat -k ${server:+-h $server} ${domain:+-d $domain} "$1" | sort
+		if $files ; then
+			awk '{print $1,$0}' /etc/"$1"
+		else
+			ypcat -k ${server:+-h $server} ${domain:+-d $domain} "$1" | sort
+		fi
 		;;
 	esac
 }
@@ -317,6 +330,9 @@ while test $# -gt 0 ; do
 	-a|--all)
 		automap=true
 		;;
+	--files)
+		files=true
+		;;
 	--containers)
 		containers=true
 		;;
@@ -347,6 +363,7 @@ if $help || test -z "$maps" ; then
 	 			"$domain").
 	--server		Query a non-default server (default is
 	 			"$server").
+	--files			Read local files in /etc instead of NIS maps.
 	--suffix		Store entries under a non-default suffix (default is
 	 			"$suffix").
 	--people		Store account entries under a non-default container
