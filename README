@@ -1,4 +1,4 @@
-This package provides two plugins for Red Hat and Fedora Directory Server.
+This package provides two plugins for Red Hat and 389 Directory Server.
 
 The NIS Server plugin allows the directory server to act as a NIS server
 for clients, dynamically generating and updating NIS maps according to
