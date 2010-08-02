@@ -8,7 +8,7 @@ $(srcdir)/doc/nis-known-maps.txt: src/defs-nis.c $(builddir)/Makefile
 	echo "This is the list of NIS maps for which compiled-in default search" >> $@
 	echo "filters and key and value format specifiers are currently known:" >> $@
 	echo "" >> $@
-	egrep '{"[^"]+",' $(srcdir)/src/defs-nis.c | awk -F'"' '{print "   ", $$2}' >> $@
+	grep -E '^	{"[^"]+",' $(srcdir)/src/defs-nis.c | awk -F'"' '{print "   ", $$2}' >> $@
 
 VERSION=@PACKAGE_VERSION@
 RELEASE=0
