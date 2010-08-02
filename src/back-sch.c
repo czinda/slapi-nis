@@ -1,5 +1,5 @@
 /*
- * Copyright 2008 Red Hat, Inc.
+ * Copyright 2008,2009 Red Hat, Inc.
  *
  * This Program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -1058,7 +1058,7 @@ backend_write_cb(Slapi_PBlock *pb)
 	wrap_inc_call_level();
 	map_rdlock();
 	if (backend_check_scope_pb(pb)) {
-		slapi_send_ldap_result(pb, LDAP_INSUFFICIENT_ACCESS,
+		slapi_send_ldap_result(pb, LDAP_UNWILLING_TO_PERFORM,
 				       NULL, NULL, 0, NULL);
 		ret = -1;
 	} else {
