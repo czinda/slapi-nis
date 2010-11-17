@@ -1,19 +1,13 @@
 Name:		slapi-nis
 Version:	0.17
-Release:	5%{?dist}
+Release:	6%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
 License:	GPLv2
 URL:		http://slapi-nis.fedorahosted.org/
 Source0:	https://fedorahosted.org/releases/s/l/slapi-nis/slapi-nis-%{version}.tar.gz
 BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
-
-%if 0%{?fedora} >= 9
-BuildRequires:	389-ds-base-devel
-%else
-BuildRequires:	redhat-ds-base-devel
-%endif
-BuildRequires:	mozldap-devel, tcp_wrappers-devel
+BuildRequires:	389-ds-base-devel, mozldap-devel, tcp_wrappers-devel
 
 %description
 This slapi-nis package contains two plugins which aim to ease the
@@ -51,6 +45,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Wed Nov 17 2010 Nalin Dahyabhai <nalin@redhat.com> - 0.17-6
+- revert that last change, it's unnecessary
+
 * Thu Nov 11 2010 Nalin Dahyabhai <nalin@redhat.com> - 0.17-5
 - build against either 389-ds-base or redhat-ds-base, whichever is probably
   more appropriate here
