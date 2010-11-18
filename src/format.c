@@ -360,7 +360,7 @@ format_add_ref_attr_list(struct format_ref_attr_list ***list,
 				format_free_ref_attr_list(ret);
 				return NULL;
 			}
-			if ((filters != NULL) && (filters[j] != NULL)) {
+			if ((filters != NULL) && (j < ret[i]->n_links - 1)) {
 				ftmp = strdup(filters[j]);
 				if (ftmp == NULL) {
 					format_free_ref_attr_list(ret);
