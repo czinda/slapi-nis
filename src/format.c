@@ -182,7 +182,7 @@ format_add_sdn_list(struct slapi_dn ***list, const char *dn)
 }
 
 /* Maintain a reference attribute list, which is group of lists of attribute
- * names and search bases. */
+ * names, filters, and search bases. */
 void
 format_free_ref_attr_list(struct format_ref_attr_list **list)
 {
@@ -193,6 +193,7 @@ format_free_ref_attr_list(struct format_ref_attr_list **list)
 		for (i = 0; list[i] != NULL; i++) {
 			for (j = 0; j < list[i]->n_links; j++) {
 				free(list[i]->links[j].attribute);
+				free(list[i]->links[j].filter);
 				sdn_list = list[i]->links[j].base_sdn_list;
 				format_free_sdn_list(sdn_list);
 			}
@@ -231,12 +232,22 @@ format_dup_ref_attr_list(struct format_ref_attr_list **list)
 				format_free_ref_attr_list(ret);
 				return NULL;
 			}
+			memset(ret[i]->links, 0,
+			       sizeof(*(ret[i]->links)) * list[i]->n_links);
 			for (j = 0; j < list[i]->n_links; j++) {
 				ret[i]->links[j].attribute =
 					strdup(list[i]->links[j].attribute);
 				if (ret[i]->links[j].attribute == NULL) {
 					format_free_ref_attr_list(ret);
 					return NULL;
+				}
+				if (list[i]->links[j].filter != NULL) {
+					ret[i]->links[j].filter =
+						strdup(list[i]->links[j].filter);
+					if (ret[i]->links[j].filter == NULL) {
+						format_free_ref_attr_list(ret);
+						return NULL;
+					}
 				}
 				sdn_list = list[i]->links[j].base_sdn_list;
 				ret[i]->links[j].base_sdn_list =
@@ -278,7 +289,7 @@ format_find_ref_attr_list(struct format_ref_attr_list **list,
 static struct format_ref_attr_list **
 format_add_ref_attr_list(struct format_ref_attr_list ***list,
 			 const char *group, const char *set,
-			 const char **names)
+			 const char **names, const char **filters)
 {
 	struct format_ref_attr_list **ret;
 	unsigned int i;
@@ -317,6 +328,13 @@ format_add_ref_attr_list(struct format_ref_attr_list ***list,
 			if (ret[i]->links[j].attribute == NULL) {
 				format_free_ref_attr_list(ret);
 				return NULL;
+			}
+			if ((filters != NULL) && (filters[j] != NULL)) {
+				ret[i]->links[j].filter = strdup(names[j]);
+				if (ret[i]->links[j].filter == NULL) {
+					format_free_ref_attr_list(ret);
+					return NULL;
+				}
 			}
 			ret[i]->links[j].base_sdn_list = NULL;
 		}
@@ -1043,7 +1061,7 @@ format_deref_r(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 
 	/* Note that this list of attributes is used for pulling up data. */
 	format_add_ref_attr_list(ref_attr_list, group, set,
-				 (const char **) argv);
+				 (const char **) argv, NULL);
 	list = format_find_ref_attr_list(*ref_attr_list, group, set,
 					 (const char **) argv);
 
@@ -1489,7 +1507,7 @@ format_referred_r(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	attr_links[i] = NULL;
 
 	/* Note this list of attributes. */
-	format_add_ref_attr_list(inref_attr_list, group, set, attr_links);
+	format_add_ref_attr_list(inref_attr_list, group, set, attr_links, NULL);
 	list = format_find_ref_attr_list(*inref_attr_list, group, set,
 					 attr_links);
 	free(attr_links);
