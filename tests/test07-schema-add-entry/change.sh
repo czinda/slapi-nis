@@ -1,6 +1,6 @@
 #!/bin/sh
 add << EOF
-dn: uid=user1d, cn=Users1, cn=Accounts, dc=example, dc=com
+dn: uid=user1d,cn=Users1,cn=Accounts,dc=example,dc=com
 objectClass: posixAccount
 objectClass: inetUser
 uid: user1d

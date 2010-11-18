@@ -1,2 +1,2 @@
-modifying entry "cn=Schema Compatibility, cn=plugins, cn=config"
+modifying entry "cn=Schema Compatibility,cn=plugins,cn=config"
 
