@@ -235,6 +235,20 @@ nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: binary attribute syntax plugin
 
+dn: cn=Bit String Syntax,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Bit String Syntax
+nsslapd-pluginPath: libsyntax-plugin
+nsslapd-pluginInitfunc: bitstring_init
+nsslapd-pluginType: syntax
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: bitstring-syntax
+nsslapd-pluginVersion: 1.1.1
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: binary attribute syntax plugin
+
 dn: cn=Bitwise Plugin,cn=plugins,cn=config
 objectClass: top
 objectClass: nsSlapdPlugin
@@ -336,6 +350,20 @@ nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: Country String attribute syntax plugin
 
+dn: cn=Delivery Method Syntax,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Country String Syntax
+nsslapd-pluginPath: libsyntax-plugin
+nsslapd-pluginInitfunc: delivery_init
+nsslapd-pluginType: syntax
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: delivery-syntax
+nsslapd-pluginVersion: 1.1.1
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: Delivery Method attribute syntax plugin
+
 dn: cn=Distinguished Name Syntax,cn=plugins,cn=config
 objectClass: top
 objectClass: nsSlapdPlugin
@@ -364,6 +392,48 @@ nsslapd-pluginId: Distributed Numeric Assignment
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: Distributed Numeric Assignment plugin
+
+dn: cn=Enhanced Guide Syntax,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Enhanced Guide Syntax
+nsslapd-pluginPath: libsyntax-plugin
+nsslapd-pluginInitfunc: enhancedguide_init
+nsslapd-pluginType: syntax
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: enhancedguide-syntax
+nsslapd-pluginVersion: 1.1.1
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: Enhanced Guide attribute syntax plugin
+
+dn: cn=Facsimile Telephone Number,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Facsimile Telephone Number Syntax
+nsslapd-pluginPath: libsyntax-plugin
+nsslapd-pluginInitfunc: facsimile_init
+nsslapd-pluginType: syntax
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: facsimile-syntax
+nsslapd-pluginVersion: 1.1.1
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: Facsimile Telephone Number attribute syntax plugin
+
+dn: cn=Fax Image,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Enhanced Guide Syntax
+nsslapd-pluginPath: libsyntax-plugin
+nsslapd-pluginInitfunc: fax_init
+nsslapd-pluginType: syntax
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: fax-syntax
+nsslapd-pluginVersion: 1.1.1
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: Fax Image attribute syntax plugin
 
 dn: cn=Generalized Time Syntax,cn=plugins,cn=config
 objectClass: top
@@ -472,6 +542,34 @@ nis-max-dgram-size: 2048
 nis-max-value-size: 1048576
 nsslapd-pluginVersion: 0.1
 
+dn: cn=Name and Optional UID Syntax,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Name and Optional UID Syntax
+nsslapd-pluginPath: libsyntax-plugin
+nsslapd-pluginInitfunc: nameoptuid_init
+nsslapd-pluginType: syntax
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: nameoptuid-syntax
+nsslapd-pluginVersion: 1.1.1
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: Name and Optional UID syntax plugin
+
+dn: cn=Numeric String Syntax,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Numeric String Syntax
+nsslapd-pluginPath: libsyntax-plugin
+nsslapd-pluginInitfunc: numstr_init
+nsslapd-pluginType: syntax
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: numericstring-syntax
+nsslapd-pluginVersion: 1.1.1
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: numeric string attribute syntax plugin
+
 dn: cn=Octet String Syntax,cn=plugins,cn=config
 objectClass: top
 objectClass: nsSlapdPlugin
@@ -519,6 +617,20 @@ nsslapd-pluginId: postaladdress-syntax
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: Postal Address attribute syntax plugin
+
+dn: cn=Printable String Syntax,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Printable String Syntax
+nsslapd-pluginPath: libsyntax-plugin
+nsslapd-pluginInitfunc: printable_init
+nsslapd-pluginType: syntax
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: printablestring-syntax
+nsslapd-pluginVersion: 1.1.1
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: Printable String attribute syntax plugin
 
 dn: cn=Retro Changelog Plugin,cn=plugins,cn=config
 objectClass: top
@@ -568,6 +680,20 @@ nsslapd-pluginVendor: redhat.com
 nsslapd-pluginDescription: Schema Compatibility Plugin
 nsslapd-pluginVersion: 0.1
 
+dn: cn=Search Guide Syntax,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Enhanced Guide Syntax
+nsslapd-pluginPath: libsyntax-plugin
+nsslapd-pluginInitfunc: guide_init
+nsslapd-pluginType: syntax
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: guide-syntax
+nsslapd-pluginVersion: 1.1.1
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: Search Guide attribute syntax plugin
+
 dn: cn=Space Insensitive String Syntax,cn=plugins,cn=config
 objectClass: top
 objectClass: nsSlapdPlugin
@@ -595,6 +721,34 @@ nsslapd-pluginId: statechange
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: state change notification service plugin
+
+dn: cn=Telex Syntax,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Telex Syntax
+nsslapd-pluginPath: libsyntax-plugin
+nsslapd-pluginInitfunc: telex_init
+nsslapd-pluginType: syntax
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: telex-syntax
+nsslapd-pluginVersion: 1.1.1
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: Telex attribute syntax plugin
+
+dn: cn=Teletex Syntax,cn=plugins,cn=config
+objectClass: top
+objectClass: nsSlapdPlugin
+objectClass: extensibleObject
+cn: Teletex Syntax
+nsslapd-pluginPath: libsyntax-plugin
+nsslapd-pluginInitfunc: teletex_init
+nsslapd-pluginType: syntax
+nsslapd-pluginEnabled: on
+nsslapd-pluginId: teletex-syntax
+nsslapd-pluginVersion: 1.1.1
+nsslapd-pluginVendor: Fedora Project
+nsslapd-pluginDescription: Teletex attribute syntax plugin
 
 dn: cn=Telephone Syntax,cn=plugins,cn=config
 objectClass: top
