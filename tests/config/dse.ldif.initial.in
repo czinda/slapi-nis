@@ -523,7 +523,7 @@ nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: high-performance LDAP backend database plugin
 
-dn: cn=NIS Server, cn=plugins, cn=config
+dn: cn=NIS Server,cn=plugins,cn=config
 objectClass: top
 objectClass: nsSlapdPlugin
 objectClass: extensibleObject
