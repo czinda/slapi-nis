@@ -214,7 +214,7 @@ nsslapd-pluginInitfunc: NSUniqueAttr_Init
 nsslapd-pluginType: preoperation
 nsslapd-pluginEnabled: off
 nsslapd-pluginarg0: uid
-nsslapd-pluginarg1: dc=boston, dc=redhat, dc=com
+nsslapd-pluginarg1: dc=example, dc=com
 nsslapd-plugin-depends-on-type: database
 nsslapd-pluginId: NSUniqueAttr
 nsslapd-pluginVersion: 1.1.1
