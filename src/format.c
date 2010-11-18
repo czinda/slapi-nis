@@ -2227,6 +2227,8 @@ format_ifeq(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	matched = FALSE;
 	value = slapi_value_new();
 	for (i = 0; values[i] != NULL; i++) {
+		ret = 0;
+		memset(&bv, 0, sizeof(bv));
 		bv.bv_val = values[i];
 		bv.bv_len = lengths[i];
 		slapi_value_set_berval(value, &bv);
