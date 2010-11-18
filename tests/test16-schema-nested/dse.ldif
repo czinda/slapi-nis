@@ -2,7 +2,7 @@ dn: cn=ng,cn=Schema Compatibility,cn=plugins,cn=config
 objectClass: top
 objectClass: extensibleObject
 cn: ng
-schema-compat-container-group: cn=compat, cn=Accounts, dc=example, dc=com
+schema-compat-container-group: cn=compat,cn=Accounts,dc=example,dc=com
 schema-compat-container-rdn: cn=ng
 schema-compat-check-access: yes
 schema-compat-search-base: cn=ng,cn=accounts,dc=example,dc=com
