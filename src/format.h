@@ -32,7 +32,7 @@ struct format_inref_attr {
 struct format_ref_attr_list {
 	char *group, *set;
 	struct format_ref_attr_list_link {
-		char *attribute;
+		char *attribute, *filter_str;
 		Slapi_Filter *filter;
 		struct slapi_dn **base_sdn_list;
 	} *links;
