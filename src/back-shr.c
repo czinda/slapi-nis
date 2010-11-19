@@ -1041,6 +1041,19 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				these_entries = prev_entries;
 				prev_entries = NULL;
 			}
+			/* Log a diagnostic if there's no more work to do. */
+			if (these_entries == NULL) {
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+						state->plugin_desc->spd_id,
+						"no more references to "
+						"chase (link=%d, "
+						"attributes=\"%s\",\"%s\")\n",
+						j,
+						these_attrs[0] ?
+						these_attrs[0] : "",
+						prev_attrs[0] ?
+						prev_attrs[0] : "");
+			}
 		}
 		/* Walk the last list of predecessors and update any related
 		 * entries in this map. */
@@ -1212,6 +1225,17 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				format_free_sdn_list(these_entries);
 				these_entries = next_entries;
 				next_entries = NULL;
+			}
+			/* Log a diagnostic if there's no more work to do. */
+			if (these_entries == NULL) {
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+						state->plugin_desc->spd_id,
+						"no more referrals to chase "
+						"(attributes=\"%s\",\"%s\")\n",
+						these_attrs[0] ?
+						these_attrs[0] : "",
+						prev_attrs[0] ?
+						prev_attrs[0] : "");
 			}
 		}
 		/* Walk the last list of entries and update any related
