@@ -129,7 +129,6 @@ ipaUserObjectClasses: inetOrgPerson
 ipaUserObjectClasses: inetUser
 ipaUserObjectClasses: posixAccount
 ipaUserObjectClasses: krbPrincipalAux
-ipaUserObjectClasses: radiusprofile
 ipaDefaultEmailDomain: example.com
 cn: ipaConfig
 
@@ -373,10 +372,8 @@ cn: alt
 # policies, example.com
 dn: cn=policies,dc=example,dc=com
 objectClass: nsContainer
-objectClass: ipaContainer
 objectClass: top
 cn: policies
-description: Root of the policy related sub tree
 
 # replication, etc, example.com
 dn: cn=replication,cn=etc,dc=example,dc=com
@@ -413,19 +410,15 @@ cn: ng
 # configs, policies, example.com
 dn: cn=configs,cn=policies,dc=example,dc=com
 objectClass: nsContainer
-objectClass: ipaContainer
 objectClass: top
 cn: configs
-description: Root of the sub tree that holds configuration policies for differ
  ent applications
 
 # roles, policies, example.com
 dn: cn=roles,cn=policies,dc=example,dc=com
 objectClass: nsContainer
-objectClass: ipaContainer
 objectClass: top
 cn: roles
-description: Root of the sub tree that holds role management data
 
 # b9fc6504-3507-11de-9c63-005056138082, ng, alt, example.com
 dn: ipauniqueid=b9fc6504-3507-11de-9c63-005056138082,cn=ng,cn=alt,dc=example,d
@@ -452,7 +445,6 @@ objectClass: inetOrgPerson
 objectClass: inetUser
 objectClass: posixAccount
 objectClass: krbPrincipalAux
-objectClass: radiusprofile
 loginShell: /bin/sh
 gidNumber: 1002
 gecos: tuser1
@@ -474,7 +466,6 @@ objectClass: inetOrgPerson
 objectClass: inetUser
 objectClass: posixAccount
 objectClass: krbPrincipalAux
-objectClass: radiusprofile
 loginShell: /bin/sh
 gidNumber: 1002
 gecos: tuser2
