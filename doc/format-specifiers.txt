@@ -173,7 +173,8 @@ And here's how various expressions evaluate for ''cn=group'':
   %deref("member","uid") -> (bob,pete)
 
 Because the plugin attempts to track updates, the ''THISATTRIBUTE''
-attribute should be indexed.
+attribute should be indexed and defined with a proper syntax and
+equality test in the directory server schema.
 
 === deref_r ===
 
@@ -259,7 +260,8 @@ for the previous set of entries produces this set of entries:
 The result list is pulled from this set of entries.
 
 Because the plugin attempts to track updates, every attribute used here
-(except for ''VALUEATTRIBUTE'') should be indexed.
+(except for ''VALUEATTRIBUTE'') should be indexed and defined with a
+proper syntax and equality test in the directory server schema.
 
 === referred ===
 
@@ -290,7 +292,8 @@ And here's how various expressions evaluate for ''cn=group'', if
   %referred("SET","memberof","uid") -> (bob,pete)
 
 Because the plugin performs searches internally, ''THATATTRIBUTE''
-should be indexed.
+should be indexed and defined with a proper syntax and equality test in
+the directory server schema.
 
 === referred_r ===
 
@@ -330,7 +333,8 @@ the entries with ''uid'' values are in a set named ''people'':
   %referred("people","memberof","uid") -> (bob,pete)
 
 Because the plugin performs searches internally, every attribute used
-here (except for ''VALUEATTRIBUTE'') should be indexed.
+here (except for ''VALUEATTRIBUTE'') should be indexed and defined with
+a proper syntax and equality test in the directory server schema.
 
 === merge ===
 

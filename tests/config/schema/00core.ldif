@@ -432,6 +432,7 @@ attributeTypes: ( 2.5.4.7 NAME ( 'l' 'locality' 'localityname' )
 #
 attributeTypes: ( 2.5.4.31 NAME 'member'
   SUP distinguishedName
+  EQUALITY distinguishedNameMatch
   X-ORIGIN 'RFC 4519' )
 #
 ################################################################################
