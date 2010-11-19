@@ -5,7 +5,7 @@ changetype: add
 objectClass: top
 objectClass: extensibleObject
 cn: ng
-schema-compat-container-group: cn=compat, dc=example, dc=com
+schema-compat-container-group: cn=compat,dc=example,dc=com
 schema-compat-container-rdn: cn=ng
 schema-compat-check-access: yes
 schema-compat-search-base: cn=ng,cn=alt,dc=example,dc=com
