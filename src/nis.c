@@ -239,6 +239,7 @@ nis_next(struct plugin_state *state,
 			    (client_secure || !map_secure)) {
 				/* Have data for this key, but not the next. */
 				reply_key_val->status = YP_NOMORE;
+				map_supported = TRUE;
 			} else {
 				/* No data for this key. Check if we even have
 				 * a map by that name, just to be sure. */
