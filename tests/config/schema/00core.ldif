@@ -433,6 +433,7 @@ attributeTypes: ( 2.5.4.7 NAME ( 'l' 'locality' 'localityname' )
 attributeTypes: ( 2.5.4.31 NAME 'member'
   SUP distinguishedName
   EQUALITY distinguishedNameMatch
+  SYNTAX 1.3.6.1.4.1.1466.115.121.1.12
   X-ORIGIN 'RFC 4519' )
 #
 ################################################################################
