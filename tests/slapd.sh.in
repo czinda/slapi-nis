@@ -8,7 +8,7 @@ YP="@abs_builddir@/clients/yp -p @test_nisport@"
 export YP
 LDIFSORT="@abs_builddir@/clients/ldifsort"
 export LDIFSORT
-VALGRIND="valgrind --leak-check=full --log-file=valgrind.log --num-callers=50"
+VALGRIND="valgrind --leak-check=full --log-file=valgrind.log --num-callers=50 --track-origins=yes"
 
 PORT=@test_ldapport@
 export PORT
