@@ -114,6 +114,7 @@ LIBS="$LIBS $TIRPC_LIBS $RPC_LIBS"
 AC_CHECK_FUNCS(clnttcp6_create)
 LIBS="$savedlibs"
 
+if false ; then
 AC_ARG_WITH(asyncns,
 	    AS_HELP_STRING([--with-asyncns=AUTO], [use libasyncns to back-end hosts maps]),
 	    use_asyncns=$withval,
@@ -136,6 +137,7 @@ else
 fi
 AC_SUBST(ASYNCNS_CFLAGS)
 AC_SUBST(ASYNCNS_LIBS)
+fi
 
 mylibdir=`eval echo "$libdir" | sed "s,NONE,${ac_default_prefix},g"`
 mylibdir=`eval echo "$mylibdir" | sed "s,NONE,${ac_prefix},g"`

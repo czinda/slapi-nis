@@ -1,5 +1,7 @@
 0.18    * Check that the search base is serviced by a real backend before
 	  we'll attempt to participate in a search request.
+	* Add a deref_rf function which works like deref_r but also applies
+	  filters at each step of the way.
 0.17    * Actually send portmap registrations to the right address.
 0.16    * Fix NIS server startup problem when no listening port is explicitly
 	  configured and we're using portmap instead of rpcbind (#500903).
