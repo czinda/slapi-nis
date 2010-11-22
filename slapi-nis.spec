@@ -10,12 +10,17 @@ BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires:	389-ds-base-devel, mozldap-devel, tcp_wrappers-devel
 
 %description
-This slapi-nis package contains two plugins which aim to ease the
-transition of a network from NIS to LDAP.  The NIS Server plugin
-(nisserver-plugin) allows the directory server itself to act as a NIS
-server, and the Schema Compatibility plugin (schemacompat-plugin)
-allows the directory server to provide modified views of data stored
-in the directory.
+This package provides two plugins for Red Hat and 389 Directory Server.
+
+The NIS Server plugin allows the directory server to act as a NIS server
+for clients, dynamically generating and updating NIS maps according to
+its configuration and the contents of the DIT, and serving the results to
+clients using the NIS protocol as if it were an ordinary NIS server.
+
+The Schema Compatibility plugin allows the directory server to provide an
+alternate view of entries stored in part of the DIT, optionally adding,
+dropping, or renaming attribute values, and optionally retrieving values
+for attributes from multiple entries in the tree.
 
 %prep
 %setup -q
@@ -30,7 +35,7 @@ make install DESTDIR=$RPM_BUILD_ROOT
 rm $RPM_BUILD_ROOT/%{_libdir}/dirsrv/plugins/*.la
 
 %if 0
-# ns-slapd doesn't want to start in koji
+# ns-slapd doesn't want to start in koji, so no tests get run
 %check
 make check
 %endif
