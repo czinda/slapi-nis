@@ -25,7 +25,8 @@ beneath the plugin's entry.  These attributes are recognized:
    appears.  This level of grouping is primarily useful when using the
    ''referred'' function.
  * schema-compat-container-rdn
-   The RDN of this particular container.
+   The RDN of this particular container.  If it's omitted, generated
+   entries will show up directly in the container group.
  * schema-compat-search-base
    One or more locations in the directory where candidate entries can be
    found.

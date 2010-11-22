@@ -358,7 +358,7 @@ backend_shr_set_config_entry_add(struct plugin_state *state, Slapi_Entry *e,
 	}
 	slapi_log_error(SLAPI_LOG_PLUGIN,
 			state->plugin_desc->spd_id,
-			"initializing %s in %s, flag=%s (2)\n",
+			"initializing \"%s\" in %s, flag=%s (2)\n",
 			set_data->set, set_data->group, flag ? "yes" : "no");
 	map_data_set_map(state, set_data->group, set_data->set, flag,
 			 set_data, &backend_shr_set_config_free_config);
