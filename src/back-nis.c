@@ -726,7 +726,7 @@ backend_update_params(struct plugin_state *state)
 				state->plugin_base ? "\"" : "");
 		return;
 	}
-	wrap_search_internal_get_entry(our_dn, NULL, &our_entry,
+	wrap_search_internal_get_entry(our_dn, NULL, NULL, &our_entry,
 				       state->plugin_identity);
 	slapi_sdn_free(&our_dn);
 	our_dn = NULL;

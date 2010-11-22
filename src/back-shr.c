@@ -86,7 +86,7 @@ backend_shr_read_server_name(struct plugin_state *state, char **master)
 		return -1;
 	}
 	config = NULL;
-	wrap_search_internal_get_entry(config_dn, attrs, &config,
+	wrap_search_internal_get_entry(config_dn, NULL, attrs, &config,
 				       state->plugin_identity);
 	if (config == NULL) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
@@ -255,7 +255,7 @@ backend_shr_set_config_entry_set_one_dn(struct plugin_state *state,
 		return;
 	} else {
 		entry = NULL;
-		wrap_search_internal_get_entry(sdn, NULL, &entry,
+		wrap_search_internal_get_entry(sdn, NULL, NULL, &entry,
 					       state->plugin_identity);
 		if (entry == NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
@@ -1138,6 +1138,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				 * attribute in the entry. */
 				values = NULL;
 				wrap_search_internal_get_entry(these_entries[k],
+							       NULL,
 							       these_attrs,
 							       &this_entry,
 							       state->plugin_identity);
@@ -1200,6 +1201,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				 * attribute in the entry. */
 				values = NULL;
 				wrap_search_internal_get_entry(these_entries[k],
+							       NULL,
 							       next_attrs,
 							       &this_entry,
 							       state->plugin_identity);
