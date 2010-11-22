@@ -1,5 +1,5 @@
 /*
- * Copyright 2008 Red Hat, Inc.
+ * Copyright 2008,2010 Red Hat, Inc.
  *
  * This Program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -788,8 +788,10 @@ backend_shr_update_references_cb(const char *group, const char *set,
 	Slapi_Entry *this_entry;
 	Slapi_ValueSet *values;
 	Slapi_Value *value;
+	Slapi_Filter *next_filter;
 	char **ref_attrs, *actual_attr, *filter, **set_bases;
 	char *these_attrs[2], *prev_attrs[2], *next_attrs[2];
+	const char *these_filter, *prev_filter, *next_filter_str;
 	struct format_inref_attr **inref_attrs;
 	struct format_ref_attr_list **ref_attr_list, *ref_attr;
 	struct format_ref_attr_list **inref_attr_list, *inref_attr;
@@ -919,11 +921,13 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				prev_attr_link = &ref_attr->links[j - 1];
 				prev_attrs[0] = prev_attr_link->attribute;
 				prev_attrs[1] = NULL;
+				prev_filter = prev_attr_link->filter_str;
 				prev_bases = prev_attr_link->base_sdn_list;
 			} else {
 				prev_attr_link = NULL;
 				prev_attrs[0] = NULL;
 				prev_attrs[1] = NULL;
+				prev_filter = NULL;
 				prev_bases = NULL;
 			}
 			/* We may have entries at this point in the chain
@@ -934,11 +938,13 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				this_attr_link = &ref_attr->links[j];
 				these_attrs[0] = this_attr_link->attribute;
 				these_attrs[1] = NULL;
+				these_filter = this_attr_link->filter_str;
 				these_bases = this_attr_link->base_sdn_list;
 			} else {
 				this_attr_link = NULL;
 				these_attrs[0] = NULL;
 				these_attrs[1] = NULL;
+				these_filter = NULL;
 				these_bases = NULL;
 			}
 			/* Search for entries which would be predecessors in
@@ -962,7 +968,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				 * which has just been modified). */
 				filter = backend_build_filter(state,
 							      these_entries[k],
-							      NULL,
+							      these_filter,
 							      these_attrs);
 				for (l = 0;
 				     (these_bases != NULL) &&
@@ -1000,7 +1006,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				 * which has just been modified). */
 				filter = backend_build_filter(state,
 							      these_entries[k],
-							      NULL,
+							      prev_filter,
 							      prev_attrs);
 				for (l = 0;
 				     (prev_bases != NULL) &&
@@ -1114,10 +1120,14 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				next_attr_link = &inref_attr->links[j - 1];
 				next_attrs[0] = next_attr_link->attribute;
 				next_attrs[1] = NULL;
+				next_filter = next_attr_link->filter;
+				next_filter_str = next_attr_link->filter_str;
 			} else {
 				next_attr_link = NULL;
 				next_attrs[0] = NULL;
 				next_attrs[1] = NULL;
+				next_filter = NULL;
+				next_filter_str = NULL;
 			}
 			/* Read the entries at this stage. */
 			for (k = 0;
@@ -1137,6 +1147,18 @@ backend_shr_update_references_cb(const char *group, const char *set,
 							"failure reading entry "
 							"\"%s\"\n",
 							slapi_sdn_get_ndn(these_entries[k]));
+					continue;
+				}
+				if ((next_filter != NULL) &&
+				    (slapi_filter_test(cbdata->pb, this_entry,
+				    		       next_filter, 0) != 0)) {
+					slapi_log_error(SLAPI_LOG_PLUGIN,
+							state->plugin_desc->spd_id,
+							"entry \"%s\" did not "
+							"match filter \"%s\"\n",
+							slapi_sdn_get_ndn(these_entries[k]),
+							next_filter_str);
+					slapi_entry_free(this_entry);
 					continue;
 				}
 				if (slapi_vattr_values_get(this_entry,
