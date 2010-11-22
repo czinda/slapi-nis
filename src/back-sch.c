@@ -893,6 +893,15 @@ backend_search_cb(Slapi_PBlock *pb)
 			"searching from \"%s\" for \"%s\" with scope %d\n",
 			cbdata.target, cbdata.strfilter, cbdata.scope);
 	cbdata.target_dn = slapi_sdn_new_dn_byval(cbdata.target);
+	/* Check if there's a backend handling this search. */
+	if (!slapi_be_exist(cbdata.target_dn)) {
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				cbdata.state->plugin_desc->spd_id,
+				"slapi_be_exists(\"%s\") = 0, ignoring search\n",
+				cbdata.target);
+		slapi_sdn_free(&cbdata.target_dn);
+		return 0;
+	}
 	/* Walk the list of groups. */
 	wrap_inc_call_level();
 	map_rdlock();
