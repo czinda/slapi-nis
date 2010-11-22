@@ -1,1 +1,1 @@
-single-container with no RDN
+single entry for a group with no container RDN
