@@ -755,9 +755,11 @@ backend_search_set_cb(const char *group, const char *set, bool_t flag,
 	set_data = backend_data;
 	cbdata->check_access = set_data->check_access;
 
-	/* Check the set itself. */
-	if (slapi_sdn_scope_test(set_data->container_sdn,
-				 cbdata->target_dn, cbdata->scope)) {
+	/* Check the set itself, unless it's also the group, in which case we
+	 * already evaluated it for this search. */
+	if ((strlen(set_data->common.set) != 0) &&
+	    (slapi_sdn_scope_test(set_data->container_sdn,
+				  cbdata->target_dn, cbdata->scope))) {
 		set_entry = slapi_entry_alloc();
 		slapi_entry_add_string(set_entry,
 				       "objectClass", "extensibleObject");
