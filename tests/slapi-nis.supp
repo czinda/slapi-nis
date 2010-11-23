@@ -254,15 +254,6 @@
    fun:main
 }
 {
-   dirsrv_sym_load_with_flags
-   Memcheck:Leak
-   ...
-   fun:sym_load_with_flags
-   fun:plugin_setup
-   fun:slapd_bootstrap_config
-   fun:main
-}
-{
    dirsrv_orderingrule_init
    Memcheck:Leak
    ...
@@ -322,6 +313,16 @@
    Memcheck:Leak
    ...
    fun:PR_LoadLibraryWithFlags
+   fun:sym_load_with_flags
+   fun:plugin_setup
+   fun:slapd_bootstrap_config
+   fun:main
+}
+{
+   dirsrv_other_plugin_4
+   Memcheck:Leak
+   ...
+   fun:slapi_ch_*
    fun:sym_load_with_flags
    fun:plugin_setup
    fun:slapd_bootstrap_config
