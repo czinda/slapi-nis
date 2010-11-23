@@ -1,6 +1,6 @@
 Name:		slapi-nis
-Version:	0.17
-Release:	6%{?dist}
+Version:	0.18
+Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
 License:	GPLv2
@@ -50,6 +50,12 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Mon Nov 17 2010 Nalin Dahyabhai <nalin@redhat.com> - 0.18-1
+- update to 0.18
+  - add a deref_rf function
+  - schema-compat: don't respond to search requests for which there's no backend
+  - schema-compat: add the ability to do standalone compat containers
+
 * Wed Nov 17 2010 Nalin Dahyabhai <nalin@redhat.com> - 0.17-6
 - revert that last change, it's unnecessary
 
