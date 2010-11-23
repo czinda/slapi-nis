@@ -2,8 +2,8 @@ EXTRA_DIST = COPYING NEWS README STATUS slapi-nis.spec doc/*.txt doc/examples/*.
 SUBDIRS = src tests
 ACLOCAL_AMFLAGS=-I m4
 
-noinst_DATA = $(srcdir)/doc/nis-known-maps.txt
-$(srcdir)/doc/nis-known-maps.txt: src/defs-nis.c $(builddir)/Makefile
+noinst_DATA = $(builddir)/doc/nis-known-maps.txt
+$(builddir)/doc/nis-known-maps.txt: src/defs-nis.c $(builddir)/Makefile
 	: > $@
 	echo "This is the list of NIS maps for which compiled-in default search" >> $@
 	echo "filters and key and value format specifiers are currently known:" >> $@
