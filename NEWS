@@ -1,3 +1,5 @@
+0.21    * Make standalone container entries only show up in search results
+	  once.
 0.20    * Add a deref_f function which works like deref but also applies a
 	  filter before reading the target attribute from the target entry.
 0.19    * Fix a brown-paper-bag crash.
@@ -7,7 +9,7 @@
 	  filters at each step of the way.
 	* Do the more-or-less expected thing when a schema compat group
 	  doesn't include a container RDN: assume the group DN is the only
-	  container.
+	  container and make it standalone.
 0.17    * Actually send portmap registrations to the right address.
 0.16    * Fix NIS server startup problem when no listening port is explicitly
 	  configured and we're using portmap instead of rpcbind (#500903).
