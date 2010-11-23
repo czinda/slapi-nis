@@ -1,3 +1,5 @@
+0.20    * Add a deref_f function which works like deref but also applies a
+	  filter before reading the target attribute from the target entry.
 0.19    * Fix a brown-paper-bag crash.
 0.18    * Check that the search base is serviced by a real backend before
 	  we'll attempt to participate in a search request.
