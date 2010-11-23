@@ -2692,7 +2692,7 @@ format_lookup_fn(const char *fnname)
 	} fns[] = {
 		{"first", format_first},
 		{"deref", format_deref},
-		{"deref_f", format_deref},
+		{"deref_f", format_deref_f},
 		{"deref_r", format_deref_r},
 		{"deref_rf", format_deref_rf},
 		{"deref_fr", format_deref_rf},
