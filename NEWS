@@ -1,3 +1,4 @@
+0.19    * Fix a brown-paper-bag crash.
 0.18    * Check that the search base is serviced by a real backend before
 	  we'll attempt to participate in a search request.
 	* Add a deref_rf function which works like deref_r but also applies

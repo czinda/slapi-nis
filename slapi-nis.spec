@@ -1,5 +1,5 @@
 Name:		slapi-nis
-Version:	0.18
+Version:	0.19
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -50,6 +50,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Mon Nov 17 2010 Nalin Dahyabhai <nalin@redhat.com> - 0.19-1
+- fix a brown-paper-bag crash
+
 * Mon Nov 17 2010 Nalin Dahyabhai <nalin@redhat.com> - 0.18-1
 - update to 0.18
   - add a deref_rf function

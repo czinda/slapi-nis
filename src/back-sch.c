@@ -489,7 +489,7 @@ backend_get_set_config_entry_if_matching_cb(Slapi_Entry *e, void *callback_data)
 	}
 	for (i = 0; (groups[i] != NULL); i++) {
 		cbdata->groupdn = slapi_sdn_set_dn_byval(cbdata->groupdn, groups[i]);
-		for (j = 0; (sets[j] != NULL); j++) {
+		for (j = 0; (sets != NULL) && (sets[j] != NULL); j++) {
 			cbdata->setrdn = slapi_sdn_set_dn_byval(cbdata->setrdn, sets[j]);
 			if ((slapi_sdn_compare(cbdata->groupdn, cbdata->search_groupdn) == 0) &&
 			    (slapi_sdn_compare(cbdata->setrdn, cbdata->search_setrdn) == 0)) {
