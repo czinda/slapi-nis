@@ -1057,9 +1057,9 @@ format_deref_f(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 				"deref_f: error parsing arguments\n");
 		return -EINVAL;
 	}
-	if (argc != 2) {
+	if (argc != 3) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"deref_f: requires two arguments\n");
+				"deref_f: requires three arguments\n");
 		format_free_parsed_args(argv);
 		return -EINVAL;
 	}
