@@ -1,4 +1,4 @@
-AM_CFLAGS = $(RUNTIME_CFLAGS) $(TIRPC_CFLAGS) $(RPC_CFLAGS)
+AM_CFLAGS = $(LDAP_CFLAGS) $(RUNTIME_CFLAGS) $(TIRPC_CFLAGS) $(RPC_CFLAGS)
 AM_LDFLAGS = -module -avoid-version -export-symbols-regex '.*_plugin_init'
 LIBPTHREAD = @LIBPTHREAD@
 LIBWRAP = @LIBWRAP@
@@ -21,7 +21,7 @@ nisserver_plugin_defs_SOURCES = defs-nis.c
 noinst_PROGRAMS = portmap
 portmap_CFLAGS = $(AM_CFLAGS) -DPORTMAP_MAIN
 portmap_SOURCES = portmap.c
-portmap_LDFLAGS = $(RUNTIME_LIBS) $(TIRPC_LIBS) $(LIBWRAP) $(RPC_LIBS) $(LIBPTHREAD)
+portmap_LDFLAGS = $(LDAP_LIBS) $(RUNTIME_LIBS) $(TIRPC_LIBS) $(LIBWRAP) $(RPC_LIBS) $(LIBPTHREAD)
 
 nisserver_plugin_la_SOURCES = \
 	back-nis.c \
@@ -44,7 +44,7 @@ nisserver_plugin_la_SOURCES = \
 	portmap.h \
 	wrap.c \
 	wrap.h
-nisserver_plugin_la_LIBADD = $(RUNTIME_LIBS) $(TIRPC_LIBS) $(LIBWRAP) $(RPC_LIBS) $(LIBPTHREAD)
+nisserver_plugin_la_LIBADD = $(LDAP_LIBS) $(RUNTIME_LIBS) $(TIRPC_LIBS) $(LIBWRAP) $(RPC_LIBS) $(LIBPTHREAD)
 
 schemacompat_plugin_la_SOURCES = \
 	back-sch.c \
@@ -59,7 +59,7 @@ schemacompat_plugin_la_SOURCES = \
 	plugin.h \
 	wrap.c \
 	wrap.h
-schemacompat_plugin_la_LIBADD = $(RUNTIME_LIBS) $(LIBPTHREAD)
+schemacompat_plugin_la_LIBADD = $(LDAP_LIBS) $(RUNTIME_LIBS) $(LIBPTHREAD)
 
 noinst_LTLIBRARIES = dummy-nis-plugin.la
 dummy_nis_plugin_la_SOURCES = \
@@ -73,4 +73,4 @@ dummy_nis_plugin_la_SOURCES = \
 	plugin.h \
 	portmap.c \
 	portmap.h
-dummy_nis_plugin_la_LIBADD = $(RUNTIME_LIBS) -lnsl -lpthread
+dummy_nis_plugin_la_LIBADD = $(LDAP_LIBS) $(RUNTIME_LIBS) -lnsl -lpthread
