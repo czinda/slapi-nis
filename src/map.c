@@ -862,6 +862,9 @@ map_data_set_map(struct plugin_state *state,
 				/* XXX */
 				return;
 			}
+		} else {
+			/* XXX */
+			return;
 		}
 	}
 	/* Check if the map's already been defined in the domain. */
@@ -903,6 +906,9 @@ map_data_set_map(struct plugin_state *state,
 				/* XXX */
 				return;
 			}
+		} else {
+			/* XXX */
+			return;
 		}
 	} else {
 		/* There's already a map there, we just need to update the
