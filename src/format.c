@@ -498,7 +498,9 @@ format_add_inref_attrs(struct format_inref_attr ***attrs,
 	}
 	ret = malloc(sizeof(*ret) * (elements + 2));
 	if (ret != NULL) {
-		memcpy(ret, *attrs, elements * sizeof(**attrs));
+		if (elements > 0) {
+			memcpy(ret, *attrs, elements * sizeof(**attrs));
+		}
 		ret[elements] = malloc(sizeof(**ret));
 		if (ret[elements] != NULL) {
 			ret[elements]->group = strdup(group);
