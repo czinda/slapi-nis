@@ -298,6 +298,7 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
 		lengths[k] = single_lengths[i];
 		k++;
 	}
+	free(single_lengths);
 	for (i = 0; i < n_groups; i++) {
 		if (groups[i] != NULL) {
 			for (j = 0; groups[i][j] != NULL; j++) {
