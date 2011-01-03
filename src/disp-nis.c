@@ -1001,6 +1001,7 @@ dispatch_thread(struct wrapped_thread *t)
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"done waiting\n");
+			free(fds);
 			return NULL;
 			break;
 		case 0:
