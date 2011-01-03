@@ -407,7 +407,7 @@ backend_shr_get_vattr_strlist(struct plugin_state *state,
 	if (slapi_vattr_values_get(e, (char *) attribute,
 				   &values, &disposition, &actual_attr,
 				   0, &buffer_flags) == 0) {
-		tmp = malloc(sizeof(char **) *
+		tmp = malloc(sizeof(char *) *
 			     (slapi_valueset_count(values) + 1));
 		if (tmp != NULL) {
 			j = 0;
