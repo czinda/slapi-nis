@@ -582,7 +582,7 @@ nis_all(struct plugin_state *state,
 		for (stop = FALSE; stop == FALSE;) {
 			bool_t found, skip;
 			xdr_setpos(reply_xdrs, 0);
-			memset(reply_all, 0, sizeof(reply_all));
+			memset(reply_all, 0, sizeof(*reply_all));
 			/* Follow any instructions we left for this iteration.
 			 */
 			switch (cookie->state) {
