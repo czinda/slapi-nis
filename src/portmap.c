@@ -89,6 +89,10 @@ main(int argc, char **argv)
 		printf("bound to reserved port %d\n", port);
 	}
 	s = portmap_create_client_socket("portmap", port);
+	if (s == -1) {
+		printf("error creating portmap/rpcbind client socket\n");
+		return 1;
+	}
 	setregid(2516, 2516);
 	setreuid(2510, 2510);
 	portmap_unregister("portmap", s, YPPROG, YPVERS, AF_INET, IPPROTO_TCP,
