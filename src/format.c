@@ -617,6 +617,7 @@ format_add_bv_list(struct berval ***bvlist, const struct berval *bv)
 				*bvlist = NULL;
 			}
 		} else {
+			free(list);
 			format_free_bv_list(*bvlist);
 			*bvlist = NULL;
 		}
