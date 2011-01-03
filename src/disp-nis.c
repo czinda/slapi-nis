@@ -949,8 +949,8 @@ dispatch_thread(struct wrapped_thread *t)
 
 		/* Fill in the set of polling descriptors. */
 		memset(fds, 0,
-		       sizeof((state->n_listeners + client_count + 1) *
-		       sizeof(fds[0])));
+		       ((state->n_listeners + client_count + 1) *
+		        sizeof(fds[0])));
 
 		/* Add the shutdown pipe reader. */
 		fds[0].fd = wrap_thread_stopfd(t);
