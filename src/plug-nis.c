@@ -419,17 +419,19 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 	*lstate = state;
 	return 0;
 failed:
-	for (i = 0; i < state->n_listeners; i++) {
-		close(state->listener[i].fd);
-		state->listener[i].fd = -1;
+	if (state != NULL) {
+		err = errno;
+		for (i = 0; i < state->n_listeners; i++) {
+			close(state->listener[i].fd);
+			state->listener[i].fd = -1;
+		}
+		if (state->pmap_client_socket != -1) {
+			close(state->pmap_client_socket);
+			state->pmap_client_socket = -1;
+		}
+		free(state);
+		errno = err;
 	}
-	if (state->pmap_client_socket != -1) {
-		close(state->pmap_client_socket);
-		state->pmap_client_socket = -1;
-	}
-	err = errno;
-	free(state);
-	errno = err;
 	return -1;
 }
 
