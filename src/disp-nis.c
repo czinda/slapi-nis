@@ -447,8 +447,16 @@ dispatch_dgram(struct plugin_state *state, int fd)
 	reqsize = recvfrom(cdata.dgram.client_fd, dgram, sizeof(dgram), 0,
 			   (struct sockaddr *) &cdata.dgram.client_addr,
 			   &cdata.dgram.client_addrlen);
-	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-			"datagram request (%d bytes)\n", reqsize);
+	if (reqsize != -1) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"datagram request (%d bytes)\n", reqsize);
+	} else {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error reading datagram request: %s\n",
+				strerror(errno));
+		free(cdata.dgram.reply_buf);
+		return;
+	}
 #ifdef HAVE_TCPD
 	/* Check tcp_wrappers access control. */
 	if ((request_set(state->request_info,
