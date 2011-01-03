@@ -134,7 +134,9 @@ map_supports_map(struct plugin_state *state,
 		 bool_t *secure)
 {
 	int i, j;
-	*supported = FALSE;
+	if (supported != NULL) {
+		*supported = FALSE;
+	}
 	for (i = 0; domains[i].domain != NULL; i++) {
 		if (strcmp(domains[i].domain, domain) == 0) {
 			break;
