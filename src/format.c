@@ -2789,24 +2789,19 @@ format_single(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					"%d values for \"%s\"\n", count, attr);
 		} else {
 			/* Return the list of values. */
-			if (values != NULL) {
-				for (i = slapi_valueset_first_value(value_set,
-								    &value);
-				     i != -1;
-				     i = slapi_valueset_next_value(value_set, i,
-								   &value)) {
-					val = slapi_value_get_berval(value);
-					if (val->bv_len == 0) {
-						continue;
-					}
-					d = format_check_disallowed(val,
-								    disallowed);
-					if (d == NULL) {
-						format_add_bv_list(values, val);
-					}
+			for (i = slapi_valueset_first_value(value_set,
+							    &value);
+			     i != -1;
+			     i = slapi_valueset_next_value(value_set, i,
+							   &value)) {
+				val = slapi_value_get_berval(value);
+				if (val->bv_len == 0) {
+					continue;
 				}
-			} else {
-				bv.bv_len = -EINVAL;
+				d = format_check_disallowed(val, disallowed);
+				if (d == NULL) {
+					format_add_bv_list(values, val);
+				}
 			}
 		}
 	}
