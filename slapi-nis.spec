@@ -1,3 +1,9 @@
+%if 0%{?fedora} >= 14 || 0%{?rhel} >= 6
+%define ldap_impl openldap
+%else
+%define ldap_impl mozldap
+%endif
+
 Name:		slapi-nis
 Version:	0.21
 Release:	1%{?dist}
@@ -7,7 +13,8 @@ License:	GPLv2
 URL:		http://slapi-nis.fedorahosted.org/
 Source0:	https://fedorahosted.org/releases/s/l/slapi-nis/slapi-nis-%{version}.tar.gz
 BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
-BuildRequires:	389-ds-base-devel, mozldap-devel, tcp_wrappers-devel
+BuildRequires:	389-ds-base-devel, %{ldap_impl}-devel, tcp_wrappers-devel
+BuildRequires:	nspr-devel, nss-devel
 
 %description
 This package provides two plugins for Red Hat and 389 Directory Server.
@@ -26,7 +33,7 @@ for attributes from multiple entries in the tree.
 %setup -q
 
 %build
-%configure --disable-static --with-tcp-wrappers
+%configure --disable-static --with-tcp-wrappers --with-ldap=%{ldap_impl}
 make %{?_smp_mflags}
 
 %install
