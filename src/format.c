@@ -359,9 +359,7 @@ format_add_ref_attr_list(struct format_ref_attr_list ***list,
 				      names, filters) != NULL) {
 		return *list;
 	}
-	for (i = 0;
-	     (list != NULL) && (*list != NULL) && ((*list)[i] != NULL);
-	     i++) {
+	for (i = 0; (*list != NULL) && ((*list)[i] != NULL); i++) {
 		continue;
 	}
 	ret = malloc((i + 2) * sizeof(struct format_ref_attr_list*));
