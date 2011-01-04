@@ -284,9 +284,10 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
 	n_groups = j;
 	ret = malloc((n + 1) * sizeof(char *));
 	lengths = malloc(n * sizeof((*ret_lengths)[0]));
-	if ((ret == NULL) || (ret_lengths == NULL)) {
+	if ((ret == NULL) || (lengths == NULL) || (ret_lengths == NULL)) {
 		free(ret);
 		free(lengths);
+		free(single_lengths);
 		backend_free_gathered_data(NULL, NULL,
 					   n_singles, singles,
 					   n_groups, groups, group_lengths);

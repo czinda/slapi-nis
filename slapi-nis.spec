@@ -6,7 +6,7 @@
 
 Name:		slapi-nis
 Version:	0.21
-Release:	1%{?dist}
+Release:	2%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
 License:	GPLv2
@@ -57,6 +57,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Thu Jan  6 2010 Nalin Dahyabhai <nalin@redhat.com> - 0.21-2
+- make sure we always pull in nss-devel and nspr-devel, and the right
+  ldap toolkit for the Fedora or RHEL version
+
 * Tue Nov 18 2010 Nalin Dahyabhai <nalin@redhat.com> - 0.21-1
 - update to 0.21
   - schema-compat: don't look at standalone compat containers for a search,
