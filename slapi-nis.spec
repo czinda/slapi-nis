@@ -57,10 +57,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
-* Thu Jan  6 2010 Nalin Dahyabhai <nalin@redhat.com> - 0.22-1
+* Thu Jan  6 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.22-1
 - fix a number of scanner-uncovered defects
 
-* Thu Jan  6 2010 Nalin Dahyabhai <nalin@redhat.com> - 0.21-2
+* Thu Jan  6 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.21-2
 - make sure we always pull in nss-devel and nspr-devel, and the right
   ldap toolkit for the Fedora or RHEL version
 
