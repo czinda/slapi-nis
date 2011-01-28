@@ -32,7 +32,6 @@
 #include <poll.h>
 #include <stdlib.h>
 #include <string.h>
-#include <syslog.h>
 #include <unistd.h>
 
 #ifdef HAVE_TCPD_H
