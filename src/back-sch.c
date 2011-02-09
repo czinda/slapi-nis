@@ -1200,7 +1200,7 @@ backend_check_empty(struct plugin_state *state,
 		       &first_key_index)) {
 		slapi_log_error(SLAPI_LOG_FATAL, state->plugin_desc->spd_id,
 				"warning: no entries set up under %s%s%s\n",
-				set, set ? ", " : "",group);
+				set, strlen(set) ? ", " : "", group);
 	}
 }
 
