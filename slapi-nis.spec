@@ -61,6 +61,9 @@ rm -rf $RPM_BUILD_ROOT
 - speed up building compat entries with attributes with thousands of literal
   values (#692690)
 
+* Wed Feb 09 2011 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.22-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_15_Mass_Rebuild
+
 * Thu Jan  6 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.22-1
 - fix a number of scanner-uncovered defects
 
