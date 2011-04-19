@@ -342,4 +342,5 @@ AC_CONFIG_HEADER(src/config.h)
 AC_OUTPUT(Makefile src/Makefile
 	  doc/examples/nis-plugin-example.ldif doc/examples/sch-plugin-example.ldif
 	  tests/Makefile tests/clients/Makefile
-	  tests/slapd.sh tests/config/dse.ldif.initial)
+	  tests/slapd.sh tests/config/dse.ldif.initial
+	  src/nisserver-plugin-defs.1)

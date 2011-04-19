@@ -18,6 +18,8 @@ sbin_PROGRAMS = nisserver-plugin-defs
 nisserver_plugin_defs_CFLAGS = $(AM_CFLAGS) -DDEFS_NIS_MAIN
 nisserver_plugin_defs_SOURCES = defs-nis.c
 
+man_MANS = nisserver-plugin-defs.1
+
 noinst_PROGRAMS = portmap
 portmap_CFLAGS = $(AM_CFLAGS) -DPORTMAP_MAIN
 portmap_SOURCES = portmap.c
