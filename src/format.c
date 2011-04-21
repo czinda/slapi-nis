@@ -171,7 +171,7 @@ format_bsearch_sdn_list(struct slapi_dn **list, struct slapi_dn *sdn,
 		hi = len - 1;
 		for (;;) {
 			mid = (lo + hi) / 2;
-			result = slapi_sdn_compare(list[mid], &sdn);
+			result = slapi_sdn_compare(list[mid], sdn);
 			if (result == 0) {
 				found = TRUE;
 				*point = mid;
