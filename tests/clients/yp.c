@@ -25,13 +25,14 @@
 #include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
-#include <rpc/rpc.h>
-#include <rpcsvc/yp.h>
 #include <getopt.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+
+#include <rpc/rpc.h>
+#include "../../yp/yp.h"
 
 static struct sockaddr_in server;
 static int connected;

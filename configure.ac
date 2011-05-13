@@ -123,22 +123,19 @@ AC_SUBST(LIBPTHREAD)
 AC_ARG_WITH(tirpc,
 	    AS_HELP_STRING([--with-tirpc], [use libtirpc]),
 	    use_tirpc=$withval,
-	    use_tirpc=no)
-if pkg-config libtirpc 2> /dev/null ; then
-	if test $use_tirpc = yes ; then
-		AC_DEFINE(HAVE_LIBTIRPC,1,[Define if you have libtirpc.])
-		PKG_CHECK_MODULES(TIRPC,libtirpc)
-	else
-		RPC_CFLAGS=
-		RPC_LIBS=-lnsl
-	fi
+	    [
+	    AC_CHECK_HEADERS(rpc/xdr.h)
+	    if test x$ac_cv_header_rpc_xdr_h = xno ; then
+		    use_tirpc=yes
+	    else
+		    use_tirpc=no
+	    fi
+	    ])
+if test $use_tirpc = yes ; then
+	PKG_CHECK_MODULES(TIRPC,libtirpc)
 else
-	if test $use_tirpc = yes ; then
-		PKG_CHECK_MODULES(TIRPC,libtirpc)
-	else
-		RPC_CFLAGS=
-		RPC_LIBS=-lnsl
-	fi
+	RPC_CFLAGS=
+	RPC_LIBS=-lnsl
 fi
 AC_SUBST(RPC_CFLAGS)
 AC_SUBST(RPC_LIBS)
@@ -193,14 +190,6 @@ AC_SUBST(mysuffix)
 
 myincludedir=`eval echo "$includedir" | sed "s,NONE,${ac_default_prefix},g"`
 myincludedir=`eval echo "$myincludedir" | sed "s,NONE,${ac_prefix},g"`
-AC_MSG_CHECKING([for yp.x])
-if test -s $myincludedir/rpcsvc/yp.x ; then
-	yp_x_include_dir=$myincludedir
-else
-	yp_x_include_dir=/usr/include
-fi
-AC_MSG_RESULT($yp_x_include_dir/rpcsvc/yp.x)
-AC_SUBST(yp_x_include_dir)
 
 AC_ARG_WITH(users,
 	    AS_HELP_STRING([--with-users=cn=Users],
@@ -309,11 +298,16 @@ AC_SUBST(schentryformatattr)
 AC_SUBST(groupattr)
 AC_SUBST(containerattr)
 
+AC_PATH_PROG(RPCGEN,[rpcgen],no-rpcgen,[$PATH$PATH_SEPARATOR/usr/sbin$PATH_SEPARATOR/usr/libexec])
+if test x$RPCGEN = xno-rpcgen ; then
+	AC_MSG_ERROR([rpcgen needed but not found])
+fi
+
 if test "$server" = dirsrv ; then
 	AC_PATH_PROG(SLAPD,[ns-slapd],no-slapd,[$PATH$PATH_SEPARATOR/usr/sbin$PATH_SEPARATOR/usr/libexec])
-	AC_PATH_PROG(RPCGEN,[rpcgen],no-rpcgen,[$PATH$PATH_SEPARATOR/usr/sbin$PATH_SEPARATOR/usr/libexec])
 fi
-AM_CONDITIONAL(CAN_TEST,[test "$server" = dirsrv && test "$SLAPD" != no-slapd && test "$RPCGEN" != no-rpcgen])
+
+AM_CONDITIONAL(CAN_TEST,[test "$server" = dirsrv && test "$SLAPD" != no-slapd])
 AC_SUBST(CAN_TEST)
 test_user=`id -un`
 AC_SUBST(test_user)
@@ -339,7 +333,7 @@ AC_SUBST(NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV)
 AC_SUBST(TRACE_CMD)
 
 AC_CONFIG_HEADER(src/config.h)
-AC_OUTPUT(Makefile src/Makefile
+AC_OUTPUT(Makefile yp/Makefile src/Makefile
 	  doc/examples/nis-plugin-example.ldif doc/examples/sch-plugin-example.ldif
 	  tests/Makefile tests/clients/Makefile
 	  tests/slapd.sh tests/config/dse.ldif.initial

@@ -40,7 +40,7 @@
 #include <slapi-plugin.h>
 #endif
 
-#include <rpcsvc/yp.h>
+#include "../yp/yp.h"
 
 #include "backend.h"
 #include "back-shr.h"
