@@ -428,14 +428,14 @@ nis_maplist(struct plugin_state *state,
 		cbdata.client_secure = client_secure;
 		map_data_foreach_map(state, domain, nis_maplist_cb, &cbdata);
 		reply_maplist->stat = YP_TRUE;
-		reply_maplist->list = cbdata.list;
-		if (reply_maplist->list == NULL) {
+		reply_maplist->maps = cbdata.list;
+		if (reply_maplist->maps == NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"maplist(%s) -> (none)\n",
 					domain);
 		} else {
-			for (list = reply_maplist->list;
+			for (list = reply_maplist->maps;
 			     list != NULL;
 			     list = list->next) {
 				slapi_log_error(SLAPI_LOG_PLUGIN,
