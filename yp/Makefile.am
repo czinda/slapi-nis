@@ -1,4 +1,3 @@
-EXTRA_FILES = yp.x
 CLEANFILES = yp.h yp_xdr.c yp_clnt.c
 
 all: $(CLEANFILES)
