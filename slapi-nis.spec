@@ -14,7 +14,7 @@ URL:		http://slapi-nis.fedorahosted.org/
 Source0:	https://fedorahosted.org/releases/s/l/slapi-nis/slapi-nis-%{version}.tar.gz
 BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires:	389-ds-base-devel, %{ldap_impl}-devel, tcp_wrappers-devel
-BuildRequires:	nspr-devel, nss-devel
+BuildRequires:	nspr-devel, nss-devel, /usr/bin/rpcgen
 
 %description
 This package provides two plugins for Red Hat and 389 Directory Server.
@@ -61,6 +61,8 @@ rm -rf $RPM_BUILD_ROOT
 * Thu Apr 21 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.24-1
 - speed up building compat entries when they refer to thousands of real
   entries (#694623)
+- update to 0.24
+  - we need rpcgen at build-time now
 
 * Thu Mar 31 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.23-1
 - speed up building compat entries with attributes with thousands of literal
