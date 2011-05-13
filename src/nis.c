@@ -105,10 +105,10 @@ nis_match(struct plugin_state *state,
 	if (xdr_ypreq_key(request_xdrs, &req_key)) {
 		map_rdlock();
 		if (map_match(state, req_key.domain, req_key.map, &map_secure,
-			      req_key.keydat.keydat_len,
-			      req_key.keydat.keydat_val,
-			      &reply_val->valdat.valdat_len,
-			      (const char **) &reply_val->valdat.valdat_val,
+			      req_key.key.keydat_len,
+			      req_key.key.keydat_val,
+			      &reply_val->val.valdat_len,
+			      (const char **) &reply_val->val.valdat_val,
 			      &entry_id, NULL) &&
 		    (client_secure || !map_secure)) {
 			/* Success! */
@@ -118,8 +118,8 @@ nis_match(struct plugin_state *state,
 					"match(%s/%s/%.*s) -> %d\n",
 					req_key.domain,
 					req_key.map,
-					(int) req_key.keydat.keydat_len,
-					req_key.keydat.keydat_val,
+					(int) req_key.key.keydat_len,
+					req_key.key.keydat_val,
 					reply_val->stat);
 		} else {
 			/* Distinguish between no-such-key and no-such-map for
@@ -158,10 +158,10 @@ nis_first(struct plugin_state *state,
 		map_rdlock();
 		if (map_first(state, req_nokey.domain, req_nokey.map,
 			      &map_secure,
-			      &reply_key_val->keydat.keydat_len,
-			      &reply_key_val->keydat.keydat_val,
-			      &reply_key_val->valdat.valdat_len,
-			      &reply_key_val->valdat.valdat_val,
+			      &reply_key_val->key.keydat_len,
+			      &reply_key_val->key.keydat_val,
+			      &reply_key_val->val.valdat_len,
+			      &reply_key_val->val.valdat_val,
 			      &entry_id, &entry_key_index) &&
 		    (client_secure || !map_secure)) {
 			/* Success! */
@@ -207,12 +207,12 @@ nis_next(struct plugin_state *state,
 	if (xdr_ypreq_key(request_xdrs, &req_key)) {
 		map_rdlock();
 		if (map_next(state, req_key.domain, req_key.map, &map_secure,
-			     req_key.keydat.keydat_len,
-			     req_key.keydat.keydat_val,
-			     &reply_key_val->keydat.keydat_len,
-			     &reply_key_val->keydat.keydat_val,
-			     &reply_key_val->valdat.valdat_len,
-			     &reply_key_val->valdat.valdat_val) &&
+			     req_key.key.keydat_len,
+			     req_key.key.keydat_val,
+			     &reply_key_val->key.keydat_len,
+			     &reply_key_val->key.keydat_val,
+			     &reply_key_val->val.valdat_len,
+			     &reply_key_val->val.valdat_val) &&
 		    (client_secure || !map_secure)) {
 			/* Success! */
 			reply_key_val->stat = YP_TRUE;
@@ -221,8 +221,8 @@ nis_next(struct plugin_state *state,
 					"next(%s/%s/%.*s) -> %d\n",
 					req_key.domain,
 					req_key.map,
-					req_key.keydat.keydat_len,
-					req_key.keydat.keydat_val,
+					req_key.key.keydat_len,
+					req_key.key.keydat_val,
 					reply_key_val->stat);
 		} else {
 			/* Distinguish between no-next-key and no-this-key for
@@ -231,10 +231,10 @@ nis_next(struct plugin_state *state,
 			 * allowed to read appear to be empty. */
 			if (map_match(state, req_key.domain, req_key.map,
 				      &map_secure,
-				      req_key.keydat.keydat_len,
-				      req_key.keydat.keydat_val,
-				      &reply_key_val->valdat.valdat_len,
-				      (const char **) &reply_key_val->valdat.valdat_val,
+				      req_key.key.keydat_len,
+				      req_key.key.keydat_val,
+				      &reply_key_val->val.valdat_len,
+				      (const char **) &reply_key_val->val.valdat_val,
 				      &entry_id, NULL) &&
 			    (client_secure || !map_secure)) {
 				/* Have data for this key, but not the next. */
@@ -256,8 +256,8 @@ nis_next(struct plugin_state *state,
 					"next(%s/%s/%.*s) -> no %s!\n",
 					req_key.domain,
 					req_key.map,
-					req_key.keydat.keydat_len,
-					req_key.keydat.keydat_val,
+					req_key.key.keydat_len,
+					req_key.key.keydat_val,
 					map_supported ? "more" : "map");
 		}
 		(*reply_fn)(state, cdata, reply, reply_xdrs);
@@ -295,16 +295,16 @@ nis_master(struct plugin_state *state,
 				if (map_master_name(state, &master) != 0) {
 					master = "localhost";
 				}
-				reply_master->master = (char *) master;
+				reply_master->peer = (char *) master;
 				slapi_log_error(SLAPI_LOG_PLUGIN,
 						state->plugin_desc->spd_id,
 						"master(%s/%s) -> %s\n",
 						req_nokey.domain,
 						req_nokey.map,
-						reply_master->master);
+						reply_master->peer);
 			} else {
 				reply_master->stat = YP_NOMAP;
-				reply_master->master = NULL;
+				reply_master->peer = NULL;
 				slapi_log_error(SLAPI_LOG_PLUGIN,
 						state->plugin_desc->spd_id,
 						"master(%s/%s) -> no-map\n",
@@ -313,7 +313,7 @@ nis_master(struct plugin_state *state,
 			}
 		} else {
 			reply_master->stat = YP_NODOM;
-			reply_master->master = NULL;
+			reply_master->peer = NULL;
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"master(%s/%s) -> no-domain\n",
@@ -523,8 +523,8 @@ nis_all(struct plugin_state *state,
 	struct ypresp_all *reply_all, void **continuation_cookie)
 {
 	struct ypreq_nokey req_nokey;
-	keydat_t *reply_key;
-	valdat_t *reply_val;
+	keydat *reply_key;
+	valdat *reply_val;
 	struct nis_all_cookie *cookie;
 	enum nis_all_cookie_state next_state;
 	bool_t map_supported, map_secure, stop;
@@ -532,8 +532,8 @@ nis_all(struct plugin_state *state,
 	int entry_key_index;
 
 	memset(&req_nokey, 0, sizeof(req_nokey));
-	reply_key = &reply_all->ypresp_all_u.val.keydat;
-	reply_val = &reply_all->ypresp_all_u.val.valdat;
+	reply_key = &reply_all->ypresp_all_u.val.key;
+	reply_val = &reply_all->ypresp_all_u.val.val;
 	if (xdr_ypreq_nokey(request_xdrs, &req_nokey)) {
 		/* Take ownership of the cookie data. */
 		if (continuation_cookie) {
@@ -1155,6 +1155,7 @@ nis_process_request(struct plugin_state *state,
 			    &reply, &reply_xdrs, &reply_maplist);
 		goto sent_reply;
 		break;
+#ifdef YPPROC_NEWXFR
 	case YPPROC_NEWXFR:
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				state->plugin_desc->spd_id,
@@ -1162,6 +1163,7 @@ nis_process_request(struct plugin_state *state,
 		reply.rm_reply.rp_stat = MSG_DENIED;
 		reply.rm_reply.rp_rjct.rj_stat = RPC_MISMATCH;
 		break;
+#endif
 	}
 
 send_reply:
