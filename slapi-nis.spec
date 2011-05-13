@@ -58,11 +58,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
-* Thu Apr 21 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.24-1
-- speed up building compat entries when they refer to thousands of real
-  entries (#694623)
-- update to 0.24
-  - we need rpcgen at build-time now
+* Fri May 13 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.24-1
+- carry our own yp.x, so that we don't get bitten if libc doesn't include
+  yp client routines
+- we need rpcgen at build-time now
 
 * Thu Mar 31 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.23-1
 - speed up building compat entries with attributes with thousands of literal
