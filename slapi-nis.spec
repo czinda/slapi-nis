@@ -15,6 +15,9 @@ Source0:	https://fedorahosted.org/releases/s/l/slapi-nis/slapi-nis-%{version}.ta
 BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires:	389-ds-base-devel, %{ldap_impl}-devel, tcp_wrappers-devel
 BuildRequires:	nspr-devel, nss-devel, /usr/bin/rpcgen
+%if 0%{?fedora} > 14 || 0%{?rhel} > 6
+BuildRequires:	libtirpc-devel
+%endif
 
 %description
 This package provides two plugins for Red Hat and 389 Directory Server.
