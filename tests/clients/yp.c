@@ -240,7 +240,9 @@ all(CLIENT *client, FILE *output, int argc, char **argv)
 				break;
 			}
 			memset(&resp, 0, sizeof(resp));
-			xdr_ypresp_all(&s, &resp);
+			if (!xdr_ypresp_all(&s, &resp)) {
+				break;
+			}
 		}
 		xdr_destroy(&s);
 		return 0;
