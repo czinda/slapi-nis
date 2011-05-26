@@ -756,18 +756,6 @@ client_read(struct plugin_state *state, struct dispatch_client *client)
 			client->client_inbuf_used -= (len + 4);
 		}
 		if (last) {
-			if (len > 0x10000) {
-				/* Disconnect, because that's just ridiculous.
-				 */
-				slapi_log_error(SLAPI_LOG_FATAL,
-						state->plugin_desc->spd_id,
-						"client request claims to be "
-						"%ld bytes long, assuming it's "
-						"an error\n",
-						(long) client->client_query_size);
-				client_set_closing(state, client);
-				return;
-			}
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"query is %ld bytes long on %d\n",
