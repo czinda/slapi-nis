@@ -334,6 +334,13 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 	plugin_id = data->common.state->plugin_desc->spd_id;
 	/* Pull out the NDN of this entry. */
 	ndn = slapi_entry_get_ndn(e);
+	if (ndn != NULL) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
+				"examining input entry \"%s\"\n", ndn);
+	} else {
+		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
+				"examining unnamed input entry(?)\n");
+	}
 	/* Pull out the keys and value for the entry. */
 	all_keys = backend_gather_data(data->common.state, e,
 				       data->common.group,
