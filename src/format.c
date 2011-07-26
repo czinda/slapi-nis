@@ -766,12 +766,12 @@ format_add_choice(struct format_choice **choices, char *offset,
 {
 	struct format_choice *choice;
 	int i;
-	if (values != NULL) {
+	if ((values != NULL) && (*values != NULL)) {
 		choice = malloc(sizeof(*choice));
 		if (choice != NULL) {
 			choice->offset = offset;
 			choice->next = NULL;
-			for (i = 0; values[i] != NULL; i++) {
+			for (i = 0; (*values)[i] != NULL; i++) {
 				continue;
 			}
 			choice->n_values = i;
