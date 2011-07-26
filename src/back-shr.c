@@ -754,7 +754,7 @@ backend_build_filter(struct plugin_state *state, Slapi_DN *entry_dn,
 /* Add the name of this entry to the DN list in the cbdata. */
 struct backend_shr_note_entry_sdn_cbdata {
 	struct plugin_state *state;
-	Slapi_DN ***sdn_list;
+	Slapi_DN ***sdn_list, ***sdn_list2;
 };
 
 static int
@@ -763,7 +763,8 @@ backend_shr_note_entry_sdn_cb(Slapi_Entry *e, void *cbdata_ptr)
 	struct backend_shr_note_entry_sdn_cbdata *cbdata = cbdata_ptr;
 	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata->state->plugin_desc->spd_id,
 			"matched entry \"%s\"\n", slapi_entry_get_dn(e));
-	format_add_sdn_list(cbdata->sdn_list, slapi_entry_get_dn(e));
+	format_add_sdn_list(cbdata->sdn_list, cbdata->sdn_list2,
+			    slapi_entry_get_dn(e));
 	return 0;
 }
 
@@ -785,6 +786,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 	struct backend_shr_note_entry_sdn_cbdata note_cbdata;
 	Slapi_DN *referred_to_sdn, **these_entries, **prev_entries;
 	Slapi_DN **next_entries, **these_bases, **prev_bases;
+	Slapi_DN **these_entries2, **prev_entries2, **next_entries2;
 	Slapi_Entry *this_entry;
 	Slapi_ValueSet *values;
 	Slapi_Value *value;
@@ -907,9 +909,11 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				i, slapi_entry_get_ndn(cbdata->e));
 		ref_attr = ref_attr_list[i];
 		these_entries = NULL;
+		these_entries2 = NULL;
 		prev_entries = NULL;
+		prev_entries2 = NULL;
 		/* Start with this entry. */
-		format_add_sdn_list(&these_entries,
+		format_add_sdn_list(&these_entries, &these_entries2,
 				    slapi_entry_get_dn(cbdata->e));
 		/* Walk the chain backwards. */
 		for (j = ref_attr->n_links - 1;
@@ -993,6 +997,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 								     0);
 					note_cbdata.state = state;
 					note_cbdata.sdn_list = &these_entries;
+					note_cbdata.sdn_list2 = &these_entries2;
 					slapi_search_internal_callback_pb(cbdata->pb,
 									  &note_cbdata,
 									  NULL,
@@ -1031,6 +1036,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 								     0);
 					note_cbdata.state = state;
 					note_cbdata.sdn_list = &prev_entries;
+					note_cbdata.sdn_list2 = &prev_entries2;
 					slapi_search_internal_callback_pb(cbdata->pb,
 									  &note_cbdata,
 									  NULL,
@@ -1043,9 +1049,11 @@ backend_shr_update_references_cb(const char *group, const char *set,
 			 * this was the last link, in which case it's become
 			 * our list of candidates. */
 			if (j > 0) {
-				format_free_sdn_list(these_entries);
+				format_free_sdn_list(these_entries, these_entries2);
 				these_entries = prev_entries;
+				these_entries2 = prev_entries2;
 				prev_entries = NULL;
+				prev_entries2 = NULL;
 			}
 			/* Log a diagnostic if there's no more work to do. */
 			if (these_entries == NULL) {
@@ -1082,7 +1090,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 								ndn,
 								set_data->self);
 		}
-		format_free_sdn_list(these_entries);
+		format_free_sdn_list(these_entries, these_entries2);
 	}
 
 	/* Determine if there are any entries in this map which are referred to
@@ -1101,9 +1109,11 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				i, slapi_entry_get_ndn(cbdata->e));
 		inref_attr = inref_attr_list[i];
 		these_entries = NULL;
+		these_entries2 = NULL;
 		next_entries = NULL;
+		next_entries2 = NULL;
 		/* Start with this entry. */
-		format_add_sdn_list(&these_entries,
+		format_add_sdn_list(&these_entries, &these_entries2,
 				    slapi_entry_get_dn(cbdata->e));
 		/* Walk the chain, backwards. */
 		for (j = inref_attr->n_links - 2;
@@ -1185,7 +1195,8 @@ backend_shr_update_references_cb(const char *group, const char *set,
 					}
 					/* Add it to the list of entries which
 					 * we'll examine this go-round. */
-					format_add_sdn_list(&these_entries, dn);
+					format_add_sdn_list(&these_entries,
+							    &these_entries2, dn);
 				}
 				slapi_vattr_values_free(&values, &actual_attr,
 							buffer_flags);
@@ -1236,7 +1247,8 @@ backend_shr_update_references_cb(const char *group, const char *set,
 					}
 					/* Add it to the list of entries which
 					 * we'll examine next time. */
-					format_add_sdn_list(&next_entries, dn);
+					format_add_sdn_list(&next_entries,
+							    &next_entries2, dn);
 				}
 				slapi_vattr_values_free(&values, &actual_attr,
 							buffer_flags);
@@ -1246,9 +1258,11 @@ backend_shr_update_references_cb(const char *group, const char *set,
 			 * this was the last link, in which case it's become
 			 * our list of candidates. */
 			if (j > 0) {
-				format_free_sdn_list(these_entries);
+				format_free_sdn_list(these_entries, these_entries2);
 				these_entries = next_entries;
+				these_entries2 = next_entries2;
 				next_entries = NULL;
+				next_entries2 = NULL;
 			}
 			/* Log a diagnostic if there's no more work to do. */
 			if (these_entries == NULL) {
@@ -1283,7 +1297,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 								ndn,
 								set_data->self);
 		}
-		format_free_sdn_list(these_entries);
+		format_free_sdn_list(these_entries, these_entries2);
 	}
 
 	return TRUE;
