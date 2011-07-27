@@ -5,7 +5,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.24
+Version:	0.25
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -61,6 +61,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Wed Jul 27 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.25-1
+- speed up building compat entries which reference thousands of other entries
+  (more of #692690)
+
 * Fri May 13 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.24-1
 - carry our own yp.x, so that we don't get bitten if libc doesn't include
   yp client routines
