@@ -63,7 +63,7 @@ rm -rf $RPM_BUILD_ROOT
 %changelog
 * Wed Jul 27 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.25-1
 - speed up building compat entries which reference thousands of other entries
-  (more of #692690)
+  (#694623)
 
 * Fri May 13 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.24-1
 - carry our own yp.x, so that we don't get bitten if libc doesn't include
