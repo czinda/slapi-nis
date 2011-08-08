@@ -1,5 +1,6 @@
-0.24    * Speed up building compat entries when they refer to thousands of
+0.25    * Speed up building compat entries when they refer to thousands of
 	  other entries (#694623).
+0.24    * Buidl with either glibc's RPC or libtirpc.
 0.23    * Speed up building compat entries with attributes with thousands
 	  of literal values (#692690).
 0.22    * Bug fixes.
