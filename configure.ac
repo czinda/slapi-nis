@@ -95,6 +95,7 @@ dirsrv)
 	CFLAGS="$saved_CFLAGS"
 	LIBS="$saved_LIBS"
 	AC_DEFINE(USE_NSPR_THREADS,1,[Define to use NSPR threading functions.])
+	AC_DEFINE(USE_NSPR_LOCKS,1,[Define to use NSPR read/write locks.])
 	;;
 *)
 	RUNTIME_CFLAGS=
@@ -106,6 +107,7 @@ dirsrv)
 		AC_ERROR([<slapi-plugin.h> not found])
 	fi
 	AC_DEFINE(USE_PTHREADS,1,[Define to use POSIX threading functions.])
+	AC_DEFINE(USE_PTHREAD_LOCKS,1,[Define to use POSIX read/write locks.])
 	saved_LIBS="$LIBS"
 	LIBS=
 	AC_CHECK_FUNC(pthread_create,,AC_CHECK_LIB(pthread,pthread_create))
