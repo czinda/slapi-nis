@@ -66,7 +66,7 @@ rm -rf $RPM_BUILD_ROOT
 %changelog
 * Fri Aug 12 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.26-1
 - when building for 389-ds, use libpthread's read-write locks instead of
-  NSPR's (#730403)
+  NSPR's (part of #730394/#730403)
 
 * Wed Jul 27 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.25-1
 - speed up building compat entries which reference thousands of other entries
