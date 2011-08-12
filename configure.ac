@@ -59,6 +59,8 @@ AC_ARG_WITH(ldap,
 	    ldapimpl=$withval,
 	    ldapimpl=none)
 
+thread_api=NSPR
+thread_lock_api=NSPR
 case "$server" in
 dirsrv)
 	case "$ldapimpl" in
@@ -94,8 +96,8 @@ dirsrv)
 	fi
 	CFLAGS="$saved_CFLAGS"
 	LIBS="$saved_LIBS"
-	AC_DEFINE(USE_NSPR_THREADS,1,[Define to use NSPR threading functions.])
-	AC_DEFINE(USE_NSPR_LOCKS,1,[Define to use NSPR read/write locks.])
+	thread_api=NSPR
+	thread_lock_api=NSPR
 	;;
 *)
 	RUNTIME_CFLAGS=
@@ -106,8 +108,8 @@ dirsrv)
 	if test x$ac_cv_header_slapi_plugin_h = xno ; then
 		AC_ERROR([<slapi-plugin.h> not found])
 	fi
-	AC_DEFINE(USE_PTHREADS,1,[Define to use POSIX threading functions.])
-	AC_DEFINE(USE_PTHREAD_LOCKS,1,[Define to use POSIX read/write locks.])
+	thread_api=PTHREAD
+	thread_lock_api=PTHREAD
 	saved_LIBS="$LIBS"
 	LIBS=
 	AC_CHECK_FUNC(pthread_create,,AC_CHECK_LIB(pthread,pthread_create))
@@ -115,6 +117,18 @@ dirsrv)
 	LIBS="$saved_LIBS"
 	;;
 esac
+
+if test $thread_api = NSPR ; then
+	AC_DEFINE(USE_NSPR_THREADS,1,[Define to use NSPR threading functions.])
+elif test $thread_api = POSIX ; then
+	AC_DEFINE(USE_PTHREADS,1,[Define to use POSIX threading functions.])
+fi
+
+if test $thread_lock_api = NSPR ; then
+	AC_DEFINE(USE_NSPR_LOCKS,1,[Define to use NSPR read/write locks.])
+elif test $thread_lock_api = POSIX ; then
+	AC_DEFINE(USE_PTHREAD_LOCKS,1,[Define to use POSIX read/write locks.])
+fi
 
 AC_SUBST(RUNTIME_CFLAGS)
 AC_SUBST(RUNTIME_LIBS)
