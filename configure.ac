@@ -122,12 +122,16 @@ if test $thread_api = NSPR ; then
 	AC_DEFINE(USE_NSPR_THREADS,1,[Define to use NSPR threading functions.])
 elif test $thread_api = POSIX ; then
 	AC_DEFINE(USE_PTHREADS,1,[Define to use POSIX threading functions.])
+else
+	AC_MSG_ERROR([no threading API selected])
 fi
 
 if test $thread_lock_api = NSPR ; then
 	AC_DEFINE(USE_NSPR_LOCKS,1,[Define to use NSPR read/write locks.])
 elif test $thread_lock_api = POSIX ; then
 	AC_DEFINE(USE_PTHREAD_LOCKS,1,[Define to use POSIX read/write locks.])
+else
+	AC_MSG_ERROR([no locking API selected])
 fi
 
 AC_SUBST(RUNTIME_CFLAGS)
