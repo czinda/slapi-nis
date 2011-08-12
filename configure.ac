@@ -1,4 +1,4 @@
-AC_INIT(slapi-nis,0.25)
+AC_INIT(slapi-nis,0.26)
 AC_CONFIG_MACRO_DIR([m4])
 AM_INIT_AUTOMAKE(foreign)
 LT_INIT
@@ -97,7 +97,7 @@ dirsrv)
 	CFLAGS="$saved_CFLAGS"
 	LIBS="$saved_LIBS"
 	thread_api=NSPR
-	thread_lock_api=NSPR
+	thread_lock_api=POSIX
 	;;
 *)
 	RUNTIME_CFLAGS=

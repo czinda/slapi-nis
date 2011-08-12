@@ -5,7 +5,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.25
+Version:	0.26
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -61,6 +61,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Fri Aug 12 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.26-1
+- when building for 389-ds, use libpthread's read-write locks instead of
+  NSPR's (#730403)
+
 * Wed Jul 27 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.25-1
 - speed up building compat entries which reference thousands of other entries
   (#694623)
