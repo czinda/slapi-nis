@@ -18,6 +18,9 @@ BuildRequires:	nspr-devel, nss-devel, /usr/bin/rpcgen
 %if 0%{?fedora} > 14 || 0%{?rhel} > 6
 BuildRequires:	libtirpc-devel
 %endif
+%if 0%{?rhel} > 0
+ExclusiveArch:	x86_64 %{ix86}
+%endif
 
 %description
 This package provides two plugins for Red Hat and 389 Directory Server.
@@ -67,7 +70,9 @@ rm -rf $RPM_BUILD_ROOT
 
 * Wed Jul 27 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.25-1
 - speed up building compat entries which reference thousands of other entries
-  (#694623)
+  (more of #694623)
+- 389-ds-base is apparently exclusive to x86_64 and %%{ix86} on EL, so we have
+  to be, too
 
 * Fri May 13 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.24-1
 - carry our own yp.x, so that we don't get bitten if libc doesn't include
