@@ -1,7 +1,7 @@
 AC_INIT(slapi-nis,0.26)
 AC_CONFIG_MACRO_DIR([m4])
 AM_INIT_AUTOMAKE(foreign)
-LT_INIT
+LT_INIT([disable-static])
 AM_CONDITIONAL(GCC,[test x$GCC = xyes])
 AM_MAINTAINER_MODE
 
@@ -100,7 +100,7 @@ dirsrv)
 	CFLAGS="$saved_CFLAGS"
 	LIBS="$saved_LIBS"
 	thread_api=NSPR
-	if test x$ac_cv_decl_slapi_new_rwlock = xyes ; then
+	if test x$ac_cv_have_decl_slapi_new_rwlock = xyes ; then
 		thread_lock_api=SLAPI
 	else
 		thread_lock_api=POSIX
