@@ -459,6 +459,7 @@ dispatch_dgram(struct plugin_state *state, int fd)
 #ifdef HAVE_TCPD
 	/* Check tcp_wrappers access control. */
 	if ((request_set(state->request_info,
+			 RQ_FILE, -1,
 			 RQ_CLIENT_SIN, &cdata.dgram.client_addr,
 			 0) == NULL) ||
 	    (fromhost(state->request_info),
@@ -592,6 +593,7 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 #ifdef HAVE_TCPD_H
 	/* Check tcp_wrappers access control. */
 	if ((request_set(state->request_info,
+			 RQ_FILE, fd,
 			 RQ_CLIENT_SIN, &client->client_addr,
 			 0) == NULL) ||
 	    (fromhost(state->request_info),
