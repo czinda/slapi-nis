@@ -64,6 +64,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Aug 16 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.27-1
+- when building for 389-ds, use Slapi_RWLocks if they appear to be available
+  (the rest of #730394/#730403)
+
 * Fri Aug 12 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.26-1
 - when building for 389-ds, use libpthread's read-write locks instead of
   NSPR's (part of #730394/#730403)

@@ -94,10 +94,17 @@ dirsrv)
 	if test x$ac_cv_header_dirsrv_slapi_plugin_h = xno ; then
 		AC_ERROR([<dirsrv/slapi-plugin.h> not found])
 	fi
+	AC_CHECK_DECLS(slapi_new_rwlock,,,
+		       [AC_INCLUDES_DEFAULT
+		        #include <dirsrv/slapi-plugin.h>])
 	CFLAGS="$saved_CFLAGS"
 	LIBS="$saved_LIBS"
 	thread_api=NSPR
-	thread_lock_api=POSIX
+	if test x$ac_cv_decl_slapi_new_rwlock = xyes ; then
+		thread_lock_api=SLAPI
+	else
+		thread_lock_api=POSIX
+	fi
 	;;
 *)
 	RUNTIME_CFLAGS=
@@ -126,7 +133,9 @@ else
 	AC_MSG_ERROR([no threading API selected])
 fi
 
-if test $thread_lock_api = NSPR ; then
+if test $thread_lock_api = SLAPI ; then
+	AC_DEFINE(USE_SLAPI_LOCKS,1,[Define to use SLAPI read/write locks.])
+elif test $thread_lock_api = NSPR ; then
 	AC_DEFINE(USE_NSPR_LOCKS,1,[Define to use NSPR read/write locks.])
 elif test $thread_lock_api = POSIX ; then
 	AC_DEFINE(USE_PTHREAD_LOCKS,1,[Define to use POSIX read/write locks.])
