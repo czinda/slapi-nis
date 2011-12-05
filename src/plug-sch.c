@@ -132,7 +132,7 @@ schema_compat_plugin_init_preop(Slapi_PBlock *pb)
 	if (backend_init_preop(pb, global_plugin_state) == -1) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				global_plugin_state->plugin_desc->spd_id,
-				"error registering postoperation hooks\n");
+				"error registering preoperation hooks\n");
 		return -1;
 	}
 	return 0;
