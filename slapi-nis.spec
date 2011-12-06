@@ -5,7 +5,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.26
+Version:	0.27
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -64,7 +64,7 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
-* Tue Aug 16 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.27-1
+* Tue Dec  6 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.27-1
 - when building for 389-ds, use Slapi_RWLocks if they appear to be available
   (the rest of #730394/#730403)
 
