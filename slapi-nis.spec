@@ -67,7 +67,7 @@ rm -rf $RPM_BUILD_ROOT
 %changelog
 * Mon Dec 19 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.28-1
 - when configured with --with-ldap=openldap, link with -lldap_r rather
-  than -lldap (rmeggins)
+  than -lldap (rmeggins, #769107)
 
 * Tue Dec  6 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.27-1
 - when building for 389-ds, use Slapi_RWLocks if they appear to be available
