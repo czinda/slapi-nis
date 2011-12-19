@@ -1,3 +1,5 @@
+0.28    * When building with OpenLDAP libraries, link with -lldap_r and
+	  not with -lldap (rmeggins).
 0.27    * Switch to slapi rwlocks instead of libpthread or NSPR rwlocks
 	  (the rest of #730394/730403).
 0.26    * Switch to libpthread rwlocks instead of NSPR rwlocks (part of

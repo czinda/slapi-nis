@@ -72,7 +72,7 @@ dirsrv)
 	openldap)
 		runtime_modules="nss nspr"
 		LDAP_CFLAGS=
-		LDAP_LIBS="-lldap -llber"
+		LDAP_LIBS="-lldap_r -llber"
 		;;
 	*)
 		runtime_modules="nss nspr"
