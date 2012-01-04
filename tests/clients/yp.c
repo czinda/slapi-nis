@@ -384,7 +384,6 @@ main(int argc, char **argv)
 		get_myaddress(&server);
 	}
 	server.sin_port = htons(port);
-	memset(&timeout, 0, sizeof(timeout));
 	memset(&tv, 0, sizeof(tv));
 	tv.tv_sec = timeout;
 	sock = RPC_ANYSOCK;
