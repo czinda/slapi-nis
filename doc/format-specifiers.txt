@@ -116,6 +116,13 @@ And here's how it evaluates out:
   %regmatch("%{member}","^e.*","jim") -> jim
   %regmatch("%{member}",".*","%{cn}") -> group
 
+=== regmatchi ===
+
+  regmatchi(''EXPRESSION'',''PATTERN''[,''DEFAULT''])
+
+Exactly the same as regmatch, except that pattern matching is performed in a
+case-insensitive manner.
+
 === regsub ===
 
   regsub(''EXPRESSION'',''PATTERN'',''TEMPLATE''[,''DEFAULT''])
@@ -145,6 +152,13 @@ And here's how it evaluates out:
   %regsub("%{member}","^(.*)e","t%1y")   -> tdavy
   %regsub("%{member}","^o","%0","jim")   -> jim
   %regsub("%{member}","^o","%0","%{cn}") -> group
+
+=== regsubi ===
+
+  regsubi(''EXPRESSION'',''PATTERN'',''TEMPLATE''[,''DEFAULT''])
+
+Exactly the same as regsub, except that pattern matching is performed in a
+case-insensitive manner.
 
 === deref ===
 
