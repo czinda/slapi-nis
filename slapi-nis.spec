@@ -5,7 +5,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.28
+Version:	0.29
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -65,6 +65,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Wed Jan  4 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.29-1
+- add regmatchi/regsubi formatting functions which work like regmatch/regsub,
+  but do matching in a case-insensitive manner
+
 * Mon Dec 19 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.28-1
 - when configured with --with-ldap=openldap, link with -lldap_r rather
   than -lldap (rmeggins, #769107)
