@@ -2271,7 +2271,7 @@ format_regmatch_base_cb(const char *pattern, int cflags,
 static char *
 format_regmatch_cb(const char *pattern, const char *value, char **argv)
 {
-	return format_regmatch_base_cb(patter, 0, value, argv);
+	return format_regmatch_base_cb(pattern, 0, value, argv);
 }
 static int
 format_regmatch(struct plugin_state *state,
@@ -2294,7 +2294,7 @@ format_regmatch(struct plugin_state *state,
 static char *
 format_regmatchi_cb(const char *pattern, const char *value, char **argv)
 {
-	return format_regmatch_base_cb(patter, REG_ICASE, value, argv);
+	return format_regmatch_base_cb(pattern, REG_ICASE, value, argv);
 }
 static int
 format_regmatchi(struct plugin_state *state,
@@ -2427,7 +2427,7 @@ format_regsub_base_cb(const char *pattern, int cflags,
 static char *
 format_regsub_cb(const char *pattern, const char *value, char **argv)
 {
-	return format_regsub_base_cb(patter, 0, value, argv);
+	return format_regsub_base_cb(pattern, 0, value, argv);
 }
 static int
 format_regsub(struct plugin_state *state,
@@ -2450,7 +2450,7 @@ format_regsub(struct plugin_state *state,
 static char *
 format_regsubi_cb(const char *pattern, const char *value, char **argv)
 {
-	return format_regsub_base_cb(patter, REG_ICASE, value, argv);
+	return format_regsub_base_cb(pattern, REG_ICASE, value, argv);
 }
 static int
 format_regsubi(struct plugin_state *state,
