@@ -10,7 +10,7 @@ objectClass: nsContainer
 objectClass: top
 cn: Accounts
 
-dn: cn=compatpeople, dc=example, dc=com
+dn: cn=compatpeople,dc=example,dc=com
 objectClass: extensibleObject
 cn: compatpeople
 
@@ -45,7 +45,7 @@ objectClass: nsContainer
 objectClass: top
 cn: Users2
 
-dn: cn=compatpeople, dc=example, dc=com
+dn: cn=compatpeople,dc=example,dc=com
 objectClass: extensibleObject
 cn: compatpeople
 
@@ -185,7 +185,7 @@ loginShell: /bin/sh
 homeDirectory: /home/user2c
 
 [search -b cn=compatpeople,dc=example,dc=com -s base]
-dn: cn=compatpeople, dc=example, dc=com
+dn: cn=compatpeople,dc=example,dc=com
 objectClass: extensibleObject
 cn: compatpeople
 
@@ -213,7 +213,7 @@ homeDirectory: /home/tuser3
 uid: tuser3
 
 [search -b cn=compatpeople,dc=example,dc=com -s sub]
-dn: cn=compatpeople, dc=example, dc=com
+dn: cn=compatpeople,dc=example,dc=com
 objectClass: extensibleObject
 cn: compatpeople
 

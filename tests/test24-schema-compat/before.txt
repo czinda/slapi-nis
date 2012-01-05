@@ -1,4 +1,4 @@
-dn: cn=compat, dc=example, dc=com
+dn: cn=compat,dc=example,dc=com
 objectClass: extensibleObject
 cn: compat
 
@@ -46,15 +46,15 @@ gidNumber: 1002
 memberUid: tuser2
 cn: g2
 
-dn: ou=deepgroups,cn=compat, dc=example, dc=com
+dn: ou=deepgroups,cn=compat,dc=example,dc=com
 objectClass: extensibleObject
 ou: deepgroups
 
-dn: ou=groupmembers,cn=compat, dc=example, dc=com
+dn: ou=groupmembers,cn=compat,dc=example,dc=com
 objectClass: extensibleObject
 ou: groupmembers
 
-dn: ou=usermembers,cn=compat, dc=example, dc=com
+dn: ou=usermembers,cn=compat,dc=example,dc=com
 objectClass: extensibleObject
 ou: usermembers
 

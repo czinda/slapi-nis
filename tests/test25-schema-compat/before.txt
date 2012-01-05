@@ -1,4 +1,4 @@
-dn: cn=compat, dc=example, dc=com
+dn: cn=compat,dc=example,dc=com
 objectClass: extensibleObject
 cn: compat
 
@@ -17,7 +17,7 @@ memberUid: tuser2
 memberUid: tuser1
 cn: g2
 
-dn: ou=deepgroups,cn=compat, dc=example, dc=com
+dn: ou=deepgroups,cn=compat,dc=example,dc=com
 objectClass: extensibleObject
 ou: deepgroups
 
