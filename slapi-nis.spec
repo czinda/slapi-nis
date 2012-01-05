@@ -68,6 +68,10 @@ rm -rf $RPM_BUILD_ROOT
 * Wed Jan  4 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.29-1
 - add regmatchi/regsubi formatting functions which work like regmatch/regsub,
   but do matching in a case-insensitive manner
+- update NIS map defaults to match {CRYPT} userPassword values in a
+  case-insensitive manner so that we also use {crypt} userPassword values
+- fix inconsistencies in the NIS service stemming from using not-normalized DNs
+  in some places where it should have used normalized DNs
 
 * Mon Dec 19 2011 Nalin Dahyabhai <nalin@redhat.com> - 0.28-1
 - when configured with --with-ldap=openldap, link with -lldap_r rather

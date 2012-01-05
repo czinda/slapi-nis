@@ -1,5 +1,11 @@
 0.29    * Add regmatchi/regsubi formatting functions which work like
 	  regmatch/regsub, but do matching in a case-insensitive manner.
+	* Update NIS map defaults to match {CRYPT} userPassword values in a
+	  case-insensitive manner so that we also use {crypt} userPassword
+	  values.
+	* Fix inconsistencies in the NIS service stemming from using
+	  not-normalized DNs in some places where it should have used
+	  normalized DNs.
 0.28    * When building with OpenLDAP libraries, link with -lldap_r and
 	  not with -lldap (rmeggins, #769107).
 0.27    * Switch to slapi rwlocks instead of libpthread or NSPR rwlocks
