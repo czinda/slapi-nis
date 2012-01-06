@@ -1,5 +1,5 @@
 /*
- * Copyright 2008,2011 Red Hat, Inc.
+ * Copyright 2008,2011,2012 Red Hat, Inc.
  *
  * This Program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -86,6 +86,8 @@ backend_free_set_data_contents(void *data)
 		free(set_data->common.group);
 		free(set_data->common.set);
 		backend_shr_free_strlist(set_data->common.bases);
+		format_free_attr_list(set_data->common.rel_attrs);
+		free(set_data->common.rel_attr_list);
 		format_free_attr_list(set_data->common.ref_attrs);
 		format_free_inref_attrs(set_data->common.inref_attrs);
 		format_free_ref_attr_list(set_data->common.ref_attr_list);
@@ -118,6 +120,11 @@ backend_copy_set_data(const struct backend_set_data *data)
 	ret->common.set = strdup(data->common.set);
 	ret->common.bases = backend_shr_dup_strlist(data->common.bases);
 	ret->common.entry_filter = strdup(data->common.entry_filter);
+	ret->common.rel_attrs = data->common.rel_attrs ?
+				format_dup_attr_list(data->common.rel_attrs) :
+				NULL;
+	ret->common.rel_attr_list = NULL;
+	ret->common.rel_attrs_list = NULL;
 	ret->common.ref_attrs = data->common.ref_attrs ?
 				format_dup_attr_list(data->common.ref_attrs) :
 				NULL;
@@ -184,6 +191,7 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
 		    const char *domain, const char *map,
 		    char **single_formats, char **group_formats,
 		    const char *disallowed_chars,
+		    char ***rel_attrs,
 		    char ***ref_attrs,
 		    struct format_inref_attr ***inref_attrs,
 		    struct format_ref_attr_list ***ref_attr_list,
@@ -243,7 +251,7 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
 		singles[i] = format_get_data(state, e, domain, map,
 					     single_formats[i],
 					     disallowed_chars,
-					     ref_attrs, inref_attrs,
+					     rel_attrs, ref_attrs, inref_attrs,
 					     ref_attr_list, inref_attr_list,
 					     &single_lengths[i]);
 		if (singles[i] != NULL) {
@@ -271,7 +279,7 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
 		groups[j] = format_get_data_set(state, e, domain, map,
 						group_formats[i],
 						disallowed_chars,
-						ref_attrs, inref_attrs,
+						rel_attrs, ref_attrs, inref_attrs,
 						ref_attr_list, inref_attr_list,
 						&group_lengths[j]);
 		if (groups[j] != NULL) {
@@ -348,6 +356,7 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 				       data->key_formats,
 				       data->keys_formats,
 				       data->disallowed_chars,
+				       &data->common.rel_attrs,
 				       &data->common.ref_attrs,
 				       &data->common.inref_attrs,
 				       &data->common.ref_attr_list,
@@ -364,6 +373,7 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 				         data->value_formats,
 				         data->values_formats,
 				         data->disallowed_chars,
+				         &data->common.rel_attrs,
 				         &data->common.ref_attrs,
 				         &data->common.inref_attrs,
 					 &data->common.ref_attr_list,
@@ -589,6 +599,9 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	ret.common.set = strdup(map);
 	ret.common.bases = use_bases;
 	ret.common.entry_filter = use_entry_filter;
+	ret.common.rel_attrs = NULL;
+	ret.common.rel_attr_list = NULL;
+	ret.common.rel_attrs_list = NULL;
 	ret.common.ref_attrs = NULL;
 	ret.common.inref_attrs = NULL;
 	ret.common.ref_attr_list = NULL;

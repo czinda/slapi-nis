@@ -1,5 +1,5 @@
 /*
- * Copyright 2008,2010,2011 Red Hat, Inc.
+ * Copyright 2008,2010,2011,2012 Red Hat, Inc.
  *
  * This Program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -58,6 +58,7 @@ char *format_get_data(struct plugin_state *state, struct slapi_entry *e,
 		      const char *domain, const char *map,
 		      const char *fmt,
 		      const char *disallowed_chars,
+		      char ***rel_attrs,
 		      char ***ref_attrs,
 		      struct format_inref_attr ***inref_attrs,
 		      struct format_ref_attr_list ***ref_attr_list,
@@ -68,6 +69,7 @@ char **format_get_data_set(struct plugin_state *state, Slapi_Entry *e,
 			   const char *domain, const char *map,
 			   const char *fmt,
 			   const char *disallowed,
+			   char ***rel_attrs,
 			   char ***ref_attrs,
 			   struct format_inref_attr ***inref_attrs,
 			   struct format_ref_attr_list ***ref_attr_list,
