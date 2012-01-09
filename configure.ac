@@ -94,9 +94,34 @@ dirsrv)
 	if test x$ac_cv_header_dirsrv_slapi_plugin_h = xno ; then
 		AC_ERROR([<dirsrv/slapi-plugin.h> not found])
 	fi
-	AC_CHECK_DECLS(slapi_new_rwlock,,,
+	AC_CHECK_DECLS([slapi_new_rwlock,
+		        SLAPI_PLUGIN_POST_ADD_FN,
+		        SLAPI_PLUGIN_POST_MODIFY_FN,
+		        SLAPI_PLUGIN_POST_MODRDN_FN,
+		        SLAPI_PLUGIN_POST_DELETE_FN,
+		        SLAPI_PLUGIN_INTERNAL_POST_ADD_FN,
+		        SLAPI_PLUGIN_INTERNAL_POST_MODIFY_FN,
+		        SLAPI_PLUGIN_INTERNAL_POST_MODRDN_FN,
+		        SLAPI_PLUGIN_INTERNAL_POST_DELETE_FN,
+		        SLAPI_PLUGIN_BE_TXN_POST_ADD_FN,
+		        SLAPI_PLUGIN_BE_TXN_POST_MODIFY_FN,
+		        SLAPI_PLUGIN_BE_TXN_POST_MODRDN_FN,
+		        SLAPI_PLUGIN_BE_TXN_POST_DELETE_FN,
+		       ]
+		       ,,,
 		       [AC_INCLUDES_DEFAULT
 		        #include <dirsrv/slapi-plugin.h>])
+	AH_VERBATIM(USE_SLAPI_BE_TXNS,[
+#ifdef HAVE_DECL_SLAPI_PLUGIN_BE_TXN_POST_ADD_FN
+#ifdef HAVE_DECL_SLAPI_PLUGIN_BE_TXN_POST_MODIFY_FN
+#ifdef HAVE_DECL_SLAPI_PLUGIN_BE_TXN_POST_MODRDN_FN
+#ifdef HAVE_DECL_SLAPI_PLUGIN_BE_TXN_POST_DELETE_FN
+/* Define to update our data after commits rather than after all modifications. */
+#define USE_SLAPI_BE_TXNS 1
+#endif
+#endif
+#endif
+#endif])
 	CFLAGS="$saved_CFLAGS"
 	LIBS="$saved_LIBS"
 	thread_api=NSPR
