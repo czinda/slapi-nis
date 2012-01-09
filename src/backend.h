@@ -51,6 +51,9 @@ void backend_startup(struct plugin_state *state);
 int backend_init_preop(struct slapi_pblock *pb, struct plugin_state *state);
 int backend_init_postop(struct slapi_pblock *pb, struct plugin_state *state);
 int backend_init_internal_postop(struct slapi_pblock *pb, struct plugin_state *state);
+#ifdef USE_SLAPI_BE_TXNS
+int backend_init_be_txn_postop(struct slapi_pblock *pb, struct plugin_state *state);
+#endif
 
 /* Read the server's name. */
 int backend_read_master_name(struct plugin_state *state, char **master);

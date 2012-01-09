@@ -1333,3 +1333,13 @@ backend_init_internal_postop(Slapi_PBlock *pb, struct plugin_state *state)
 			"hooking up internal postoperation callbacks\n");
 	return backend_shr_internal_postop_init(pb, state);
 }
+
+#ifdef USE_SLAPI_BE_TXNS
+int
+backend_init_be_txn_postop(Slapi_PBlock *pb, struct plugin_state *state)
+{
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"hooking up be-txn postoperation callbacks\n");
+	return backend_shr_be_txn_postop_init(pb, state);
+}
+#endif
