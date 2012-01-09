@@ -11,7 +11,7 @@ if test x$specversion != x$PACKAGE_VERSION ; then
 fi
 
 AC_ARG_WITH(tcp-wrappers,
-	    AS_HELP_STRING([--with-tcp-wrappers=AUTO]
+	    AS_HELP_STRING([--with-tcp-wrappers=AUTO],
 	    		   [use tcp-wrappers]),
 	    tcp_wrappers=$withval,tcp_wrappers=AUTO)
 if test x$tcp_wrappers != xno ; then
@@ -33,7 +33,7 @@ fi
 AC_SUBST(LIBWRAP)
 
 AC_ARG_WITH(tcp-wrappers-name,
-	    AS_HELP_STRING([--with-tcp-wrappers-name=service]
+	    AS_HELP_STRING([--with-tcp-wrappers-name=service],
 	    		   [tcp-wrappers and network service name (nis-plugin)]),
 	    tcpwrapname=$withval,tcpwrapname=nis-plugin)
 AC_DEFINE_UNQUOTED(DEFAULT_TCPWRAP_NAME,"$tcpwrapname",
@@ -386,9 +386,35 @@ AC_DEFINE_UNQUOTED(NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV,"$NIS_PLUGIN_CONTINUE
 AC_SUBST(NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV)
 AC_SUBST(TRACE_CMD)
 
+TESTS_USE_REFINT=false
+TESTS_USE_MEMBEROF=false
+AC_ARG_ENABLE(tests-with-refint,
+	      AS_HELP_STRING([--enable-tests-with-refint],
+	    		     [load the refint plugin when doing tests]),
+	      if test x$enableval = xyes ; then
+		  AC_MSG_RESULT([running tests with referential integrity enabled])
+		  TESTS_USE_REFINT=true
+	      else
+	          AC_MSG_RESULT([running tests with referential integrity disabled])
+	      fi,
+	      AC_MSG_RESULT([running tests with referential integrity disabled]))
+AC_ARG_ENABLE(tests-with-memberof,
+	      AS_HELP_STRING([--enable-tests-with-memberof],
+	    		     [load the memberof plugin when doing tests]),
+	      if test x$enableval = xyes ; then
+		  AC_MSG_RESULT([running tests with memberof enabled])
+		  TESTS_USE_MEMBEROF=true
+	      else
+	          AC_MSG_RESULT([running tests with memberof disabled])
+	      fi,
+	      AC_MSG_RESULT([running tests with memberof disabled]))
+AC_SUBST(TESTS_USE_REFINT)
+AC_SUBST(TESTS_USE_MEMBEROF)
+
 AC_CONFIG_HEADER(src/config.h)
 AC_OUTPUT(Makefile yp/Makefile src/Makefile
 	  doc/examples/nis-plugin-example.ldif doc/examples/sch-plugin-example.ldif
 	  tests/Makefile tests/clients/Makefile
 	  tests/slapd.sh tests/config/dse.ldif.initial
+	  tests/config/dse.ldif.refint tests/config/dse.ldif.memberof
 	  src/nisserver-plugin-defs.1)
