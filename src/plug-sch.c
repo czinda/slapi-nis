@@ -229,6 +229,7 @@ schema_compat_plugin_init(Slapi_PBlock *pb)
 				"error registering internal postoperation plugin\n");
 		return -1;
 	}
+#if 0
 #ifdef USE_SLAPI_BE_TXNS
 	if (slapi_register_plugin("betxnpostoperation", TRUE,
 				  "schema_compat_plugin_init_be_txn_postop",
@@ -239,6 +240,7 @@ schema_compat_plugin_init(Slapi_PBlock *pb)
 				"error registering be-txn postoperation plugin\n");
 		return -1;
 	}
+#endif
 #endif
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"registered plugin hooks\n");

@@ -299,7 +299,10 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 	state->pmap_client_socket = sockfd;
 
 	/* We need to bind on privileged ports for both datagram and connected
-	 * listeners, over both IPv4 and IPv6. */
+	 * listeners, over both IPv4 and IPv6.  We should be using
+	 * getaddrinfo()'s AI_PASSIVE flag, and binding to every address it
+	 * returns, but getaddrinfo() requires that we specify the port if we
+	 * don't specify the host, and we don't always know either. */
 	state->n_listeners = 0;
 	for (i = 0; i < 4; i++) {
 		int pf, type, one, ret;
@@ -330,6 +333,19 @@ plugin_state_init(Slapi_PBlock *pb, struct plugin_state **lstate)
 					"continuing\n", sock_desc);
 			close(sockfd);
 			continue;
+		}
+		/* Mark the v6 sockets as v6-only so that we don't get an
+		 * EADDRINUSE error when we try to bind to the same IPv4 port
+		 * later. */
+		if (pf == PF_INET6) {
+			if (setsockopt(sockfd, IPPROTO_IPV6, IPV6_V6ONLY,
+				       &one, sizeof(one)) != 0) {
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+						plugin_description.spd_id,
+						"error marking %s socket as "
+						"IPv6-only, continuing\n",
+						sock_desc);
+			}
 		}
 		/* Bind to the server port, if one was specified, otherwise try
 		 * to find an unused one. */
@@ -518,6 +534,7 @@ nis_plugin_init(Slapi_PBlock *pb)
 		return -1;
 	}
 #ifdef USE_SLAPI_BE_TXNS
+#if 0
 	if (slapi_register_plugin("betxnpostoperation", TRUE,
 				  "nis_plugin_init_be_txn_postop",
 				  nis_plugin_init_be_txn_postop,
@@ -527,6 +544,7 @@ nis_plugin_init(Slapi_PBlock *pb)
 				"error registering be-txn postoperation plugin\n");
 		return -1;
 	}
+#endif
 #endif
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"registered plugin hooks\n");
