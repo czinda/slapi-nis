@@ -195,10 +195,10 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	ret.common.ref_attr_list = NULL;
 	ret.common.inref_attr_list = NULL;
 	if ((getenv(SCHEMA_COMPAT_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV) == NULL) ||
-	    (atol(getenv(SCHEMA_COMPAT_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV)) != 0)) {
-		ret.common.skip_uninteresting_updates = 0;
-	} else {
+	    (atol(getenv(SCHEMA_COMPAT_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV)) == 0)) {
 		ret.common.skip_uninteresting_updates = 1;
+	} else {
+		ret.common.skip_uninteresting_updates = 0;
 	}
 	if (strlen(ret.common.set) > 0) {
 		dn = slapi_dn_plus_rdn(ret.common.group, ret.common.set);
