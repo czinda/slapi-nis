@@ -116,8 +116,17 @@ dirsrv)
 #ifdef HAVE_DECL_SLAPI_PLUGIN_BE_TXN_POST_MODIFY_FN
 #ifdef HAVE_DECL_SLAPI_PLUGIN_BE_TXN_POST_MODRDN_FN
 #ifdef HAVE_DECL_SLAPI_PLUGIN_BE_TXN_POST_DELETE_FN
+#if    HAVE_DECL_SLAPI_PLUGIN_BE_TXN_POST_ADD_FN
+#if    HAVE_DECL_SLAPI_PLUGIN_BE_TXN_POST_MODIFY_FN
+#if    HAVE_DECL_SLAPI_PLUGIN_BE_TXN_POST_MODRDN_FN
+#if    HAVE_DECL_SLAPI_PLUGIN_BE_TXN_POST_DELETE_FN
 /* Define to update our data after commits rather than after all modifications. */
 #define USE_SLAPI_BE_TXNS 1
+#endif
+#endif
+#endif
+#endif
+#endif
 #endif
 #endif
 #endif
