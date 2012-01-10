@@ -1,0 +1,1 @@
+direct group memberships (group->member) with memberOf

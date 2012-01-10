@@ -7,3 +7,5 @@ member: uid=user2b,cn=users2,cn=Accounts,dc=example,dc=com
 -
 
 EOF
+# give memberOf a few seconds to catch up
+sleep 5
