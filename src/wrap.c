@@ -269,6 +269,12 @@ wrap_search_internal_get_entry_cb(Slapi_Entry *e, void *cb)
 	return 0;
 }
 
+Slapi_PBlock *
+wrap_pblock_new(Slapi_PBlock *parent)
+{
+	return slapi_pblock_new();
+}
+
 int
 wrap_search_internal_get_entry(Slapi_DN *dn, char *filter, char **attrs,
 			       Slapi_Entry **ret_entry, void *caller_id)
