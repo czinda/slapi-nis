@@ -69,6 +69,10 @@ startslapd() {
 	if ! test -s $TESTDIR/$TEST/plugin-skip-memberof.txt ; then
 		cat $BTESTDIR/config/dse.ldif.memberof >> $BTESTDIR/config/dse.ldif
 	fi
+	process_all=0
+	if test -s $TESTDIR/$TEST/plugin-process-all.txt ; then
+		process_all=1
+	fi
 	if test -n "$1" && test -s "$1" ; then
 		cat "$1" >> $BTESTDIR/config/dse.ldif
 	fi
@@ -79,6 +83,8 @@ startslapd() {
 		fi
 	fi
 	@NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV@=1 \
+	@NIS_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV@=$process_all \
+	@SCHEMA_COMPAT_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV@=$process_all \
 	@TRACE_CMD@ \
 	$SLAPD -D $BTESTDIR/config -i $STATEDIR/pid -w $STATEDIR/pid
 	if ! add -f $BTESTDIR/config/userRoot.ldif > /dev/null 2> /dev/null ; then
