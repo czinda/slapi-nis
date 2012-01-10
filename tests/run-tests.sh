@@ -23,6 +23,12 @@ for subdir in "$@" ; do
 			continue
 		fi
 	fi
+	if ! $TESTS_USE_MANAGED_ENTRIES ; then
+		if test -s $TESTDIR/$TEST/plugin-need-mep.txt ; then
+			echo Skipping "$TEST", needs the managed entries plugin.
+			continue
+		fi
+	fi
 	if test -x edit-dse-config.sh ; then
 		precmd="$TESTDIR/$subdir/edit-dse-config.sh $BTESTDIR/config/dse.ldif"
 	fi

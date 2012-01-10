@@ -407,6 +407,7 @@ AC_SUBST(CONFIGURED_LINK_FLAGS)
 
 TESTS_USE_REFINT=true
 TESTS_USE_MEMBEROF=true
+TESTS_USE_MANAGED_ENTRIES=true
 AC_ARG_ENABLE(tests-with-refint,
 	      AS_HELP_STRING([--disable-tests-with-refint],
 	    		     [skip tests which use the the refint plugin]),
@@ -427,13 +428,26 @@ AC_ARG_ENABLE(tests-with-memberof,
 		  TESTS_USE_MEMBEROF=false
 	      fi,
 	      AC_MSG_RESULT([running tests with memberof enabled]))
+AC_ARG_ENABLE(tests-with-managed-entries,
+	      AS_HELP_STRING([--disable-tests-with-managed-entries],
+	    		     [skip tests which are impacted by the managed entries plugin]),
+	      if test x$enableval = xyes ; then
+		  AC_MSG_RESULT([running tests with managed entries enabled])
+	      else
+	          AC_MSG_RESULT([running tests with managed entries disabled])
+		  TESTS_USE_MANAGED_ENTRIES=false
+	      fi,
+	      AC_MSG_RESULT([running tests with managed entries enabled]))
 AC_SUBST(TESTS_USE_REFINT)
 AC_SUBST(TESTS_USE_MEMBEROF)
+AC_SUBST(TESTS_USE_MANAGED_ENTRIES)
 
 AC_CONFIG_HEADER(src/config.h)
 AC_OUTPUT(Makefile yp/Makefile src/Makefile
 	  doc/examples/nis-plugin-example.ldif doc/examples/sch-plugin-example.ldif
 	  tests/Makefile tests/clients/Makefile
 	  tests/slapd.sh tests/config/dse.ldif.initial
-	  tests/config/dse.ldif.refint tests/config/dse.ldif.memberof
+	  tests/config/dse.ldif.refint
+	  tests/config/dse.ldif.memberof
+	  tests/config/dse.ldif.mep
 	  src/nisserver-plugin-defs.1)
