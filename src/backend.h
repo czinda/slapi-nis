@@ -43,6 +43,9 @@ struct backend_shr_set_data {
 	/* More general-purpose versions of the above, which allow for
 	 * overriding the search bases and filters as well. */
 	struct format_ref_attr_list **ref_attr_list, **inref_attr_list;
+	/* Configuration flag indicating whether or not we try to skip
+	 * recomputing data in this map. */
+	int skip_uninteresting_updates:1;
 	struct backend_set_data *self;
 };
 

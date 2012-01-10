@@ -137,6 +137,8 @@ backend_copy_set_data(const struct backend_set_data *data)
 	ret->common.inref_attr_list = data->common.inref_attr_list ?
 				      format_dup_ref_attr_list(data->common.inref_attr_list) :
 				    NULL;
+	ret->common.skip_uninteresting_updates =
+		data->common.skip_uninteresting_updates;
 	ret->disallowed_chars = data->disallowed_chars ?
 				strdup(data->disallowed_chars) : NULL;
 	ret->key_formats = backend_shr_dup_strlist(data->key_formats);
@@ -606,6 +608,12 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	ret.common.inref_attrs = NULL;
 	ret.common.ref_attr_list = NULL;
 	ret.common.inref_attr_list = NULL;
+	if ((getenv(NIS_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV) == NULL) ||
+	    (atol(getenv(NIS_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV)) != 0)) {
+		ret.common.skip_uninteresting_updates = 0;
+	} else {
+		ret.common.skip_uninteresting_updates = 1;
+	}
 	ret.disallowed_chars = use_disallowed_chars;
 	ret.key_formats = use_key_formats;
 	ret.n_key_formats = 0;
