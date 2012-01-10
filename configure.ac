@@ -386,28 +386,41 @@ AC_DEFINE_UNQUOTED(NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV,"$NIS_PLUGIN_CONTINUE
 AC_SUBST(NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV)
 AC_SUBST(TRACE_CMD)
 
-TESTS_USE_REFINT=false
-TESTS_USE_MEMBEROF=false
+CONFIGURED_LINK_FLAGS=
+AC_ARG_ENABLE(unloading,
+	      AS_HELP_STRING([--disable-unloading],
+	    		     [attempt to mark the plugins as not-to-be-unloaded]),
+	      if test x$enableval = xno ; then
+		  AC_MSG_RESULT([marking plugins as not-to-be-unloaded])
+		  [CONFIGURED_LINK_FLAGS='-Wl,-z,nodelete']
+	      else
+	          AC_MSG_RESULT([leaving plugins as okay-to-unload])
+	      fi,
+	      AC_MSG_RESULT([leaving plugins as okay-to-unload]))
+AC_SUBST(CONFIGURED_LINK_FLAGS)
+
+TESTS_USE_REFINT=true
+TESTS_USE_MEMBEROF=true
 AC_ARG_ENABLE(tests-with-refint,
-	      AS_HELP_STRING([--enable-tests-with-refint],
-	    		     [load the refint plugin when doing tests]),
+	      AS_HELP_STRING([--disable-tests-with-refint],
+	    		     [skip tests which use the the refint plugin]),
 	      if test x$enableval = xyes ; then
 		  AC_MSG_RESULT([running tests with referential integrity enabled])
-		  TESTS_USE_REFINT=true
 	      else
 	          AC_MSG_RESULT([running tests with referential integrity disabled])
+		  TESTS_USE_REFINT=false
 	      fi,
-	      AC_MSG_RESULT([running tests with referential integrity disabled]))
+	      AC_MSG_RESULT([running tests with referential integrity enabled]))
 AC_ARG_ENABLE(tests-with-memberof,
-	      AS_HELP_STRING([--enable-tests-with-memberof],
-	    		     [load the memberof plugin when doing tests]),
+	      AS_HELP_STRING([--disable-tests-with-memberof],
+	    		     [skip tests which are impacted by the memberof plugin]),
 	      if test x$enableval = xyes ; then
 		  AC_MSG_RESULT([running tests with memberof enabled])
-		  TESTS_USE_MEMBEROF=true
 	      else
 	          AC_MSG_RESULT([running tests with memberof disabled])
+		  TESTS_USE_MEMBEROF=false
 	      fi,
-	      AC_MSG_RESULT([running tests with memberof disabled]))
+	      AC_MSG_RESULT([running tests with memberof enabled]))
 AC_SUBST(TESTS_USE_REFINT)
 AC_SUBST(TESTS_USE_MEMBEROF)
 
