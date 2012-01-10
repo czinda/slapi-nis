@@ -15,7 +15,7 @@ objectclass: extensibleObject
 cn: UPG Definition
 originScope: cn=users,cn=accounts,dc=example,dc=com
 originFilter: (&(objectclass=posixAccount)(!(description=__no_upg__)))
-managedBase: cn=groups,cn=accounts,dc=example,dc=com
+managedBase: cn=managed-groups,cn=accounts,dc=example,dc=com
 managedTemplate: cn=UPG Template,cn=templates,cn=config
 
 dn: cn=UPG Template,cn=templates,cn=config
@@ -24,7 +24,9 @@ objectclass: extensibleObject
 cn: UPG Template
 mepRDNAttr: cn
 mepStaticAttr: objectclass: posixgroup
-mepMappedAttr: cn: $$uid
-mepMappedAttr: gidNumber: $$uidNumber
-mepMappedAttr: description: Automatic user private group for $$uid
+mepStaticAttr: objectclass: groupofnames
+mepMappedAttr: cn: $uid
+mepMappedAttr: gidNumber: $uidNumber
+mepMappedAttr: member: $dn
+mepMappedAttr: description: Automatic user private group for $uid
 
