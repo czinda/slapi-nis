@@ -11,6 +11,18 @@ for subdir in "$@" ; do
 	pushd $subdir > /dev/null
 	TEST="$subdir"
 	precmd=
+	if ! $TESTS_USE_REFINT ; then
+		if test -s $TESTDIR/$TEST/plugin-need-refint.txt ; then
+			echo Skipping "$TEST", needs the refint plugin.
+			continue
+		fi
+	fi
+	if ! $TESTS_USE_MEMBEROF ; then
+		if test -s $TESTDIR/$TEST/plugin-need-memberof.txt ; then
+			echo Skipping "$TEST", needs the memberof plugin.
+			continue
+		fi
+	fi
 	if test -x edit-dse-config.sh ; then
 		precmd="$TESTDIR/$subdir/edit-dse-config.sh $BTESTDIR/config/dse.ldif"
 	fi

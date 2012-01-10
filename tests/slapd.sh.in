@@ -63,10 +63,10 @@ startslapd() {
 	done
 	test -s $BTESTDIR/config/schema/00core.ldif || ln -s -t $BTESTDIR/config $TESTDIR/config/schema
 	cat $BTESTDIR/config/dse.ldif.initial > $BTESTDIR/config/dse.ldif
-	if $TESTS_USE_REFINT ; then
+	if ! test -s $TESTDIR/$TEST/plugin-skip-refint.txt ; then
 		cat $BTESTDIR/config/dse.ldif.refint >> $BTESTDIR/config/dse.ldif
 	fi
-	if $TESTS_USE_MEMBEROF ; then
+	if ! test -s $TESTDIR/$TEST/plugin-skip-memberof.txt ; then
 		cat $BTESTDIR/config/dse.ldif.memberof >> $BTESTDIR/config/dse.ldif
 	fi
 	if test -n "$1" && test -s "$1" ; then
