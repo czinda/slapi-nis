@@ -272,7 +272,19 @@ wrap_search_internal_get_entry_cb(Slapi_Entry *e, void *cb)
 Slapi_PBlock *
 wrap_pblock_new(Slapi_PBlock *parent)
 {
-	return slapi_pblock_new();
+	Slapi_PBlock *ret;
+
+	ret = slapi_pblock_new();
+#ifdef USE_SLAPI_BE_TXNS
+	if (ret != NULL) {
+		void *txn;
+		slapi_pblock_get(parent, SLAPI_TXN, &txn);
+		if (txn != NULL) {
+			slapi_pblock_set(ret, SLAPI_PARENT_TXN, &txn);
+		}
+	}
+#endif
+	return ret;
 }
 
 int
