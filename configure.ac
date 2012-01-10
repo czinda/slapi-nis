@@ -129,7 +129,6 @@ dirsrv)
 #endif
 #endif
 #endif
-#endif
 #endif])
 	CFLAGS="$saved_CFLAGS"
 	LIBS="$saved_LIBS"
