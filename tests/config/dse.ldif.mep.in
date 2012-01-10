@@ -10,3 +10,21 @@ nsslapd-plugintype: preoperation
 nsslapd-pluginenabled: on
 nsslapd-plugin-depends-on-type: database
 
+dn: cn=UPG Definition,cn=Managed Entries,cn=plugins,cn=config
+objectclass: extensibleObject
+cn: UPG Definition
+originScope: cn=users,cn=accounts,dc=example,dc=com
+originFilter: (&(objectclass=posixAccount)(!(description=__no_upg__)))
+managedBase: cn=groups,cn=accounts,dc=example,dc=com
+managedTemplate: cn=UPG Template,cn=templates,cn=config
+
+dn: cn=UPG Template,cn=templates,cn=config
+objectclass: mepTemplateEntry
+objectclass: extensibleObject
+cn: UPG Template
+mepRDNAttr: cn
+mepStaticAttr: objectclass: posixgroup
+mepMappedAttr: cn: $$uid
+mepMappedAttr: gidNumber: $$uidNumber
+mepMappedAttr: description: Automatic user private group for $$uid
+
