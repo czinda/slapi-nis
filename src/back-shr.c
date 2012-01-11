@@ -421,7 +421,6 @@ backend_shr_set_config_entry_add(struct plugin_state *state, Slapi_Entry *e,
 						  NULL,
 						  backend_shr_set_entry_cb,
 						  NULL);
-		slapi_free_search_results_internal(pb);
 	}
 	/* Warn if we didn't put anything into the set. */
 	backend_check_empty(state, set_data->group, set_data->set);
@@ -580,7 +579,6 @@ backend_shr_startup(struct plugin_state *state, const char *filter)
 					  backend_set_config_entry_add_cb,
 					  NULL);
 	map_unlock();
-	slapi_free_search_results_internal(pb);
 	slapi_pblock_destroy(pb);
 }
 
