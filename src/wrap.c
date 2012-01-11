@@ -293,13 +293,14 @@ wrap_search_internal_get_entry(Slapi_DN *dn, char *filter, char **attrs,
 {
 	Slapi_PBlock *pb;
 	int ret;
+
+	*ret_entry = NULL;
 #ifdef HAVE_SLAPI_SEARCH_INTERNAL_GET_ENTRY
 	if (filter == NULL) {
 		return slapi_search_internal_get_entry(dn, attrs,
 						       ret_entry, caller_id);
 	}
 #endif
-	*ret_entry = NULL;
 	pb = slapi_pblock_new();
 	if (pb == NULL) {
 		return -1;

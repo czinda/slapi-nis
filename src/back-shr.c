@@ -75,6 +75,7 @@ backend_shr_read_server_name(struct plugin_state *state, char **master)
 	char *attrs[] = {"nsslapd-localhost", NULL}, *actual_attr;
 	const char *cvalue;
 	int disposition, buffer_flags;
+
 	*master = NULL;
 	/* Try to read our name from the top-level configuration node. */
 	config_dn = slapi_sdn_new_dn_byval("cn=config");
@@ -85,7 +86,6 @@ backend_shr_read_server_name(struct plugin_state *state, char **master)
 				"error parsing \"cn=config\"\n");
 		return -1;
 	}
-	config = NULL;
 	wrap_search_internal_get_entry(config_dn, NULL, attrs, &config,
 				       state->plugin_identity);
 	if (config == NULL) {
@@ -293,7 +293,6 @@ backend_shr_set_config_entry_set_one_dn(struct plugin_state *state,
 				"error parsing DN \"%s\"\n", dn);
 		return;
 	} else {
-		entry = NULL;
 		wrap_search_internal_get_entry(sdn, NULL, NULL, &entry,
 					       state->plugin_identity);
 		if (entry == NULL) {

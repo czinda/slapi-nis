@@ -290,8 +290,8 @@ format_check_entry(const char *dn, char *filter, void *identity)
 {
 	Slapi_DN *sdn;
 	Slapi_Entry *entry;
+
 	sdn = slapi_sdn_new_dn_byval(dn);
-	entry = NULL;
 	wrap_search_internal_get_entry(sdn, filter, NULL, &entry, identity);
 	slapi_sdn_free(&sdn);
 	if (entry != NULL) {
@@ -1057,7 +1057,6 @@ format_deref_x(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					"\"%s\"\n", fname, cref);
 			continue;
 		}
-		ref = NULL;
 		wrap_search_internal_get_entry(refdn, filter, attrs, &ref,
 					       state->plugin_identity);
 		if (ref == NULL) {
@@ -1269,7 +1268,6 @@ format_deref_rx(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 					    &list->links[i].base_sdn_list2,
 					    slapi_dn_parent(dn));
 			/* Pull up the named entry. */
-			entry = NULL;
 			wrap_search_internal_get_entry(these[j],
 						       NULL,
 						       attrs, &entry,

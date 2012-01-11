@@ -744,6 +744,7 @@ backend_update_params(struct plugin_state *state)
 	Slapi_Entry *our_entry;
 	char *tmp, **tmpv;
 	int i;
+
 	our_dn = slapi_sdn_new_dn_byval(state->plugin_base);
 	if (our_dn == NULL) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
