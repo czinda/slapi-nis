@@ -1,6 +1,6 @@
-dn: cn=compat,cn=Accounts,dc=example,dc=com
+dn: cn=compat,cn=accounts,dc=example,dc=com
 
-dn: cn=example,cn=compat,cn=Accounts,dc=example,dc=com
+dn: cn=example,cn=compat,cn=accounts,dc=example,dc=com
 
 dn: uid=user1,cn=example,cn=compat,cn=accounts,dc=example,dc=com
 thingy: -,user1,user1,user1|user1

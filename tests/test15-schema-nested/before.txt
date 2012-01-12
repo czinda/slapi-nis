@@ -1,4 +1,4 @@
-dn: cn=ng,cn=compat,cn=Accounts,dc=example,dc=com
+dn: cn=ng,cn=compat,cn=accounts,dc=example,dc=com
 objectClass: extensibleObject
 cn: ng
 

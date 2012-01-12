@@ -88,7 +88,7 @@ objectClass: top
 member: cn=group2b,cn=Groups,cn=Accounts,dc=example,dc=com
 gidNumber: 4002
 
-dn: cn=users,cn=compat,cn=Accounts,dc=example,dc=com
+dn: cn=users,cn=compat,cn=accounts,dc=example,dc=com
 objectClass: extensibleObject
 cn: users
 
@@ -152,10 +152,6 @@ homeDirectory: /home/user2c
 loginShell: /bin/sh
 uid: user2c
 
-dn: cn=Groups,cn=compat,cn=Accounts,dc=example,dc=com
-objectClass: extensibleObject
-cn: Groups
-
 dn: cn=group1a,cn=groups,cn=compat,cn=accounts,dc=example,dc=com
 objectClass: posixgroup
 objectClass: top
@@ -191,4 +187,8 @@ objectClass: posixgroup
 objectClass: top
 gidNumber: 4002
 cn: group2c
+
+dn: cn=groups,cn=compat,cn=accounts,dc=example,dc=com
+objectClass: extensibleObject
+cn: groups
 
