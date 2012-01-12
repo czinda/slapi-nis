@@ -66,6 +66,18 @@ for subdir in "$@" ; do
 			fi
 		fi
 	fi
+	if ! test -r $TESTDIR/$subdir/before.txt ; then
+		if ! test -r $TESTDIR/$subdir/after.txt ; then
+			if test -x $TESTDIR/$subdir/post.sh ; then
+				if ! $TESTDIR/$subdir/post.sh $TESTDIR/$subdir/before.out $TESTDIR/$subdir/after.out ; then
+					echo `basename "$subdir"`:
+					showdiff $TESTDIR/$subdir/before.out after.out
+					stopslapd
+					exit 1
+				fi
+			fi
+		fi
+	fi
 	stopslapd
 	popd > /dev/null
 	if test -s $TESTDIR/$subdir/description.txt ; then

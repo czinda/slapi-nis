@@ -1,2 +1,2 @@
-modifying entry "cn=g2,cn=groups,cn=accounts,dc=example,dc=com"
+modifying entry "cn=g1,cn=groups,cn=accounts,dc=example,dc=com"
 
