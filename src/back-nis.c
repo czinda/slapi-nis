@@ -909,6 +909,7 @@ backend_get_set_config(struct plugin_state *state,
 					  NULL,
 					  backend_get_set_config_entry_cb,
 					  NULL);
+	slapi_pblock_destroy(pb);
 	defaults_get_map_config(map, &map_secure, &default_filter,
 				NULL, NULL, NULL, NULL, NULL);
 	if (cbdata.entry_filter == NULL) {
@@ -922,7 +923,6 @@ backend_get_set_config(struct plugin_state *state,
 	free(cbdata.entry_filter);
 
 	/* Clean up. */
-	slapi_pblock_destroy(pb);
 	free(filter);
 }
 
