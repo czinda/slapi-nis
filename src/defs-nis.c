@@ -309,7 +309,7 @@ main(int argc, char **argv)
 		       domain, config[i].map);
 		printf("%s: %s\n",
 		       NIS_MAP_CONFIGURATION_DOMAIN_ATTR, domain);
-		printf("%s: %s%s%s\n", 
+		printf("%s: %s%s%s\n",
 		       NIS_MAP_CONFIGURATION_MAP_ATTR,
 		       (config[i].config_match == config_glob) ? "@" : "",
 		       config[i].map,
@@ -325,21 +325,21 @@ main(int argc, char **argv)
 		       NIS_MAP_CONFIGURATION_FILTER_ATTR,
 		       config[i].filter ? config[i].filter : "");
 		if (config[i].keys_format != NULL) {
-			printf("%s: %s\n", 
+			printf("%s: %s\n",
 			       NIS_MAP_CONFIGURATION_KEYS_ATTR,
 			       config[i].keys_format);
 		} else {
-			printf("%s: %s\n", 
+			printf("%s: %s\n",
 			       NIS_MAP_CONFIGURATION_KEY_ATTR,
 			       config[i].key_format ?
 			       config[i].key_format : "");
 		}
 		if (config[i].values_format != NULL) {
-			printf("%s: %s\n", 
+			printf("%s: %s\n",
 			       NIS_MAP_CONFIGURATION_VALUES_ATTR,
 			       config[i].values_format);
 		} else {
-			printf("%s: %s\n", 
+			printf("%s: %s\n",
 			       NIS_MAP_CONFIGURATION_VALUE_ATTR,
 			       config[i].value_format ?
 			       config[i].value_format : "");
