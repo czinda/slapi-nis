@@ -275,7 +275,7 @@ wrap_pblock_new(Slapi_PBlock *parent)
 	Slapi_PBlock *ret;
 
 	ret = slapi_pblock_new();
-#ifdef defined(SLAPI_TXN) && defined(SLAPI_PARENT_TXN)
+#if defined(SLAPI_TXN) && defined(SLAPI_PARENT_TXN)
 	if (ret != NULL) {
 		void *txn;
 		slapi_pblock_get(parent, SLAPI_TXN, &txn);
@@ -288,7 +288,8 @@ wrap_pblock_new(Slapi_PBlock *parent)
 }
 
 int
-wrap_search_internal_get_entry(Slapi_DN *dn, char *filter, char **attrs,
+wrap_search_internal_get_entry(Slapi_PBlock *parent_pb,
+			       Slapi_DN *dn, char *filter, char **attrs,
 			       Slapi_Entry **ret_entry, void *caller_id)
 {
 	Slapi_PBlock *pb;
@@ -301,7 +302,7 @@ wrap_search_internal_get_entry(Slapi_DN *dn, char *filter, char **attrs,
 						       ret_entry, caller_id);
 	}
 #endif
-	pb = slapi_pblock_new();
+	pb = wrap_pblock_new(parent_pb);
 	if (pb == NULL) {
 		return -1;
 	}

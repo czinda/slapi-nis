@@ -1,5 +1,5 @@
 /*
- * Copyright 2008,2010 Red Hat, Inc.
+ * Copyright 2008,2010,2012 Red Hat, Inc.
  *
  * This Program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -38,7 +38,8 @@ void wrap_rwlock_wrlock(struct wrapped_rwlock *rwlock);
 void wrap_rwlock_unlock(struct wrapped_rwlock *rwlock);
 
 Slapi_PBlock *wrap_pblock_new(Slapi_PBlock *parent);
-int wrap_search_internal_get_entry(Slapi_DN *dn, char *filter, char **attrs,
+int wrap_search_internal_get_entry(Slapi_PBlock *pb,
+				   Slapi_DN *dn, char *filter, char **attrs,
 				   Slapi_Entry **ret_entry, void *caller_id);
 int wrap_get_call_level(void);
 int wrap_inc_call_level(void);
