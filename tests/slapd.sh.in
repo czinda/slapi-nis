@@ -8,7 +8,7 @@ YP="@abs_builddir@/clients/yp -p @test_nisport@"
 export YP
 LDIFSORT="@abs_builddir@/clients/ldifsort"
 export LDIFSORT
-VALGRIND="valgrind --leak-check=full --trace-children=yes --log-file=valgrind.log --num-callers=50 --track-origins=yes --show-reachable=yes --suppressions=@abs_srcdir@/slapi-nis.supp --gen-suppressions=all"
+VALGRIND="valgrind --leak-check=full --trace-children=yes --log-file=valgrind-%p.log --num-callers=50 --track-origins=yes --show-reachable=yes --suppressions=@abs_srcdir@/slapi-nis.supp --gen-suppressions=all"
 
 TESTS_USE_REFINT=@TESTS_USE_REFINT@
 TESTS_USE_MEMBEROF=@TESTS_USE_MEMBEROF@
