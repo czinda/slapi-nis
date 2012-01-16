@@ -88,7 +88,7 @@ plugin_startup(Slapi_PBlock *pb)
 			state->plugin_base ? state->plugin_base : "NULL",
 			state->plugin_base ? "\"" : "");
 	/* Populate the maps and data. */
-	backend_startup(state);
+	backend_startup(pb, state);
 	/* Start a new listening thread to handle incoming traffic. */
 	state->tid = wrap_start_thread(&dispatch_thread, state);
 	if (state->tid == NULL) {

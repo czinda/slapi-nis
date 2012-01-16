@@ -75,7 +75,8 @@ backend_free_master_name(struct plugin_state *state, char *master)
 }
 
 int
-backend_read_master_name(struct plugin_state *state, char **master)
+backend_read_master_name(struct plugin_state *state, Slapi_PBlock *pb,
+			 char **master)
 {
 	*master = "localhost";
 	return -1;
@@ -283,7 +284,8 @@ backend_set_operational_attributes(Slapi_Entry *e,
 /* Given a map-entry directory entry, determine a key, a value, and extra data
  * to be stored in the map cache, and add them to the map cache. */
 void
-backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
+backend_set_entry(Slapi_PBlock *pb, Slapi_Entry *e,
+		  struct backend_set_data *data)
 {
 	char *dn, *rdn, *ndn, *ldif, *plugin_id, *keys[2], *values[2], **ava;
 	char *attr, *val;
@@ -306,7 +308,7 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 				"examining unnamed input entry(?)\n");
 	}
 	/* Generate the RDN for the entry. */
-	rdn = format_get_data(data->common.state, e,
+	rdn = format_get_data(data->common.state, pb, e,
 			      data->common.group, data->common.set,
 			      data->rdn_format, NULL,
 			      &data->common.rel_attrs,
@@ -338,7 +340,7 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 		for (i = 0; data->attribute_format[i] != NULL; i++) {
 			/* Expand the format specifier into a list. */
 			ava_lens = NULL;
-			ava = format_get_data_set(data->common.state, e,
+			ava = format_get_data_set(data->common.state, pb, e,
 						  data->common.group,
 						  data->common.set,
 						  data->attribute_format[i],
@@ -475,25 +477,29 @@ backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 {
 	char **groups, **containers;
 	int i, j, ret;
-	struct plugin_state *state;
+	struct backend_set_config_entry_add_cbdata *cbdata;
 
-	state = callback_data;
-	groups = backend_shr_get_vattr_strlist(state, e,
+	cbdata = callback_data;
+	groups = backend_shr_get_vattr_strlist(cbdata->state, e,
 					       SCH_CONTAINER_CONFIGURATION_GROUP_ATTR);
-	containers = backend_shr_get_vattr_strlist(state, e,
+	containers = backend_shr_get_vattr_strlist(cbdata->state, e,
 						   SCH_CONTAINER_CONFIGURATION_CONTAINER_ATTR);
 	for (i = 0; (groups != NULL) && (groups[i] != NULL); i++) {
 		/* If this is a multiple-container group, walk the list. */
 		for (j = 0;
 		     (containers != NULL) && (containers[j] != NULL);
 		     j++) {
-			ret = backend_shr_set_config_entry_add(state, e,
+			ret = backend_shr_set_config_entry_add(cbdata->state,
+							       cbdata->pb,
+							       e,
 							       groups[i],
 							       containers[j]);
 		}
 		/* If there are no containers, add one with an empty name. */
 		if (containers == NULL) {
-			ret = backend_shr_set_config_entry_add(state, e,
+			ret = backend_shr_set_config_entry_add(cbdata->state,
+							       cbdata->pb,
+							       e,
 							       groups[i],
 							       "");
 		}
@@ -582,7 +588,7 @@ backend_get_set_config_entry_if_matching_cb(Slapi_Entry *e, void *callback_data)
 }
 
 void
-backend_get_set_config(struct plugin_state *state,
+backend_get_set_config(Slapi_PBlock *parent_pb, struct plugin_state *state,
 		       const char *group, const char *container,
 		       char ***bases, char **entry_filter)
 {
@@ -647,7 +653,7 @@ backend_get_set_config(struct plugin_state *state,
 			state->plugin_desc->spd_id,
 			"searching from \"%s\" for \"%s\" for configuration\n",
 			state->plugin_base, SCH_CONTAINER_CONFIGURATION_FILTER);
-	pb = slapi_pblock_new();
+	pb = wrap_pblock_new(parent_pb);
 	slapi_search_internal_set_pb(pb,
 				     state->plugin_base,
 				     LDAP_SCOPE_SUBTREE,
@@ -691,7 +697,7 @@ backend_entry_get_set_config_entry_filter(void)
 
 /* Re-read plugin-wide settings that may have changed.  Nothing to do. */
 void
-backend_update_params(struct plugin_state *state)
+backend_update_params(Slapi_PBlock *pb, struct plugin_state *state)
 {
 }
 
@@ -952,7 +958,7 @@ backend_search_group_cb(const char *group, void *cb_data)
 				 group_dn, LDAP_SCOPE_SUBTREE)) {
 		cbdata->answer = TRUE;
 	}
-	
+
 	slapi_sdn_free(&group_dn);
 
 	return TRUE;
@@ -1266,9 +1272,9 @@ backend_check_empty(struct plugin_state *state,
 
 /* Populate our data cache. */
 void
-backend_startup(struct plugin_state *state)
+backend_startup(Slapi_PBlock *pb, struct plugin_state *state)
 {
-	backend_shr_startup(state, SCH_CONTAINER_CONFIGURATION_FILTER);
+	backend_shr_startup(state, pb, SCH_CONTAINER_CONFIGURATION_FILTER);
 }
 
 int

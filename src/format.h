@@ -54,7 +54,8 @@ void format_add_sdn_list(struct slapi_dn ***list, struct slapi_dn ***list2,
 			 const char *dn);
 
 void format_free_data(char *data);
-char *format_get_data(struct plugin_state *state, struct slapi_entry *e,
+char *format_get_data(struct plugin_state *state,
+		      struct slapi_pblock *pb, struct slapi_entry *e,
 		      const char *domain, const char *map,
 		      const char *fmt,
 		      const char *disallowed_chars,
@@ -65,7 +66,8 @@ char *format_get_data(struct plugin_state *state, struct slapi_entry *e,
 		      struct format_ref_attr_list ***inref_attr_list,
 		      unsigned int *data_length);
 void format_free_data_set(char **data_set, unsigned int *data_lengths);
-char **format_get_data_set(struct plugin_state *state, Slapi_Entry *e,
+char **format_get_data_set(struct plugin_state *state,
+			   Slapi_PBlock *pb, Slapi_Entry *e,
 			   const char *domain, const char *map,
 			   const char *fmt,
 			   const char *disallowed,

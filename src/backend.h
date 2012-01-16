@@ -50,32 +50,41 @@ struct backend_shr_set_data {
 };
 
 /* Startup/initialization functions called through the map. */
-void backend_startup(struct plugin_state *state);
+void backend_startup(struct slapi_pblock *pb, struct plugin_state *state);
 int backend_init_preop(struct slapi_pblock *pb, struct plugin_state *state);
 int backend_init_postop(struct slapi_pblock *pb, struct plugin_state *state);
-int backend_init_internal_postop(struct slapi_pblock *pb, struct plugin_state *state);
+int backend_init_internal_postop(struct slapi_pblock *pb,
+				 struct plugin_state *state);
 #ifdef USE_SLAPI_BE_TXNS
-int backend_init_be_txn_postop(struct slapi_pblock *pb, struct plugin_state *state);
+int backend_init_be_txn_postop(struct slapi_pblock *pb,
+			       struct plugin_state *state);
 #endif
 
 /* Read the server's name. */
-int backend_read_master_name(struct plugin_state *state, char **master);
+int backend_read_master_name(struct plugin_state *state,
+			     struct slapi_pblock *pb,
+			     char **master);
 void backend_free_master_name(struct plugin_state *state, char *master);
 
 /* Read enough of the set's configuration for the formatter to be able to
  * resolve references correctly. */
-void backend_get_set_config(struct plugin_state *state,
+void backend_get_set_config(Slapi_PBlock *pb, struct plugin_state *state,
 			    const char *group, const char *set,
 			    char ***bases, char **entry_filter);
 void backend_free_set_config(char **bases, char *entry_filter);
 
 /* Check if an entry is a set configuration, and add or remove one. */
 const char *backend_entry_get_set_config_entry_filter(void);
+struct backend_set_config_entry_add_cbdata {
+	struct plugin_state *state;
+	Slapi_PBlock *pb;
+};
 int backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data);
 int backend_set_config_entry_delete_cb(Slapi_Entry *e, void *callback_data);
 
 /* Set an entry in a set. */
-void backend_set_entry(Slapi_Entry *e, struct backend_set_data *set_data);
+void backend_set_entry(Slapi_PBlock *pb, Slapi_Entry *e,
+		       struct backend_set_data *set_data);
 
 /* Read and free set configurations. */
 void backend_set_config_read_config(struct plugin_state *state,
@@ -91,7 +100,7 @@ void backend_check_empty(struct plugin_state *state,
 
 /* Re-read any plugin configuration data which can be modified without
  * requiring a restart. */
-void backend_update_params(struct plugin_state *state);
+void backend_update_params(Slapi_PBlock *pb, struct plugin_state *state);
 
 /* Check if the operation which this pblock describes was initiated by the
  * current plugin. */

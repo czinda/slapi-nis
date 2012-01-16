@@ -105,7 +105,7 @@ plugin_startup(Slapi_PBlock *pb)
 			state->plugin_base ? state->plugin_base : "NULL",
 			state->plugin_base ? "\"" : "");
 	/* Populate the tree of fake entries. */
-	backend_startup(state);
+	backend_startup(pb, state);
 	/* Note that the plugin is ready to go. */
 	slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
 			"plugin startup completed\n");
@@ -229,8 +229,8 @@ schema_compat_plugin_init(Slapi_PBlock *pb)
 				"error registering internal postoperation plugin\n");
 		return -1;
 	}
-#if 0
 #ifdef USE_SLAPI_BE_TXNS
+#if 0
 	if (slapi_register_plugin("betxnpostoperation", TRUE,
 				  "schema_compat_plugin_init_be_txn_postop",
 				  schema_compat_plugin_init_be_txn_postop,

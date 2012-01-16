@@ -25,7 +25,8 @@
 struct plugin_state;
 
 void backend_shr_free_server_name(struct plugin_state *state, char *master);
-int backend_shr_read_server_name(struct plugin_state *state, char **master);
+int backend_shr_read_server_name(Slapi_PBlock *pb, struct plugin_state *state,
+				 char **master);
 
 void backend_shr_free_strlist(char **strlist);
 char **backend_shr_dup_strlist_n(char **strlist, int n);
@@ -33,7 +34,8 @@ char **backend_shr_dup_strlist(char **strlist);
 char **backend_shr_dup_strlist_unless_empty(char **strlist);
 void backend_shr_add_strlist(char ***strlist, const char *item);
 
-void backend_shr_startup(struct plugin_state *state, const char *set_filter);
+void backend_shr_startup(struct plugin_state *state,
+			 Slapi_PBlock *pb, const char *set_filter);
 int backend_shr_postop_init(Slapi_PBlock *pb, struct plugin_state *state);
 int backend_shr_internal_postop_init(Slapi_PBlock *pb, struct plugin_state *state);
 #ifdef USE_SLAPI_BE_TXNS
@@ -41,6 +43,7 @@ int backend_shr_be_txn_postop_init(Slapi_PBlock *pb, struct plugin_state *state)
 #endif
 
 int backend_shr_set_config_entry_add(struct plugin_state *state,
+				     Slapi_PBlock *pb,
 				     Slapi_Entry *e,
 				     const char *group_name,
 				     const char *set_name);

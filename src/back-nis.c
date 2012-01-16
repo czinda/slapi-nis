@@ -72,9 +72,10 @@ backend_free_master_name(struct plugin_state *state, char *master)
 	backend_shr_free_server_name(state, master);
 }
 int
-backend_read_master_name(struct plugin_state *state, char **master)
+backend_read_master_name(struct plugin_state *state, Slapi_PBlock *pb,
+			 char **master)
 {
-	return backend_shr_read_server_name(state, master);
+	return backend_shr_read_server_name(pb, state, master);
 }
 
 /* Manipulate map configuration data. */
@@ -189,7 +190,8 @@ backend_free_gathered_data(char **all, unsigned int *all_lengths,
 	free(group_lengths);
 }
 static char **
-backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
+backend_gather_data(struct plugin_state *state,
+		    Slapi_PBlock *pb, Slapi_Entry *e,
 		    const char *domain, const char *map,
 		    char **single_formats, char **group_formats,
 		    const char *disallowed_chars,
@@ -250,7 +252,7 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
 	}
 	n = 0;
 	for (i = 0; i < n_singles; i++) {
-		singles[i] = format_get_data(state, e, domain, map,
+		singles[i] = format_get_data(state, pb, e, domain, map,
 					     single_formats[i],
 					     disallowed_chars,
 					     rel_attrs, ref_attrs, inref_attrs,
@@ -278,7 +280,7 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
 		}
 	}
 	for (i = 0, j = 0; i < n_groups; i++) {
-		groups[j] = format_get_data_set(state, e, domain, map,
+		groups[j] = format_get_data_set(state, pb, e, domain, map,
 						group_formats[i],
 						disallowed_chars,
 						rel_attrs, ref_attrs, inref_attrs,
@@ -333,7 +335,8 @@ backend_gather_data(struct plugin_state *state, Slapi_Entry *e,
  * determine which value should be associated with those keys, and add them to
  * the map cache. */
 void
-backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
+backend_set_entry(Slapi_PBlock *pb, Slapi_Entry *e,
+		  struct backend_set_data *data)
 {
 	char **all_keys, **all_values, *ndn, *plugin_id;
 	char **key_singles, ***key_groups, **value_singles, ***value_groups;
@@ -352,7 +355,7 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 				"examining unnamed input entry(?)\n");
 	}
 	/* Pull out the keys and value for the entry. */
-	all_keys = backend_gather_data(data->common.state, e,
+	all_keys = backend_gather_data(data->common.state, pb, e,
 				       data->common.group,
 				       data->common.set,
 				       data->key_formats,
@@ -369,7 +372,7 @@ backend_set_entry(Slapi_Entry *e, struct backend_set_data *data)
 				       &n_key_groups,
 				       &key_groups,
 				       &key_group_lengths);
-	all_values = backend_gather_data(data->common.state, e,
+	all_values = backend_gather_data(data->common.state, pb, e,
 				         data->common.group,
 				         data->common.set,
 				         data->value_formats,
@@ -549,7 +552,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			  (keys_formats ? NULL :
 			   (default_key_format ?
 			    backend_shr_dup_strlist_n((char **) &default_key_format,
-			 			      1) :
+						      1) :
 			    NULL));
 	/* Use the supplied keys-format.  If there is none, and there is also
 	 * not a supplied key-format, use the default. */
@@ -558,7 +561,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			   (key_formats ? NULL :
 			    (default_keys_format ?
 			     backend_shr_dup_strlist_n((char **) &default_keys_format,
-			   			       1) :
+						       1) :
 			     NULL));
 	/* Use the supplied value-format.  If there is none, and there is also
 	 * not a supplied values-format, use the default. */
@@ -567,7 +570,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			    (values_formats ? NULL :
 			     (default_value_format ?
 			      backend_shr_dup_strlist_n((char **) &default_value_format,
-			 			        1) :
+						        1) :
 			      NULL));
 	/* Use the supplied values-format.  If there is none, and there is also
 	 * not a supplied value-format, use the default. */
@@ -576,7 +579,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 			     (value_formats ? NULL :
 			      (default_values_format ?
 			       backend_shr_dup_strlist_n((char **) &default_values_format,
-			   			         1) :
+						         1) :
 			       NULL));
 	/* We don't supply defaults for search locations. */
 	use_bases = backend_shr_dup_strlist(bases);
@@ -717,16 +720,18 @@ backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 {
 	char **domains, **maps;
 	int i, j, ret;
-	struct plugin_state *state;
+	struct backend_set_config_entry_add_cbdata *cbdata;
 
-	state = callback_data;
-	domains = backend_shr_get_vattr_strlist(state, e,
+	cbdata = callback_data;
+	domains = backend_shr_get_vattr_strlist(cbdata->state, e,
 						NIS_MAP_CONFIGURATION_DOMAIN_ATTR);
-	maps = backend_shr_get_vattr_strlist(state, e,
+	maps = backend_shr_get_vattr_strlist(cbdata->state, e,
 					     NIS_MAP_CONFIGURATION_MAP_ATTR);
 	for (i = 0; (domains != NULL) && (domains[i] != NULL); i++) {
 		for (j = 0; (maps != NULL) && (maps[j] != NULL); j++) {
-			ret = backend_shr_set_config_entry_add(state, e,
+			ret = backend_shr_set_config_entry_add(cbdata->state,
+							       cbdata->pb,
+							       e,
 							       domains[i],
 							       maps[j]);
 		}
@@ -738,7 +743,7 @@ backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 
 /* Update/initialize parameters stored in the plugin's configuration entry. */
 void
-backend_update_params(struct plugin_state *state)
+backend_update_params(Slapi_PBlock *pb, struct plugin_state *state)
 {
 	Slapi_DN *our_dn;
 	Slapi_Entry *our_entry;
@@ -757,7 +762,7 @@ backend_update_params(struct plugin_state *state)
 				state->plugin_base ? "\"" : "");
 		return;
 	}
-	wrap_search_internal_get_entry(our_dn, NULL, NULL, &our_entry,
+	wrap_search_internal_get_entry(pb, our_dn, NULL, NULL, &our_entry,
 				       state->plugin_identity);
 	slapi_sdn_free(&our_dn);
 	our_dn = NULL;
@@ -853,7 +858,8 @@ backend_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data)
 }
 
 void
-backend_get_set_config(struct plugin_state *state,
+backend_get_set_config(Slapi_PBlock *parent_pb,
+		       struct plugin_state *state,
 		       const char *domain, const char *map,
 		       char ***bases, char **entry_filter)
 {
@@ -891,7 +897,7 @@ backend_get_set_config(struct plugin_state *state,
 			state->plugin_desc->spd_id,
 			"searching from \"%s\" for \"%s\" for configuration\n",
 			state->plugin_base, filter);
-	pb = slapi_pblock_new();
+	pb = wrap_pblock_new(parent_pb);
 	slapi_search_internal_set_pb(pb,
 				     state->plugin_base,
 				     LDAP_SCOPE_SUBTREE,
@@ -958,9 +964,9 @@ backend_check_empty(struct plugin_state *state,
 
 /* Scan for the list of configured domains and maps. */
 void
-backend_startup(struct plugin_state *state)
+backend_startup(Slapi_PBlock *pb, struct plugin_state *state)
 {
-	backend_shr_startup(state, NIS_MAP_CONFIGURATION_FILTER);
+	backend_shr_startup(state, pb, NIS_MAP_CONFIGURATION_FILTER);
 }
 
 /* Set up our post-op callbacks. */
