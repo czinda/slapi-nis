@@ -8,7 +8,7 @@ YP="@abs_builddir@/clients/yp -p @test_nisport@"
 export YP
 LDIFSORT="@abs_builddir@/clients/ldifsort"
 export LDIFSORT
-VALGRIND="valgrind --leak-check=full --trace-children=yes --log-file=valgrind-%p.log --num-callers=50 --track-origins=yes --show-reachable=yes --suppressions=@abs_srcdir@/slapi-nis.supp --gen-suppressions=all --read-var-info=yes"
+VALGRIND="valgrind --leak-check=full --log-file=valgrind.log --num-callers=50 --track-origins=yes --show-reachable=yes --suppressions=@abs_srcdir@/slapi-nis.supp --gen-suppressions=all --read-var-info=yes"
 
 TESTS_USE_REFINT=@TESTS_USE_REFINT@
 TESTS_USE_MEMBEROF=@TESTS_USE_MEMBEROF@
@@ -92,7 +92,7 @@ startslapd() {
 	$SLAPD -D $BTESTDIR/config -i $STATEDIR/pid -w $STATEDIR/pid
 	if ! add -f $BTESTDIR/config/userRoot.ldif > /dev/null 2> /dev/null ; then
 		local i
-		local max=30
+		local max=60
 		for i in `seq $max` ; do
 			sleep 1
 			if add -f $TESTDIR/config/userRoot.ldif > /dev/null 2> /dev/null ; then
