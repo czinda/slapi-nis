@@ -5,7 +5,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.32
+Version:	0.33
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -65,6 +65,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Jan 17 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.33-1
+- get more aggressive about skipping unnecessary calculations (most of
+  the problem in #771444, though not the approach described there)
+
 * Mon Jan 16 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.32-1
 - add support for directory server transactions (#758830,#766320)
 

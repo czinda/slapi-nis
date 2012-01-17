@@ -1,3 +1,5 @@
+0.33	* Actually compare pre- and post-modify entries to figure out if
+	  a change is relevant (fixes a lot of #771444).
 0.32	* Support for directory server's internal back-end transactions.
 0.31	* Fix some memory leaks.
 0.30	* Make a note of which attributes we read from any entry when
