@@ -8,4 +8,4 @@ gidNumber: 2002
 
 EOF
 # give memberOf a few seconds to catch up
-sleep 5
+sleep 15
