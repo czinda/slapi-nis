@@ -1626,6 +1626,19 @@ backend_shr_modify_entry_cb(const char *group, const char *set, bool_t flag,
 	/* If the entry didn't change any attributes which are at all relevant
 	 * to the map, and it both was and is still is in the map, then we
 	 * don't need to recompute anything. */
+	if (!backend_shr_entry_matches_set(set_data, cbdata->pb,
+					   cbdata->e_post) &&
+	    !backend_shr_entry_matches_set(set_data, cbdata->pb,
+					   cbdata->e_pre)) {
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				cbdata->state->plugin_desc->spd_id,
+				"\"%s\" not in \"%s\"/\"%s\", "
+				"before or after modify\n",
+				cbdata->ndn,
+				set_data->group,
+				set_data->set);
+		return TRUE;
+	}
 	if (set_data->skip_uninteresting_updates &&
 	    (cbdata->mods != NULL) && (set_data->rel_attrs != NULL)) {
 		for (i = 0; cbdata->mods[i] != NULL; i++) {
