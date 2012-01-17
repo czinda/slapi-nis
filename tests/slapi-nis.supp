@@ -205,7 +205,7 @@
    fun:main
 }
 {
-   dirsrv_register_sasl_2
+   dirsrv_register_sasl
    Memcheck:Leak
    ...
    fun:slapi_register_supported_saslmechanism
@@ -352,13 +352,6 @@
    fun:main
 }
 {
-   dirsrv_pre_setuid_init
-   Memcheck:Leak
-   ...
-   fun:daemon_pre_setuid_init
-   fun:main
-}
-{
    dirsrv_boostrap_config
    Memcheck:Leak
    ...
@@ -378,5 +371,14 @@
    Memcheck:Leak
    ...
    fun:slapi_ch_strdup
+   fun:main
+}
+{
+   plugin_rwlock_abstraction
+   Memcheck:Leak
+   fun:malloc
+   fun:wrap_new_rwlock
+   fun:map_init
+   ...
    fun:main
 }
