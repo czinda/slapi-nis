@@ -10,6 +10,11 @@ objectClass: top
 objectClass: nsContainer
 cn: groups
 
+# managed-groups, accounts, example.com
+dn: cn=managed-groups,cn=accounts,dc=example,dc=com
+objectClass: nsContainer
+cn: managed-groups
+
 # tuser1, users, accounts, example.com
 dn: uid=tuser1,cn=users,cn=accounts,dc=example,dc=com
 uid: tuser1
