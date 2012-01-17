@@ -1639,11 +1639,7 @@ backend_shr_modify_entry_cb(const char *group, const char *set, bool_t flag,
 				break;
 			}
 		}
-		if ((cbdata->mods[i] == NULL) &&
-		    backend_shr_entry_matches_set(set_data, cbdata->pb,
-						  cbdata->e_pre) &&
-		    backend_shr_entry_matches_set(set_data, cbdata->pb,
-						  cbdata->e_post)) {
+		if (cbdata->mods[i] == NULL) {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					cbdata->state->plugin_desc->spd_id,
 					"no interesting changes for "
