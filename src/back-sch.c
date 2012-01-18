@@ -968,7 +968,7 @@ static const char *
 backend_sch_scope_as_string(int scope)
 {
 	switch (scope) {
-	case LDAP_SCOPE_SUBTRUE:
+	case LDAP_SCOPE_SUBTREE:
 		return " (sub)";
 		break;
 	case LDAP_SCOPE_ONELEVEL:
