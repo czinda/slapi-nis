@@ -1,1 +1,1 @@
-direct group memberships (group->member) with memberOf
+direct group memberships (grp->mem) with memberOf

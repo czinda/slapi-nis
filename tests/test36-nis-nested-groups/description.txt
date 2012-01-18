@@ -1,1 +1,1 @@
-nested group memberships (group->member) unique
+nested group memberships (grp->mem) unique

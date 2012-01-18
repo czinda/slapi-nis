@@ -1,1 +1,1 @@
-nested group memberships (group->member) not unique
+nested group memberships (grp->mem) not unique
