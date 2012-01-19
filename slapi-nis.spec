@@ -76,6 +76,9 @@ rm -rf $RPM_BUILD_ROOT
 * Mon Jan 16 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.32-1
 - add support for directory server transactions (#758830,#766320)
 
+* Sat Jan 14 2012 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.28-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_17_Mass_Rebuild
+
 * Wed Jan 11 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.31-1
 - fix some memory leaks (more of #771493)
 
