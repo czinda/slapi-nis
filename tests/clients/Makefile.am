@@ -2,8 +2,6 @@ EXTRA_DIST = ypmaplist.py
 AM_CFLAGS = @TIRPC_CFLAGS@ @RPC_CFLAGS@ -I../../yp
 CLEANFILES = yp.h yp_xdr.c yp_clnt.c
 
-if CAN_TEST
-
 noinst_PROGRAMS = yp ldifsort
 BUILT_SOURCES = yp.h yp_clnt.c yp_xdr.c
 yp_SOURCES = yp.c yp.h yp_clnt.c yp_xdr.c
@@ -18,5 +16,3 @@ yp_xdr.c: ../../yp/yp.x
 yp_clnt.c: ../../yp/yp.x
 	$(RM) -f $@
 	$(RPCGEN) -l -o $@ $^
-
-endif
