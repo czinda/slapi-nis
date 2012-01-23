@@ -654,7 +654,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 					"initializing map %s in %s (3): "
 					"filter \"%s\", "
 					"key \"%s\", "
-					"value \"%s\"\n",
+					"values \"%s\"\n",
 					map, domain,
 					use_entry_filter,
 					use_key_formats[i],
@@ -691,7 +691,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 					"initializing map %s in %s (3): "
 					"filter \"%s\", "
 					"keys \"%s\", "
-					"value \"%s\"\n",
+					"values \"%s\"\n",
 					map, domain,
 					use_entry_filter,
 					use_keys_formats[i],
