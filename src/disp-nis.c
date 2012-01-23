@@ -265,7 +265,10 @@ dispatch_securenets_check(struct plugin_state *state,
 			addr6 = client_addr->sin6.sin6_addr;
 			if ((sn->sn_family == AF_INET) &&
 			    IN6_IS_ADDR_V4MAPPED(&addr6)) {
-				if ((((uint32_t*)addr6.s6_addr)[3] &
+				memcpy(&addr.s_addr,
+				       ((uint32_t*)addr6.s6_addr) + 3,
+				       sizeof(addr.s_addr));
+				if ((addr.s_addr &
 				     sn->sn_addr.sin.netmask.s_addr) ==
 				    (sn->sn_addr.sin.address.s_addr &
 				     sn->sn_addr.sin.netmask.s_addr)) {
