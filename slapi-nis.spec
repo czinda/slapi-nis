@@ -5,7 +5,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.34
+Version:	0.35
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -65,6 +65,11 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Jan 24 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.35-1
+- add mmatch/mregmatch[i]/mregsub[i] formatting functions which work like
+  match/regmatch[i]/regsub[i], but which can handle and return lists of
+  zero or more results (part of #783274)
+
 * Thu Jan 19 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.34-1
 - do entry comparisons ourselves, albeit less throughly, to avoid the worst
   case in pathological cases (more of #771444)
