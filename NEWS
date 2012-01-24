@@ -1,3 +1,5 @@
+0.36	* Stop yp_first/yp_next from looping indefinitely when keys get
+	  duplicated in NIS maps, at least for a single LDAP entry.
 0.35	* Add mmatch,mregmatch[i],mregsub[i] functions (part of #783274),
 	  which work like match,regmatch[i],regsub[i], but which handle
 	  and return lists of zero or more values.

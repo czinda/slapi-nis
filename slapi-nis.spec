@@ -5,7 +5,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.35
+Version:	0.36
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -65,6 +65,11 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Jan 24 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.36-1
+- take steps to avoid making yp_first/yp_next clients loop indefinitely
+  when a single LDAP entry produces multiple copies of the same NIS key
+  for a given map
+
 * Tue Jan 24 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.35-1
 - add mmatch/mregmatch[i]/mregsub[i] formatting functions which work like
   match/regmatch[i]/regsub[i], but which can handle and return lists of
