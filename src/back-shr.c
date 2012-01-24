@@ -121,7 +121,7 @@ backend_shr_read_server_name(Slapi_PBlock *pb, struct plugin_state *state,
 }
 
 /* Cache the list of relevant attributes, updating if needed, and return its
- * value.  Mainly used for logging. */
+ * value.  Currently only used for logging. */
 static const char *
 backend_shr_get_rel_attr_list(struct backend_shr_set_data *data)
 {
@@ -156,7 +156,7 @@ backend_shr_get_rel_attr_list(struct backend_shr_set_data *data)
 		}
 		data->rel_attrs_list = data->rel_attrs;
 	}
-	return data->rel_attr_list;
+	return data->rel_attr_list ? data->rel_attr_list : "";
 }
 
 /* Manipulate string lists. */
