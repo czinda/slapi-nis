@@ -92,6 +92,13 @@ And here's how it evaluates out:
   %match("%{member}","e*","jim")  -> jim
   %match("%{member}","*","%{cn}") -> group
 
+=== mmatch ===
+
+  mmatch(''EXPRESSION'',''PATTERN''])
+
+Similar to match, except that any number of matching values may be found
+and returned.
+
 === regmatch ===
 
   regmatch(''EXPRESSION'',''PATTERN''[,''DEFAULT''])
@@ -122,6 +129,20 @@ And here's how it evaluates out:
 
 Exactly the same as regmatch, except that pattern matching is performed in a
 case-insensitive manner.
+
+=== mregmatch ===
+
+  mregmatch(''EXPRESSION'',''PATTERN''])
+
+Similar to regmatch, except that any number of matching values may be found
+and returned.
+
+=== mregmatchi ===
+
+  mregmatchi(''EXPRESSION'',''PATTERN''])
+
+Exactly the same as mregmatch, except that pattern matching is performed in
+a case-insensitive manner.
 
 === regsub ===
 
@@ -158,6 +179,20 @@ And here's how it evaluates out:
   regsubi(''EXPRESSION'',''PATTERN'',''TEMPLATE''[,''DEFAULT''])
 
 Exactly the same as regsub, except that pattern matching is performed in a
+case-insensitive manner.
+
+=== mregsub ===
+
+  mregsub(''EXPRESSION'',''PATTERN'',''TEMPLATE'')
+
+Similar to regsub, except that any number of matching values may be found,
+processed, and returned.
+
+=== regsubi ===
+
+  mregsubi(''EXPRESSION'',''PATTERN'',''TEMPLATE'')
+
+Exactly the same as regsubi, except that pattern matching is performed in a
 case-insensitive manner.
 
 === deref ===
