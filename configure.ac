@@ -149,7 +149,7 @@ dirsrv)
 		AC_ERROR([<slapi-plugin.h> not found])
 	fi
 	thread_api=PTHREAD
-	thread_lock_api=PTHREAD
+	thread_lock_api=POSIX
 	saved_LIBS="$LIBS"
 	LIBS=
 	AC_CHECK_FUNC(pthread_create,,AC_CHECK_LIB(pthread,pthread_create))
