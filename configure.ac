@@ -148,7 +148,7 @@ dirsrv)
 	if test x$ac_cv_header_slapi_plugin_h = xno ; then
 		AC_ERROR([<slapi-plugin.h> not found])
 	fi
-	thread_api=PTHREAD
+	thread_api=POSIX
 	thread_lock_api=POSIX
 	saved_LIBS="$LIBS"
 	LIBS=
