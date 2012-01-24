@@ -719,7 +719,7 @@ int
 backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 {
 	char **domains, **maps;
-	int i, j, ret;
+	int i, j;
 	struct backend_set_config_entry_add_cbdata *cbdata;
 
 	cbdata = callback_data;
@@ -729,11 +729,11 @@ backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 					     NIS_MAP_CONFIGURATION_MAP_ATTR);
 	for (i = 0; (domains != NULL) && (domains[i] != NULL); i++) {
 		for (j = 0; (maps != NULL) && (maps[j] != NULL); j++) {
-			ret = backend_shr_set_config_entry_add(cbdata->state,
-							       cbdata->pb,
-							       e,
-							       domains[i],
-							       maps[j]);
+			backend_shr_set_config_entry_add(cbdata->state,
+							 cbdata->pb,
+							 e,
+							 domains[i],
+							 maps[j]);
 		}
 	}
 	backend_shr_free_strlist(maps);

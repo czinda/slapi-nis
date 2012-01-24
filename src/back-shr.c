@@ -1770,11 +1770,11 @@ backend_shr_filter_mods(LDAPMod **mods, Slapi_Entry *pre, Slapi_Entry *post,
 {
 	LDAPMod *mod;
 	Slapi_ValueSet *values;
-	Slapi_Value *value, *mval;
-	const struct berval *mbv, *ebv;
+	Slapi_Value *mval;
+	const struct berval *mbv;
 	struct berval msv;
 	char *actual_attr;
-	int i, j, k, result, disposition, buffer_flags;
+	int i, j, result, disposition, buffer_flags;
 
 	if (mods == NULL) {
 		return;

@@ -1214,7 +1214,7 @@ format_deref_rx(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		struct format_ref_attr_list ***ref_attr_list,
 		struct format_ref_attr_list ***inref_attr_list)
 {
-	int i, j, k, argc;
+	int i, j, k;
 	Slapi_Entry *entry;
 	Slapi_DN **these, **these2, **next, **next2, *parent;
 	Slapi_ValueSet *values;
@@ -3132,10 +3132,8 @@ format_internal_sequence_number(struct plugin_state *state,
 {
 	static int sequence;
 	char *buf;
-	int ret, i, j, argc;
-	char **argv, **values;
-	const char *value_format, *default_value;
-	unsigned int *lengths;
+	int ret;
+	const char *value_format;
 	struct berval **choices, bv;
 
 	choices = NULL;

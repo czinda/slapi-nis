@@ -476,7 +476,7 @@ int
 backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 {
 	char **groups, **containers;
-	int i, j, ret;
+	int i, j;
 	struct backend_set_config_entry_add_cbdata *cbdata;
 
 	cbdata = callback_data;
@@ -489,19 +489,19 @@ backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data)
 		for (j = 0;
 		     (containers != NULL) && (containers[j] != NULL);
 		     j++) {
-			ret = backend_shr_set_config_entry_add(cbdata->state,
-							       cbdata->pb,
-							       e,
-							       groups[i],
-							       containers[j]);
+			backend_shr_set_config_entry_add(cbdata->state,
+							 cbdata->pb,
+							 e,
+							 groups[i],
+							 containers[j]);
 		}
 		/* If there are no containers, add one with an empty name. */
 		if (containers == NULL) {
-			ret = backend_shr_set_config_entry_add(cbdata->state,
-							       cbdata->pb,
-							       e,
-							       groups[i],
-							       "");
+			backend_shr_set_config_entry_add(cbdata->state,
+							 cbdata->pb,
+							 e,
+							 groups[i],
+							 "");
 		}
 	}
 	backend_shr_free_strlist(containers);
