@@ -557,7 +557,7 @@ map_next(struct plugin_state *state,
 {
 	struct map *map;
 	struct map_entry *entry;
-	unsigned int key_index;
+	unsigned int key_index, last_instance;
 	*next_key_len = 0;
 	*next_key = NULL;
 	*next_value_len = 0;
@@ -570,6 +570,18 @@ map_next(struct plugin_state *state,
 	entry = map_data_find_map_entry(state, map, prev_len, prev, &key_index);
 	if (entry == NULL) {
 		return FALSE;
+	}
+	last_instance = entry->n_keys - 1;
+	while (last_instance > key_index) {
+		if ((prev_len != entry->key_len[last_instance]) ||
+		    (memcmp(prev, entry->keys[last_instance], prev_len) != 0)) {
+			last_instance--;
+		} else {
+			break;
+		}
+	}
+	if (last_instance > key_index) {
+		key_index = last_instance;
 	}
 	if (key_index + 1 < entry->n_keys) {
 		*next_key_len = entry->key_len[key_index + 1];
