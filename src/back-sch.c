@@ -981,8 +981,8 @@ backend_sch_scope_as_string(int scope)
 	case LDAP_SCOPE_SUBORDINATE:
 		return " (children)";
 		break;
-	}
 #endif
+	}
 	return "";
 }
 
