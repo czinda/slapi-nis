@@ -5,7 +5,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.37
+Version:	0.38
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -70,6 +70,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Mar  6 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.38-1
+- properly escape RDN values when building compat entries (#796509, #800625)
+
 * Mon Feb 13 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.37-1
 - fix a compile error on systems where LDAP_SCOPE_SUBORDINATE isn't defined
   (reported by Christian Neuhold)
