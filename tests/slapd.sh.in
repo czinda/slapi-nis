@@ -72,6 +72,9 @@ startslapd() {
 	if ! test -s $TESTDIR/$TEST/plugin-skip-mep.txt ; then
 		cat $BTESTDIR/config/dse.ldif.mep >> $BTESTDIR/config/dse.ldif
 	fi
+	if ! test -s $TESTDIR/$TEST/plugin-skip-usn.txt ; then
+		cat $BTESTDIR/config/dse.ldif.usn >> $BTESTDIR/config/dse.ldif
+	fi
 	process_all=0
 	if test -s $TESTDIR/$TEST/plugin-process-all.txt ; then
 		process_all=1

@@ -1,3 +1,5 @@
+0.39	* Populate the entryUSN value in entries with either the value from
+	  the source entry or the root DSE.
 0.38	* Properly escape RDN values when building compat entries (#796509).
 0.37	* Fix a compile error on systems which don't define
 	  LDAP_SCOPE_SUBORDINATE, reported by Christian Neuhold.
