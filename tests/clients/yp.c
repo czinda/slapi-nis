@@ -184,6 +184,7 @@ all(CLIENT *client, FILE *output, int argc, char **argv)
 	}
 	if (connect(sock, (struct sockaddr *) &server, sizeof(server)) != 0) {
 		fprintf(stderr, "error setting up RPC client\n");
+		close(sock);
 		return 1;
 	}
 
@@ -205,10 +206,12 @@ all(CLIENT *client, FILE *output, int argc, char **argv)
 
 	if (!xdr_callmsg(&s, &req)) {
 		fprintf(stderr, "error setting up RPC client\n");
+		close(sock);
 		return 1;
 	}
 	if (!xdr_ypreq_nokey(&s, &nokey)) {
 		fprintf(stderr, "error setting up RPC client\n");
+		close(sock);
 		return 1;
 	}
 	xdrrec_endofrecord(&s, TRUE);
@@ -245,9 +248,11 @@ all(CLIENT *client, FILE *output, int argc, char **argv)
 			}
 		}
 		xdr_destroy(&s);
+		close(sock);
 		return 0;
 	} else {
 		xdr_destroy(&s);
+		close(sock);
 		return 1;
 	}
 }
