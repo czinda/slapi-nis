@@ -598,3 +598,26 @@ Here's an example entry:
 And here's how an example expression evaluates for ''cn=group'':
 
   %ifeq("member","jim","","%{membername}") -> (jim)
+
+=== default ===
+
+  default(''EXPRESSION1'',''EXPRESSION2''[,...])
+
+Evaluates ''EXPRESSION1'', returning its values if any are produced.  If no
+result is produced, evaluates ''EXPRESSION2'', returning its values if any are
+produced.  Keeps trying successive expressions until it gets results or runs
+out of expressions.
+
+Here's an example entry:
+
+  dn: cn=group
+  cn: group
+  membername: jim
+  member: uid=bob
+  member: uid=pete
+
+And here's how an example expression evaluates for ''cn=group'':
+
+  %default("%{member}","jim") -> (uid=bob,uid=pete)
+  %default("%{membername}","bob") -> (jim)
+  %default("%{nosuchvalue}","bob") -> (bob)
