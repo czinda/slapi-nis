@@ -5,7 +5,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.38
+Version:	0.39
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -70,6 +70,13 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Wed Mar 28 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.39-1
+- add a "default" function for trying to evaluate one expression, then
+  another, then another... (part of #767372)
+- when creating a compat entry based on a real entry, set an entryUSN based on
+  the source entry or the rootDSE (freeipa #864); the "scaffolding" entries
+  won't have them
+
 * Tue Mar  6 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.38-1
 - properly escape RDN values when building compat entries (#796509, #800625)
 
