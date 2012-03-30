@@ -555,11 +555,11 @@ And here's how some example expressions evaluate for ''cn=group'':
 
   link(''EXPRESSION'',''PAD''[,''SEPARATOR'',''EXPRESSION2'',''PAD2''[,...])
 
-Evaluates each ''EXPRESSION'' in turn to produce a list of values.  If
-the lists produced by each of the expressions are not of the same
-length, then each ''EXPRESSION'''s corresponding ''PAD'' value is
-appended to each list, padding them out until they are all of equal
-length (i.e., the length of the longest list).
+Evaluates each ''EXPRESSION'' and ''PAD'' in turn to produce a list of
+values.  If the lists produced by each of the expressions are not of the
+same length, then each ''EXPRESSION'''s corresponding ''PAD'' value is
+appended to each list to pad them out until they are all of equal length
+(i.e., the length of the longest list).
 
 Then, one list of values is produced by using the first value from each
 list (separated by the corresponding SEPARATOR), then using the second
