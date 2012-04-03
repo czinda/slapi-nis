@@ -34,6 +34,7 @@ for subdir in "$@" ; do
 	fi
 	startslapd $TESTDIR/$subdir/dse.ldif $TESTDIR/$subdir/userRoot.ldif "$precmd"
 	if test -x $TESTDIR/$subdir/before.sh ; then
+		sleep 5
 		$TESTDIR/$subdir/before.sh > before.out 2>&1
 		if test -r $TESTDIR/$subdir/before.txt ; then
 			if ! cmp -s $TESTDIR/$subdir/before.txt before.out ; then
@@ -56,6 +57,7 @@ for subdir in "$@" ; do
 		fi
 	fi
 	if test -x $TESTDIR/$subdir/after.sh ; then
+		sleep 5
 		$TESTDIR/$subdir/after.sh > after.out 2>&1
 		if test -r $TESTDIR/$subdir/after.txt ; then
 			if ! cmp -s $TESTDIR/$subdir/after.txt after.out ; then

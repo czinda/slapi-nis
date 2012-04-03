@@ -1,3 +1,5 @@
+0.40	* Treat the pad values passed to %link as expressions rather than
+	  mere literal strings (part of #767372).
 0.39	* Populate the entryUSN value in entries with either the value from
 	  the source entry or the root DSE.
 	* Add a default function (part of #767372).
