@@ -5,7 +5,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.40
+Version:	0.41
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -70,6 +70,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Apr 10 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.41-1
+- log errors evaluating pad expressions in %%link rather than continuing on
+  until we hit an arithmetic exception (#810258)
+
 * Fri Mar 30 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.40-1
 - treat padding values passed to the "link" function as expressions to be
   evaluated rather than simply as literal values (part of #767372)
