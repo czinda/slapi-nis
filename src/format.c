@@ -2940,6 +2940,21 @@ format_link(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 						&lengths[j]);
 		if (values[j] != NULL) {
 			n_lists++;
+		} else {
+			slapi_log_error(SLAPI_LOG_FATAL,
+					state->plugin_desc->spd_id,
+					"link: error evaluating \"%s\" "
+					"for \"%s\"\n",
+					argv[i + 1],
+					slapi_entry_get_dn(e));
+			format_free_parsed_args(argv);
+			for (i = 0; i < j; i++) {
+				format_free_data_set(values[i], lengths[i]);
+			}
+			free(values);
+			free(lengths);
+			free(n_items);
+			return -ENOENT;
 		}
 	}
 
