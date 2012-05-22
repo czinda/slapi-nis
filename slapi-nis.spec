@@ -5,7 +5,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.41
+Version:	0.42
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -70,6 +70,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue May 22 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.42-1
+- fix a leak due to us assuming that slapi_mods_add_smod() not taking ownership
+  of an smod along with its contents, when it just keeps the contents
+
 * Tue Apr 10 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.41-1
 - log errors evaluating pad expressions in %%link rather than continuing on
   until we hit an arithmetic exception (#810258)

@@ -1,3 +1,4 @@
+0.42	* Fix a memory leak (internal testing).
 0.41	* Log errors evaluating pad expressions in %link rather than
 	  continuing on until we hit an arithmetic exception (#810258).
 0.40	* Treat the pad values passed to %link as expressions rather than
