@@ -70,7 +70,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
-* Tue May 22 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.42-1
+* Wed Jun 13 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.42-1
+- drop support for directory server transactions (richm, #766320)
+
+* Tue May 22 2012 Nalin Dahyabhai <nalin@redhat.com>
 - fix a leak due to us assuming that slapi_mods_add_smod() not taking ownership
   of an smod along with its contents, when it just keeps the contents
 
