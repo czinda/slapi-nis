@@ -38,9 +38,6 @@ void backend_shr_startup(struct plugin_state *state,
 			 Slapi_PBlock *pb, const char *set_filter);
 int backend_shr_postop_init(Slapi_PBlock *pb, struct plugin_state *state);
 int backend_shr_internal_postop_init(Slapi_PBlock *pb, struct plugin_state *state);
-#ifdef USE_SLAPI_BE_TXNS
-int backend_shr_be_txn_postop_init(Slapi_PBlock *pb, struct plugin_state *state);
-#endif
 
 int backend_shr_set_config_entry_add(struct plugin_state *state,
 				     Slapi_PBlock *pb,

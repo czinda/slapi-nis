@@ -105,10 +105,6 @@ dirsrv)
 			SLAPI_PLUGIN_INTERNAL_POST_MODIFY_FN,
 			SLAPI_PLUGIN_INTERNAL_POST_MODRDN_FN,
 			SLAPI_PLUGIN_INTERNAL_POST_DELETE_FN,
-			SLAPI_PLUGIN_BE_TXN_POST_ADD_FN,
-			SLAPI_PLUGIN_BE_TXN_POST_MODIFY_FN,
-			SLAPI_PLUGIN_BE_TXN_POST_MODRDN_FN,
-			SLAPI_PLUGIN_BE_TXN_POST_DELETE_FN,
 			NULL]
 		       ,,,
 		       [AC_INCLUDES_DEFAULT
@@ -120,24 +116,6 @@ dirsrv)
 		thread_lock_api=SLAPI
 	else
 		thread_lock_api=POSIX
-	fi
-	AC_MSG_CHECKING([whether to build with backend transaction support])
-	USE_SLAPI_BE_TXNS=false
-	if test x$ac_cv_have_decl_SLAPI_PLUGIN_BE_TXN_POST_ADD_FN = xyes ; then
-		if test x$ac_cv_have_decl_SLAPI_PLUGIN_BE_TXN_POST_DELETE_FN = xyes ; then
-			if test x$ac_cv_have_decl_SLAPI_PLUGIN_BE_TXN_POST_MODIFY_FN = xyes ; then
-				if test x$ac_cv_have_decl_SLAPI_PLUGIN_BE_TXN_POST_MODRDN_FN = xyes ; then
-					USE_SLAPI_BE_TXNS=true
-				fi
-			fi
-		fi
-	fi
-	if $USE_SLAPI_BE_TXNS ; then
-		AC_MSG_RESULT([yes])
-		AC_DEFINE(USE_SLAPI_BE_TXNS,1,
-			  [Define to control whether or not the plugin attempts to process backend transactions.])
-	else
-		AC_MSG_RESULT([no])
 	fi
 	;;
 *)
