@@ -3,6 +3,8 @@ filters and key and value format specifiers are currently known:
 
     passwd.byname
     passwd.byuid
+    shadow.byname
+    passwd.adjunct.byname
     group.byname
     group.bygid
     netgroup
