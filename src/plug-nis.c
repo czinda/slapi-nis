@@ -482,6 +482,18 @@ int
 nis_plugin_init(Slapi_PBlock *pb)
 {
 	struct plugin_state *state = NULL;
+	Slapi_Entry *plugin_entry = NULL;
+	int is_betxn = 0;
+	char *plugin_type = "postoperation";
+
+	/* get args */
+	if ((slapi_pblock_get(pb, SLAPI_PLUGIN_CONFIG_ENTRY, &plugin_entry) == 0) &&
+	    plugin_entry) {
+		is_betxn = slapi_entry_attr_get_bool(plugin_entry,
+		                                     "nsslapd-pluginbetxn");
+		plugin_type = "betxnpostoperation";
+	}
+
 	/* Allocate the module-global data and set up listening sockets. */
 	if (plugin_state_init(pb, &state) == -1) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
@@ -498,7 +510,7 @@ nis_plugin_init(Slapi_PBlock *pb)
 	slapi_pblock_set(pb, SLAPI_PLUGIN_PRIVATE, state);
 	/* Register the sub-plugins. */
 	global_plugin_state = state;
-	if (slapi_register_plugin("postoperation", TRUE,
+	if (slapi_register_plugin(plugin_type, TRUE,
 				  "nis_plugin_init_postop",
 				  nis_plugin_init_postop,
 				  PLUGIN_POSTOP_ID, NULL,
@@ -507,14 +519,18 @@ nis_plugin_init(Slapi_PBlock *pb)
 				"error registering postoperation plugin\n");
 		return -1;
 	}
-	if (slapi_register_plugin("internalpostoperation", TRUE,
-				  "nis_plugin_init_internal_postop",
-				  nis_plugin_init_internal_postop,
-				  PLUGIN_INTERNAL_POSTOP_ID, NULL,
-				  state->plugin_identity) != 0) {
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error registering internal postoperation plugin\n");
-		return -1;
+	if (!is_betxn) {
+		/* if betxn is on, the plugin is called inside of backend transaction,
+		 * which does not distinguish the internal operation. */
+		if (slapi_register_plugin("internalpostoperation", TRUE,
+					  "nis_plugin_init_internal_postop",
+					  nis_plugin_init_internal_postop,
+					  PLUGIN_INTERNAL_POSTOP_ID, NULL,
+					  state->plugin_identity) != 0) {
+			slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+					"error registering internal postoperation plugin\n");
+			return -1;
+		}
 	}
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"registered plugin hooks\n");
