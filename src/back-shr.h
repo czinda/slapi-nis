@@ -36,8 +36,11 @@ void backend_shr_add_strlist(char ***strlist, const char *item);
 
 void backend_shr_startup(struct plugin_state *state,
 			 Slapi_PBlock *pb, const char *set_filter);
+int backend_shr_betxn_postop_init(Slapi_PBlock *pb,
+				  struct plugin_state *state);
 int backend_shr_postop_init(Slapi_PBlock *pb, struct plugin_state *state);
-int backend_shr_internal_postop_init(Slapi_PBlock *pb, struct plugin_state *state);
+int backend_shr_internal_postop_init(Slapi_PBlock *pb,
+				     struct plugin_state *state);
 
 int backend_shr_set_config_entry_add(struct plugin_state *state,
 				     Slapi_PBlock *pb,

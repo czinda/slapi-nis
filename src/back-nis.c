@@ -748,7 +748,7 @@ backend_update_params(Slapi_PBlock *pb, struct plugin_state *state)
 	Slapi_DN *our_dn;
 	Slapi_Entry *our_entry;
 	char *tmp, **tmpv;
-	int i;
+	int i, use_be_txns;
 
 	our_dn = slapi_sdn_new_dn_byval(state->plugin_base);
 	if (our_dn == NULL) {
@@ -810,6 +810,18 @@ backend_update_params(Slapi_PBlock *pb, struct plugin_state *state)
 			    DEFAULT_TCPWRAP_NAME);
 	}
 #endif
+	use_be_txns = backend_shr_get_vattr_boolean(state, our_entry,
+						    "nsslapd-pluginbetxn",
+						    DEFAULT_PLUGIN_USE_BETXNS);
+	if (state->use_be_txns && !use_be_txns) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"turning off betxn support");
+	}
+	if (!state->use_be_txns && use_be_txns) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"turning on betxn support");
+	}
+	state->use_be_txns = use_be_txns;
 	slapi_entry_free(our_entry);
 }
 
@@ -970,6 +982,16 @@ backend_startup(Slapi_PBlock *pb, struct plugin_state *state)
 }
 
 /* Set up our post-op callbacks. */
+#ifdef SLAPI_NIS_SUPPORT_BE_TXNS
+int
+backend_init_betxn_postop(Slapi_PBlock *pb, struct plugin_state *state)
+{
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"hooking up betxn postoperation callbacks\n");
+	return backend_shr_betxn_postop_init(pb, state);
+}
+#endif
+
 int
 backend_init_postop(Slapi_PBlock *pb, struct plugin_state *state)
 {

@@ -1592,10 +1592,29 @@ backend_shr_add_cb(Slapi_PBlock *pb)
 	wrap_dec_call_level();
 	return 0;
 }
+
 static int
-backend_shr_internal_add_cb(Slapi_PBlock *pb)
+backend_shr_betxn_post_add_cb(Slapi_PBlock *pb)
 {
-	return backend_shr_add_cb(pb);
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? backend_shr_add_cb(pb) : 0;
+}
+
+static int
+backend_shr_post_add_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? 0 : backend_shr_add_cb(pb);
+}
+
+static int
+backend_shr_internal_post_add_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? 0 : backend_shr_add_cb(pb);
 }
 
 struct backend_shr_modify_entry_cbdata {
@@ -2015,10 +2034,29 @@ backend_shr_modify_cb(Slapi_PBlock *pb)
 	free(cbdata.modlist);
 	return 0;
 }
+
 static int
-backend_shr_internal_modify_cb(Slapi_PBlock *pb)
+backend_shr_betxn_post_modify_cb(Slapi_PBlock *pb)
 {
-	return backend_shr_modify_cb(pb);
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? backend_shr_modify_cb(pb) : 0;
+}
+
+static int
+backend_shr_post_modify_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? 0 : backend_shr_modify_cb(pb);
+}
+
+static int
+backend_shr_internal_post_modify_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? 0 : backend_shr_modify_cb(pb);
 }
 
 struct backend_shr_modrdn_entry_cbdata {
@@ -2141,10 +2179,29 @@ backend_shr_modrdn_cb(Slapi_PBlock *pb)
 	wrap_dec_call_level();
 	return 0;
 }
+
 static int
-backend_shr_internal_modrdn_cb(Slapi_PBlock *pb)
+backend_shr_betxn_post_modrdn_cb(Slapi_PBlock *pb)
 {
-	return backend_shr_modrdn_cb(pb);
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? backend_shr_modrdn_cb(pb) : 0;
+}
+
+static int
+backend_shr_post_modrdn_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? 0 : backend_shr_modrdn_cb(pb);
+}
+
+static int
+backend_shr_internal_post_modrdn_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? 0 : backend_shr_modrdn_cb(pb);
 }
 
 /* Delete any map entries which correspond to a directory server entry in this
@@ -2234,53 +2291,93 @@ backend_shr_delete_cb(Slapi_PBlock *pb)
 	wrap_dec_call_level();
 	return 0;
 }
+
 static int
-backend_shr_internal_delete_cb(Slapi_PBlock *pb)
+backend_shr_betxn_post_delete_cb(Slapi_PBlock *pb)
 {
-	return backend_shr_delete_cb(pb);
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? backend_shr_delete_cb(pb) : 0;
+}
+
+static int
+backend_shr_post_delete_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? 0 : backend_shr_delete_cb(pb);
+}
+
+static int
+backend_shr_internal_post_delete_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	return state->use_be_txns ? 0 : backend_shr_delete_cb(pb);
 }
 
 /* Set up our post-op callbacks. */
 
+#ifdef SLAPI_NIS_SUPPORT_BE_TXNS
+int
+backend_shr_betxn_postop_init(Slapi_PBlock *pb, struct plugin_state *state)
+{
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_BE_TXN_POST_ADD_FN,
+			     backend_shr_betxn_post_add_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up betxn post add callback\n");
+		return -1;
+	}
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_BE_TXN_POST_MODIFY_FN,
+			     backend_shr_betxn_post_modify_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up betxn post modify "
+				"callback\n");
+		return -1;
+	}
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_BE_TXN_POST_MODRDN_FN,
+			     backend_shr_betxn_post_modrdn_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up betxn post modrdn "
+				"callback\n");
+		return -1;
+	}
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_BE_TXN_POST_DELETE_FN,
+			     backend_shr_betxn_post_delete_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up betxn post delete "
+				"callback\n");
+		return -1;
+	}
+	return 0;
+}
+#endif
+
 int
 backend_shr_postop_init(Slapi_PBlock *pb, struct plugin_state *state)
 {
-	int addfn = SLAPI_PLUGIN_POST_ADD_FN;
-	int modfn = SLAPI_PLUGIN_POST_MODIFY_FN;
-	int mdnfn = SLAPI_PLUGIN_POST_MODRDN_FN;
-	int delfn = SLAPI_PLUGIN_POST_DELETE_FN;
-	Slapi_Entry *plugin_entry = NULL;
-	char *plugin_type = NULL;
-
-	if ((slapi_pblock_get(pb, SLAPI_PLUGIN_CONFIG_ENTRY, &plugin_entry) == 0) &&
-	     plugin_entry &&
-	    (plugin_type = slapi_entry_attr_get_charptr(plugin_entry, "nsslapd-plugintype")) &&
-	    plugin_type && strstr(plugin_type, "betxn")) {
-		addfn = SLAPI_PLUGIN_BE_TXN_POST_ADD_FN;
-		modfn = SLAPI_PLUGIN_BE_TXN_POST_MODIFY_FN;
-		mdnfn = SLAPI_PLUGIN_BE_TXN_POST_MODRDN_FN;
-		delfn = SLAPI_PLUGIN_BE_TXN_POST_DELETE_FN;
-	}
-	slapi_ch_free_string(&plugin_type);
-
-	if (slapi_pblock_set(pb, addfn, backend_shr_add_cb) != 0) {
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_POST_ADD_FN,
+			     backend_shr_post_add_cb) != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error hooking up add callback\n");
+				"error hooking up post add callback\n");
 		return -1;
 	}
-	if (slapi_pblock_set(pb, modfn, backend_shr_modify_cb) != 0) {
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_POST_MODIFY_FN,
+			     backend_shr_post_modify_cb) != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error hooking up modify callback\n");
+				"error hooking up post modify callback\n");
 		return -1;
 	}
-	if (slapi_pblock_set(pb, mdnfn, backend_shr_modrdn_cb) != 0) {
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_POST_MODRDN_FN,
+			     backend_shr_post_modrdn_cb) != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error hooking up modrdn callback\n");
+				"error hooking up post modrdn callback\n");
 		return -1;
 	}
-	if (slapi_pblock_set(pb, delfn, backend_shr_delete_cb) != 0) {
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_POST_DELETE_FN,
+			     backend_shr_post_delete_cb) != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error hooking up delete callback\n");
+				"error hooking up post delete callback\n");
 		return -1;
 	}
 	return 0;
@@ -2289,29 +2386,32 @@ backend_shr_postop_init(Slapi_PBlock *pb, struct plugin_state *state)
 int
 backend_shr_internal_postop_init(Slapi_PBlock *pb, struct plugin_state *state)
 {
-	int addfn = SLAPI_PLUGIN_INTERNAL_POST_ADD_FN;
-	int modfn = SLAPI_PLUGIN_INTERNAL_POST_MODIFY_FN;
-	int mdnfn = SLAPI_PLUGIN_INTERNAL_POST_MODRDN_FN;
-	int delfn = SLAPI_PLUGIN_INTERNAL_POST_DELETE_FN;
-	
-	if (slapi_pblock_set(pb, addfn, backend_shr_internal_add_cb) != 0) {
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_INTERNAL_POST_ADD_FN,
+			     backend_shr_internal_post_add_cb) != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error hooking up internal add callback\n");
+				"error hooking up internal post add "
+				"callback\n");
 		return -1;
 	}
-	if (slapi_pblock_set(pb, modfn, backend_shr_internal_modify_cb) != 0) {
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_INTERNAL_POST_MODIFY_FN,
+			     backend_shr_internal_post_modify_cb) != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error hooking up internal modify callback\n");
+				"error hooking up internal post modify "
+				"callback\n");
 		return -1;
 	}
-	if (slapi_pblock_set(pb, mdnfn, backend_shr_internal_modrdn_cb) != 0) {
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_INTERNAL_POST_MODRDN_FN,
+			     backend_shr_internal_post_modrdn_cb) != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error hooking up internal modrdn callback\n");
+				"error hooking up internal post modrdn "
+				"callback\n");
 		return -1;
 	}
-	if (slapi_pblock_set(pb, delfn, backend_shr_internal_delete_cb) != 0) {
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_INTERNAL_POST_DELETE_FN,
+			     backend_shr_internal_post_delete_cb) != 0) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"error hooking up internal delete callback\n");
+				"error hooking up internal post delete "
+				"callback\n");
 		return -1;
 	}
 	return 0;
