@@ -173,6 +173,7 @@ nsslapd-pluginId: NS7bitAttr
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: Enforce  7-bit clean attribute values
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=ACL Plugin,cn=plugins,cn=config
 objectClass: top
@@ -203,6 +204,7 @@ nsslapd-pluginId: acl
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: acl access check plugin
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=attribute uniqueness,cn=plugins,cn=config
 objectClass: top
@@ -220,6 +222,7 @@ nsslapd-pluginId: NSUniqueAttr
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: Enforce unique attribute values
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=Binary Syntax,cn=plugins,cn=config
 objectClass: top
@@ -318,6 +321,7 @@ nsslapd-pluginId: chaining database
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: LDAP chaining backend database plugin
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=Class of Service,cn=plugins,cn=config
 objectClass: top
@@ -335,6 +339,7 @@ nsslapd-pluginId: cos
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: class of service plugin
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=Country String Syntax,cn=plugins,cn=config
 objectClass: top
@@ -392,6 +397,7 @@ nsslapd-pluginId: Distributed Numeric Assignment
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: Distributed Numeric Assignment plugin
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=Enhanced Guide Syntax,cn=plugins,cn=config
 objectClass: top
@@ -463,6 +469,7 @@ nsslapd-pluginId: http-client
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: HTTP Client plugin
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=Integer Syntax,cn=plugins,cn=config
 objectClass: top
@@ -522,6 +529,7 @@ nsslapd-pluginId: ldbm-backend
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: high-performance LDAP backend database plugin
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=NIS Server,cn=plugins,cn=config
 objectClass: top
@@ -647,6 +655,7 @@ nsslapd-pluginId: retrocl
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: Retrocl Plugin
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=Roles Plugin,cn=plugins,cn=config
 objectClass: top
@@ -664,6 +673,7 @@ nsslapd-pluginId: roles
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: roles plugin
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=Schema Compatibility, cn=plugins, cn=config
 objectClass: top
@@ -721,6 +731,7 @@ nsslapd-pluginId: statechange
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: state change notification service plugin
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=Telex Syntax,cn=plugins,cn=config
 objectClass: top
@@ -793,6 +804,7 @@ nsslapd-pluginId: views
 nsslapd-pluginVersion: 1.1.1
 nsslapd-pluginVendor: Fedora Project
 nsslapd-pluginDescription: virtual directory information tree views plugin
+@TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
 
 dn: cn=mapping,cn=sasl,cn=config
 objectClass: top

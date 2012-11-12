@@ -40,6 +40,12 @@ for subdir in "$@" ; do
 			continue
 		fi
 	fi
+	if ! $TESTS_USE_BETXN ; then
+		if test -s $TESTDIR/$TEST/plugin-need-betxn.txt ; then
+			echo Skipping "$TEST", needs backend transaction support.
+			continue
+		fi
+	fi
 	if test -x edit-dse-config.sh ; then
 		precmd="$TESTDIR/$subdir/edit-dse-config.sh $BTESTDIR/config/dse.ldif"
 	fi
