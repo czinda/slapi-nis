@@ -70,6 +70,12 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Nov 13 2012 Nalin Dahyabhai <nalin@redhat.com>
+- reintroduce support for directory server transactions (nhosoi, IPA#3046)
+- control transaction support at run-time, deciding when to do things based
+  on the value of the nsslapd-pluginbetxn attribute in the plugin's entry
+- NIS: add default settings for shadow.byname and passwd.adjunct.byname maps
+
 * Wed Jun 13 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.42-1
 - drop support for directory server transactions (richm, #766320)
 
