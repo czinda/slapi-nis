@@ -259,7 +259,7 @@ backend_entry_get_usn(Slapi_PBlock *pb, Slapi_Entry *e,
 	Slapi_DN *sdn;
 	char *attr, *attrs[2], *actual_attr, *val;
 	const char *cval;
-	int count, disposition, buffer_flags, i;
+	int count, disposition, buffer_flags;
 
 	root = NULL;
 	if (e != NULL) {
@@ -838,8 +838,7 @@ backend_update_params(Slapi_PBlock *pb, struct plugin_state *state)
 {
 	Slapi_DN *our_dn;
 	Slapi_Entry *our_entry;
-	char *tmp, **tmpv;
-	int i, use_be_txns;
+	int use_be_txns;
 
 	our_dn = slapi_sdn_new_dn_byval(state->plugin_base);
 	if (our_dn == NULL) {
