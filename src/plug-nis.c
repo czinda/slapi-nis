@@ -68,7 +68,7 @@ static Slapi_PluginDesc
 plugin_description = {
 	.spd_id = "nis-plugin",
 	.spd_vendor = "redhat.com",
-	.spd_version = PACKAGE_VERSION,
+	.spd_version = PACKAGE_VERSION PACKAGE_VERSION_TXNS,
 	.spd_description = "NIS Server Plugin",
 };
 static struct plugin_state *global_plugin_state;

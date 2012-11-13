@@ -222,6 +222,19 @@ fi
 AC_DEFINE_UNQUOTED(DEFAULT_PLUGIN_USE_BETXNS,$deftransactions,
 		   [Define non-zero if support for backend transactions should be enabled by default.])
 
+AH_VERBATIM([PACKAGE_VERSION_HAVE_TXNS],
+[
+#ifdef SLAPI_NIS_SUPPORT_BE_TXNS
+#ifdef DEFAULT_PLUGIN_USE_BETXNS
+#define PACKAGE_VERSION_TXNS " (betxns:supported_and_used_by_default)"
+#else
+#define PACKAGE_VERSION_TXNS " (betxns:supported_but_not_used_by_default)"
+#endif
+#else
+#define PACKAGE_VERSION_TXNS " (betxns:not_supported)"
+#endif
+])
+
 if test $thread_api = NSPR ; then
 	AC_DEFINE(USE_NSPR_THREADS,1,[Define to use NSPR threading functions.])
 elif test $thread_api = POSIX ; then

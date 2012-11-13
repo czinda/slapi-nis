@@ -68,7 +68,7 @@ static Slapi_PluginDesc
 plugin_description = {
 	.spd_id = PLUGIN_ID,
 	.spd_vendor = "redhat.com",
-	.spd_version = PACKAGE_VERSION,
+	.spd_version = PACKAGE_VERSION PACKAGE_VERSION_TXNS,
 	.spd_description = "Schema Compatibility Plugin",
 };
 static struct plugin_state *global_plugin_state;
