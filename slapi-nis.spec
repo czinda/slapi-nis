@@ -76,6 +76,9 @@ rm -rf $RPM_BUILD_ROOT
   on the value of the nsslapd-pluginbetxn attribute in the plugin's entry
 - NIS: add default settings for shadow.byname and passwd.adjunct.byname maps
 
+* Sat Jul 21 2012 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.42-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_18_Mass_Rebuild
+
 * Wed Jun 13 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.42-1
 - drop support for directory server transactions (richm, #766320)
 
