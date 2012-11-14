@@ -869,11 +869,11 @@ backend_update_params(Slapi_PBlock *pb, struct plugin_state *state)
 						    DEFAULT_PLUGIN_USE_BETXNS);
 	if (state->use_be_txns && !use_be_txns) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"turning off betxn support");
+				"turning off betxn support\n");
 	}
 	if (!state->use_be_txns && use_be_txns) {
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"turning on betxn support");
+				"turning on betxn support\n");
 	}
 	state->use_be_txns = use_be_txns;
 	slapi_entry_free(our_entry);

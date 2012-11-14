@@ -32,7 +32,7 @@ struct plugin_state {
 	char *plugin_base;
 	Slapi_ComponentId *plugin_identity;
 	Slapi_PluginDesc *plugin_desc;
-	int use_be_txns: 1;
+	unsigned int use_be_txns: 1;
 
 	/* NIS-specific data. */
 	struct wrapped_thread *tid;
