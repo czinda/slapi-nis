@@ -550,11 +550,19 @@ backend_shr_get_vattr_boolean(struct plugin_state *state,
 	if (tmp != NULL) {
 		/* FIXME: should we use nl_langinfo(YESEXPR) here? */
 		if ((strcasecmp(tmp, "yes") == 0) ||
+		    (strcasecmp(tmp, "true") == 0) ||
 		    (strcasecmp(tmp, "on") == 0) ||
 		    (strcasecmp(tmp, "1") == 0)) {
 			ret = TRUE;
 		} else {
-			ret = FALSE;
+			if ((strcasecmp(tmp, "no") == 0) ||
+			    (strcasecmp(tmp, "false") == 0) ||
+			    (strcasecmp(tmp, "off") == 0) ||
+			    (strcasecmp(tmp, "0") == 0)) {
+				ret = FALSE;
+			} else {
+				ret = default_value;
+			}
 		}
 		free(tmp);
 	}
