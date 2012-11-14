@@ -517,7 +517,7 @@ nis_plugin_init(Slapi_PBlock *pb)
 							 "nsslapd-pluginbetxn",
 							 DEFAULT_PLUGIN_USE_BETXNS);
 		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"starting with betxn support %s",
+				"starting with betxn support %s\n",
 				is_betxn ? "enabled" : "disabled");
 		state->use_be_txns = is_betxn;
 	}
