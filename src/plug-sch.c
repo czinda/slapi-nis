@@ -51,6 +51,7 @@
 #endif
 
 #include "backend.h"
+#include "back-shr.h"
 #include "map.h"
 #include "plugin.h"
 #include "portmap.h"
