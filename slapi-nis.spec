@@ -76,6 +76,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Feb  5 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.44-3
+- work around multilib differences in the example .ldif files (internal
+  tooling)
+
 * Tue Nov 20 2012 Nalin Dahyabhai <nalin@redhat.com> - 0.44-2
 - set betxn support to be disabled by default on Fedora 17 or EL 5 or older,
   which have versions of IPA < 3.0, per mkosek on freeipa-devel
