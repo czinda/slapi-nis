@@ -10,8 +10,8 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.44
-Release:	3%{?dist}
+Version:	0.45
+Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
 License:	GPLv2
@@ -76,6 +76,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Mar 19 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.45-1
+- fix dispatching for multiple connected clients in the NIS plugin (#923336)
+
 * Tue Feb  5 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.44-3
 - work around multilib differences in the example .ldif files (internal
   tooling)

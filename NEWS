@@ -1,3 +1,7 @@
+0.45	* Fix dispatching for multiple connected clients (#923336).
+0.44	* Packaging and logging fixes.
+0.43	* Reintroduce support for server transactions (nhosoi).
+	* Add map defaults for shadow.byname and passwd.adjunct.byname.
 0.42	* Fix a memory leak (internal testing).
 0.41	* Log errors evaluating pad expressions in %link rather than
 	  continuing on until we hit an arithmetic exception (#810258).
