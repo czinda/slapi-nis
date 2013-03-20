@@ -24,7 +24,7 @@ By default, \fInisserver-plugin-defs\fP prints example configuration entries
 for all of the maps for which it has built-in defaults.  This option can be
 used to examine the defaults associated with a particular map name.
 .TP
--m SUFFIX
+-s SUFFIX
 By default, \fInisserver-plugin-defs\fP uses a placeholder for the base DN
 under which it expects to find entries which are relevant for the map.  This
 option allows a particular search base to be specified.
