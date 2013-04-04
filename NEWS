@@ -1,3 +1,7 @@
+0.46	* Fix detection of entries being modified so that they should be
+	  added to or removed from maps (part of #912673).
+	* Check SLAPI_PLUGIN_OPRETURN in postop hooks, in case the backend
+	  failed but we're being called anyway.
 0.45	* Fix dispatching for multiple connected clients (#923336).
 0.44	* Packaging and logging fixes.
 0.43	* Reintroduce support for server transactions (nhosoi).

@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.45
+Version:	0.46
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -76,6 +76,13 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Thu Apr  4 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.46-1
+- when checking if we can skip processing for a given change, pay attention to
+  whether or not the changes cause the entry to need to be added or removed
+  from a map (#912673)
+- check SLAPI_PLUGIN_OPRETURN in post-change hooks, in case the backend failed
+  to update things but the server called us anyway
+
 * Tue Mar 19 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.45-1
 - fix dispatching for multiple connected clients in the NIS plugin (#923336)
 
