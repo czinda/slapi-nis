@@ -1,5 +1,5 @@
 /*
- * Copyright 2008,2011 Red Hat, Inc.
+ * Copyright 2008,2011,2013 Red Hat, Inc.
  *
  * This Program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -906,6 +906,8 @@ nis_process_request(struct plugin_state *state,
 	memset(&reply_xdrs, 0, sizeof(reply_xdrs));
 	memset(&request, 0, sizeof(request));
 	memset(&reply, 0, sizeof(reply));
+	memset(&auth_buf, 0, sizeof(auth_buf));
+	memset(reply_buf, 0, reply_buf_size);
 
 	/* Parse the client request and make sure it looks like an RPC. */
 	xdrmem_create(&request_xdrs, request_buf, request_buflen, XDR_DECODE);

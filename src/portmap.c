@@ -156,6 +156,7 @@ portmap_register_work(const char *module, int client_sock,
 	msg.rm_call.cb_proc = proc;
 
 	/* Build an authenticator. */
+	memset(&auth_buf, 0, sizeof(auth_buf));
 	xdrmem_create(&auth_xdrs, auth_buf, sizeof(auth_buf), XDR_ENCODE);
 	auth = authnone_create();
 	auth_marshall(auth, &auth_xdrs);
@@ -163,6 +164,7 @@ portmap_register_work(const char *module, int client_sock,
 	msg.rm_call.cb_verf = auth->ah_verf;
 
 	/* Encode the header and the arguments, then clean up temporaries. */
+	memset(&portmap_buf, 0, sizeof(portmap_buf));
 	if (stream) {
 		/* Leave room for the message length on a stream connection. */
 		xdrmem_create(&portmap_xdrs,
