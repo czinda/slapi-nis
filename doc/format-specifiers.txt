@@ -621,3 +621,12 @@ And here's how an example expression evaluates for ''cn=group'':
   %default("%{member}","jim") -> (uid=bob,uid=pete)
   %default("%{membername}","bob") -> (jim)
   %default("%{nosuchvalue}","bob") -> (bob)
+
+=== sort ===
+
+  sort(''EXPRESSION'')
+
+Evaluates ''EXPRESSION'', returning its values if any are produced, sorted by
+binary value.  This is more useful for ensuring consistency than prettiness,
+as the sorting is not case-aware and doesn't recognize numbers.
+
