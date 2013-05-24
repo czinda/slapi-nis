@@ -1,3 +1,5 @@
+0.47	* Fix memory leaks of request arguments in the NIS server.
+	* Add a sort function.
 0.46	* Fix detection of entries being modified so that they should be
 	  added to or removed from maps (part of #912673).
 	* Check SLAPI_PLUGIN_OPRETURN in postop hooks, in case the backend

@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.46
+Version:	0.47
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -76,6 +76,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Fri May 24 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.47-1
+- fix request argument memory leaks in NIS server
+- add a %sort function
+
 * Thu Apr  4 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.46-1
 - when checking if we can skip processing for a given change, pay attention to
   whether or not the changes cause the entry to need to be added or removed
