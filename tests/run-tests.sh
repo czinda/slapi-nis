@@ -18,6 +18,10 @@ showdiff()
 	diff -u "$@" | \
 	sed -r -e "s,^--- .*/(.*),--- \1,g" -e "s,^\+\+\+ .*/(.*),+++ \1,g"
 }
+settle()
+{
+	sleep 5
+}
 for subdir in "$@" ; do
 	pushd $subdir > /dev/null
 	TEST="$subdir"
@@ -51,7 +55,7 @@ for subdir in "$@" ; do
 	fi
 	startslapd $TESTDIR/$subdir/dse.ldif $TESTDIR/$subdir/userRoot.ldif "$precmd"
 	if test -x $TESTDIR/$subdir/before.sh ; then
-		sleep 5
+		settle
 		$TESTDIR/$subdir/before.sh > before.out 2>&1
 		if test -r $TESTDIR/$subdir/before.txt ; then
 			if ! compare $TESTDIR/$subdir/before.txt before.out ; then
@@ -63,6 +67,7 @@ for subdir in "$@" ; do
 		fi
 	fi
 	if test -x $TESTDIR/$subdir/change.sh ; then
+		settle
 		$TESTDIR/$subdir/change.sh > change.out 2>&1
 		if test -r $TESTDIR/$subdir/change.txt ; then
 			if ! compare $TESTDIR/$subdir/change.txt change.out ; then
@@ -74,7 +79,7 @@ for subdir in "$@" ; do
 		fi
 	fi
 	if test -x $TESTDIR/$subdir/after.sh ; then
-		sleep 5
+		settle
 		$TESTDIR/$subdir/after.sh > after.out 2>&1
 		if test -r $TESTDIR/$subdir/after.txt ; then
 			if ! compare $TESTDIR/$subdir/after.txt after.out ; then
