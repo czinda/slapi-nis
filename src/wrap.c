@@ -216,45 +216,48 @@ wrap_free_rwlock(struct wrapped_rwlock *rwlock)
 	free(rwlock);
 }
 
-void
+int
 wrap_rwlock_rdlock(struct wrapped_rwlock *rwlock)
 {
 #ifdef USE_SLAPI_LOCKS
-	slapi_rwlock_rdlock(rwlock->rwlock);
+	return slapi_rwlock_rdlock(rwlock->rwlock);
 #endif
 #ifdef USE_PTHREAD_LOCKS
-	pthread_rwlock_rdlock(&rwlock->rwlock);
+	return pthread_rwlock_rdlock(&rwlock->rwlock);
 #endif
 #ifdef USE_NSPR_LOCKS
 	PR_RWLock_Rlock(rwlock->rwlock);
+	return 0;
 #endif
 }
 
-void
+int
 wrap_rwlock_wrlock(struct wrapped_rwlock *rwlock)
 {
 #ifdef USE_SLAPI_LOCKS
-	slapi_rwlock_wrlock(rwlock->rwlock);
+	return slapi_rwlock_wrlock(rwlock->rwlock);
 #endif
 #ifdef USE_PTHREAD_LOCKS
-	pthread_rwlock_wrlock(&rwlock->rwlock);
+	return pthread_rwlock_wrlock(&rwlock->rwlock);
 #endif
 #ifdef USE_NSPR_LOCKS
 	PR_RWLock_Wlock(rwlock->rwlock);
+	return 0;
 #endif
 }
 
-void
+int
 wrap_rwlock_unlock(struct wrapped_rwlock *rwlock)
 {
 #ifdef USE_SLAPI_LOCKS
-	slapi_rwlock_unlock(rwlock->rwlock);
+	return slapi_rwlock_unlock(rwlock->rwlock);
 #endif
 #ifdef USE_PTHREAD_LOCKS
-	pthread_rwlock_unlock(&rwlock->rwlock);
+	return pthread_rwlock_unlock(&rwlock->rwlock);
 #endif
 #ifdef USE_NSPR_LOCKS
 	PR_RWLock_Unlock(rwlock->rwlock);
+	return 0;
 #endif
 }
 

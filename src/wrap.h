@@ -33,9 +33,9 @@ int wrap_thread_stopfd(struct wrapped_thread *t);
 
 struct wrapped_rwlock *wrap_new_rwlock(void);
 void wrap_free_rwlock(struct wrapped_rwlock *rwlock);
-void wrap_rwlock_rdlock(struct wrapped_rwlock *rwlock);
-void wrap_rwlock_wrlock(struct wrapped_rwlock *rwlock);
-void wrap_rwlock_unlock(struct wrapped_rwlock *rwlock);
+int wrap_rwlock_rdlock(struct wrapped_rwlock *rwlock);
+int wrap_rwlock_wrlock(struct wrapped_rwlock *rwlock);
+int wrap_rwlock_unlock(struct wrapped_rwlock *rwlock);
 
 Slapi_PBlock *wrap_pblock_new(Slapi_PBlock *parent);
 int wrap_search_internal_get_entry(Slapi_PBlock *pb,
