@@ -44,6 +44,8 @@ struct plugin_state {
 	struct {
 		int fd, port, pf, type;
 	} listener[4];
+	/* Schema compat-specific data. */
+	struct wrapped_rwlock *pam_lock;
 };
 
 #endif

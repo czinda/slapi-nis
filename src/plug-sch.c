@@ -108,6 +108,7 @@ plugin_startup(Slapi_PBlock *pb)
 			state->plugin_base ? "\"" : "");
 	/* Populate the tree of fake entries. */
 	backend_startup(pb, state);
+	state->pam_lock = wrap_new_rwlock();
 	/* Note that the plugin is ready to go. */
 	slapi_log_error(SLAPI_LOG_PLUGIN, plugin_description.spd_id,
 			"plugin startup completed\n");
@@ -120,6 +121,8 @@ plugin_shutdown(Slapi_PBlock *pb)
 	struct plugin_state *state;
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
 	map_done(state);
+	wrap_free_rwlock(state->pam_lock);
+	state->pam_lock = NULL;
 	state->plugin_base = NULL;
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"plugin shutdown completed\n");
