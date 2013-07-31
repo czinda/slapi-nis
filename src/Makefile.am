@@ -65,6 +65,16 @@ schemacompat_plugin_la_SOURCES = \
 	wrap.h
 schemacompat_plugin_la_LIBADD = $(LDAP_LIBS) $(RUNTIME_LIBS) $(LIBPTHREAD) $(CONFIGURED_LINK_FLAGS)
 
+if USE_NSSWITCH
+schemacompat_plugin_la_SOURCES += back-sch-nss.c
+schemacompat_plugin_la_LIBADD += $(SSS_NSS_IDMAP_LIBS)
+endif
+
+if USE_PAM
+schemacompat_plugin_la_SOURCES += back-sch-pam.c
+schemacompat_plugin_la_LIBADD += $(PAM_LIBS)
+endif
+
 noinst_LTLIBRARIES = dummy-nis-plugin.la
 dummy_nis_plugin_la_SOURCES = \
 	disp-nis.c \
