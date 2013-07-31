@@ -51,6 +51,7 @@ nisserver_plugin_la_LIBADD = $(LDAP_LIBS) $(RUNTIME_LIBS) $(TIRPC_LIBS) $(LIBWRA
 
 schemacompat_plugin_la_SOURCES = \
 	back-sch.c \
+	back-sch.h \
 	backend.h \
 	back-shr.c \
 	back-shr.h \

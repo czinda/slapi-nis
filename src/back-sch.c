@@ -50,22 +50,9 @@
 #include "format.h"
 #include "plugin.h"
 #include "map.h"
+#include "back-sch.h"
 
 #define SCH_CONTAINER_CONFIGURATION_FILTER "(&(" SCH_CONTAINER_CONFIGURATION_GROUP_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_BASE_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_FILTER_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_RDN_ATTR "=*))"
-
-/* The data we ask the map cache to keep, for us, for each set. */
-struct backend_set_data {
-	struct backend_shr_set_data common;
-	/* Schema compatibility-specific data. */
-	Slapi_DN *container_sdn;
-	char *rdn_format;
-	char **attribute_format;
-	bool_t check_access;
-};
-struct backend_entry_data {
-	Slapi_DN *original_entry_dn;
-	Slapi_Entry *e;
-};
 
 /* Read the name of the NIS master. A dummy function for the schema
  * compatibility plugin. */
@@ -878,25 +865,6 @@ backend_update_params(Slapi_PBlock *pb, struct plugin_state *state)
 	state->use_be_txns = use_be_txns;
 	slapi_entry_free(our_entry);
 }
-
-/* Intercept a search request, and if it belongs to one of our compatibility
- * trees, answer from our cache before letting the default database have a
- * crack at it. */
-struct backend_search_cbdata {
-	Slapi_PBlock *pb;
-	struct plugin_state *state;
-	char *target, *strfilter, **attrs;
-	int scope, sizelimit, timelimit, attrsonly;
-	bool_t check_access;
-	Slapi_DN *target_dn;
-	Slapi_Filter *filter;
-
-	bool_t answer;
-	int result;
-	bool_t matched;
-	char *closest_match, *text;
-	int n_entries;
-};
 
 static bool_t
 backend_should_descend(Slapi_DN *this_dn, Slapi_DN *target_dn, int scope)
