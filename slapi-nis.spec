@@ -21,6 +21,7 @@ Source0:	https://fedorahosted.org/releases/s/l/slapi-nis/slapi-nis-%{version}.ta
 BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires:	389-ds-base-devel, %{ldap_impl}-devel
 BuildRequires:	nspr-devel, nss-devel, /usr/bin/rpcgen
+BuildRequires:  libsss_nss_idmap-devel, pam-devel
 %if 0%{?fedora} > 6 || 0%{?rhel} > 5
 BuildRequires: tcp_wrappers-devel
 %else
