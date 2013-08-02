@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.47
+Version:	0.47.5
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
