@@ -49,6 +49,7 @@ nisserver_plugin_la_SOURCES = \
 	wrap.h
 nisserver_plugin_la_LIBADD = $(LDAP_LIBS) $(RUNTIME_LIBS) $(TIRPC_LIBS) $(LIBWRAP) $(RPC_LIBS) $(LIBPTHREAD) $(CONFIGURED_LINK_FLAGS)
 
+schemacompat_plugin_la_CFLAGS = $(AM_CFLAGS)
 schemacompat_plugin_la_SOURCES = \
 	back-sch.c \
 	back-sch.h \
@@ -66,11 +67,13 @@ schemacompat_plugin_la_SOURCES = \
 schemacompat_plugin_la_LIBADD = $(LDAP_LIBS) $(RUNTIME_LIBS) $(LIBPTHREAD) $(CONFIGURED_LINK_FLAGS)
 
 if USE_NSSWITCH
+schemacompat_plugin_la_CFLAGS += $(SSS_NSS_IDMAP_CFLAGS)
 schemacompat_plugin_la_SOURCES += back-sch-nss.c
 schemacompat_plugin_la_LIBADD += $(SSS_NSS_IDMAP_LIBS)
 endif
 
 if USE_PAM
+schemacompat_plugin_la_CFLAGS += $(PAM_CFLAGS)
 schemacompat_plugin_la_SOURCES += back-sch-pam.c
 schemacompat_plugin_la_LIBADD += $(PAM_LIBS)
 endif
