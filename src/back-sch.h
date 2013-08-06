@@ -42,6 +42,10 @@ struct backend_set_data {
 
 struct backend_entry_data {
 	Slapi_DN *original_entry_dn;
+	enum backend_entry_source {
+		backend_entry_source_dit,
+		backend_entry_source_nsswitch
+	} source;
 	Slapi_Entry *e;
 };
 
