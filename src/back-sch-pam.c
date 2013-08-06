@@ -284,7 +284,8 @@ backend_sch_do_pam_auth(Slapi_PBlock *pb, const char *username)
 	slapi_pblock_get (pb, SLAPI_REQCONTROLS, &reqctrls);
 	slapi_pblock_get (pb, SLAPI_PWPOLICY, &pw_response_requested);
 
-	rc = do_pam_auth(pb, "system-auth", pw_response_requested, username);
+	rc = do_pam_auth(pb, DEFAULT_PAM_SERVICE, pw_response_requested,
+			 username);
 
 	return rc;
 }

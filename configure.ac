@@ -323,6 +323,13 @@ AC_ARG_WITH(pam,
 	    AS_HELP_STRING([--with-pam],
 			   [use PAM API to authenticate users not found in the LDAP. Requires --with-nsswitch as well]),
 	    use_pam=$withval,use_pam=AUTO)
+AC_ARG_WITH(pam-service,
+	    AS_HELP_STRING([--with-pam-service=[[system-auth]]],
+			   [select a PAM service name]),
+	    pamservice=$withval,
+	    pamservice=system-auth)
+AC_DEFINE_UNQUOTED(DEFAULT_PAM_SERVICE,"$pamservice",
+		   [Define to name of the PAM service used when authenticating server-side users (system-auth).])
 
 if test "x$use_nsswitch" = xno ; then
 	if test "x$use_pam" = xyes ; then
