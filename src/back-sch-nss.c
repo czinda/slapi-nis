@@ -557,9 +557,6 @@ backend_retrieve_from_nsswitch(struct backend_staged_search *staged,
 								    cbdata, &staged->count);
 		if (entries != NULL) {
 			staged->entries = entries;
-			for (i = 0; i < staged->count; i++) {
-				slapi_entry_add_string(entries[i], "schema-compat-origin", "nsswitch");
-			}
 			return TRUE;
 		}
 		return FALSE;
@@ -570,7 +567,6 @@ backend_retrieve_from_nsswitch(struct backend_staged_search *staged,
 							           staged->container_sdn,
 							           cbdata);
 		if (entry != NULL) {
-			slapi_entry_add_string(entry, "schema-compat-origin", "nsswitch");
 			staged->entries = malloc(sizeof(staged->entries[0]));
 			if (staged->entries != NULL) {
 				staged->entries[0] = entry;
@@ -588,7 +584,6 @@ backend_retrieve_from_nsswitch(struct backend_staged_search *staged,
 							          staged->container_sdn,
 							          cbdata);
 		if (entry != NULL) {
-			slapi_entry_add_string(entry, "schema-compat-origin", "nsswitch");
 			staged->entries = malloc(sizeof(staged->entries[0]));
 			if (staged->entries != NULL) {
 				staged->entries[0] = entry;

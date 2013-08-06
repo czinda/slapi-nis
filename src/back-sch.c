@@ -239,10 +239,8 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 		/* If we're adding nsswitch-based entries to this map, make
 		 * sure that we copy the schema-compat-origin and SID
 		 * attributes, so that we can read the former during the BIND
-		 * callback.  FIXME: store that in the entry's backend_data to
-		 * avoid surprising clients. */
+		 * callback. */
 		backend_shr_add_strlist(&ret.attribute_format, "objectClass=extensibleObject");
-		backend_shr_add_strlist(&ret.attribute_format, "schema-compat-origin=%{schema-compat-origin}");
 		backend_shr_add_strlist(&ret.attribute_format, "ipaNTSecurityIdentifier=%{ipaNTSecurityIdentifier}");
 	}
 
@@ -1619,7 +1617,6 @@ backend_bind_cb(Slapi_PBlock *pb)
 	int ret;
 	Slapi_DN *sdn = NULL;
 	char *ndn;
-	char *is_nsswitch_origin = NULL;
 	char *username = NULL;
 	char *group = NULL;
 	const char *entry_group = NULL;
@@ -1654,7 +1651,6 @@ backend_bind_cb(Slapi_PBlock *pb)
 	}
 	backend_locate(pb, &data, &entry_group, &entry_set);
 	if (data != NULL) {
-		is_nsswitch_origin = slapi_entry_attr_get_charptr(data->e, "schema-compat-origin");
 		ndn = slapi_ch_strdup(slapi_sdn_get_ndn(data->original_entry_dn));
 		username = slapi_entry_attr_get_charptr(data->e, "uid");
 		group = slapi_ch_strdup(entry_group);
@@ -1663,8 +1659,7 @@ backend_bind_cb(Slapi_PBlock *pb)
 		wrap_dec_call_level();
 
 		/* If user comes from NSSWITCH, it will get authentication handled by PAM. */
-		if ((is_nsswitch_origin != NULL) &&
-		    (strcasecmp(is_nsswitch_origin, "nsswitch") == 0)) {
+		if (data->source == backend_entry_source_nsswitch) {
 			ret = backend_bind_cb_pam(pb, username, ndn);
 			if (ret == LDAP_NO_SUCH_OBJECT) {
 				/* Evict the entry from the cache */
@@ -1695,7 +1690,6 @@ backend_bind_cb(Slapi_PBlock *pb)
 		slapi_ch_free_string(&set);
 		slapi_ch_free_string(&group);
 		slapi_ch_free_string(&username);
-		slapi_ch_free_string(&is_nsswitch_origin);
 	} else {
 done_with_lock:
 		map_unlock();
