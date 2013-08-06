@@ -1329,7 +1329,7 @@ backend_search_cb(Slapi_PBlock *pb)
 						if ((cbdata.cur_staged->set_data != NULL) &&
 						    !map_data_check_entry(cbdata.state,
 									  staged->map_group, staged->map_set,
-									  slapi_sdn_get_ndn(staged->entries[i]))) {
+									  slapi_sdn_get_ndn(slapi_entry_get_sdn(staged->entries[i])))) {
 							backend_set_entry_from(cbdata.pb, backend_entry_source_nsswitch,
 									       staged->entries[i], staged->set_data);
 						}
