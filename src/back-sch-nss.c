@@ -431,7 +431,7 @@ repeat:
 		}
 	} while (rc != ngroups);
 
-	entries = malloc(sizeof(Slapi_Entry *) * ngroups);
+	entries = calloc(ngroups, sizeof(Slapi_Entry *));
 	if (entries == NULL) {
 		free(grouplist);
 		return NULL;
