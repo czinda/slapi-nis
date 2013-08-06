@@ -45,10 +45,10 @@ struct backend_entry_data {
 	Slapi_Entry *e;
 };
 
-struct backend_staged_data {
-	struct backend_staged_data *next;
-	struct backend_set_data *set_data_fixup;
+struct backend_staged_search {
+	struct backend_staged_search *next;
 	char *map_group, *map_set;
+	struct backend_set_data *set_data;
 	enum sch_search_nsswitch_t type;
 	bool_t is_id;
 	bool_t search_members;
@@ -79,14 +79,14 @@ struct backend_search_cbdata {
 	bool_t matched;
 	char *closest_match, *text;
 	int n_entries;
-	struct backend_staged_data *staged;
-	struct backend_staged_data *cur_staged;
+	struct backend_staged_search *staged;
+	struct backend_staged_search *cur_staged;
 };
 
 void backend_search_nsswitch(struct backend_set_data *set_data,
 			     struct backend_search_cbdata *cbdata);
 
-bool_t backend_retrieve_from_nsswitch(struct backend_staged_data *staged,
+bool_t backend_retrieve_from_nsswitch(struct backend_staged_search *staged,
 				      struct backend_search_cbdata *cbdata);
 
 int backend_sch_do_pam_auth(Slapi_PBlock *pb, const char *username);
