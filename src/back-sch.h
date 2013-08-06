@@ -91,5 +91,4 @@ bool_t backend_retrieve_from_nsswitch(struct backend_staged_data *staged,
 
 int backend_sch_do_pam_auth(Slapi_PBlock *pb, const char *username);
 
-
 #endif
