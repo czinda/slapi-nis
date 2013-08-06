@@ -337,13 +337,13 @@ AM_CONDITIONAL([USE_PAM], [test "x$use_pam" != xno])
 
 if test "x$use_nsswitch" != xno ; then
 	if pkg-config sss_nss_idmap 2> /dev/null ; then
-		    if test x$use_sss_nss_idmap != xno ; then
+		if test x$use_sss_nss_idmap != xno ; then
 			AC_DEFINE(HAVE_SSS_NSS_IDMAP,1,[Define if you have libsss_nss_idmap.])
 			PKG_CHECK_MODULES(SSS_NSS_IDMAP,sss_nss_idmap)
-		    else
+		else
 			SSS_NSS_IDMAP_CFLAGS=
 			SSS_NSS_IDMAP_LIBS=
-		    fi
+		fi
 	else
 		if test x$use_sss_nss_idmap = xyes ; then
 			PKG_CHECK_MODULES(SSS_NSS_IDMAP,sss_nss_idmap)
