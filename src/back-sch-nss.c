@@ -126,10 +126,13 @@ backend_retrieve_user_entry_from_nsswitch(char *user_name, bool_t is_uid,
 	struct passwd pwd, *result;
 	Slapi_Entry *entry;
 	int rc;
-	enum sss_id_type id_type;
-	char *sid_str, *name;
+	char *name;
 	char *dn = NULL;
 	char *buf = NULL;
+#ifdef HAVE_SSS_NSS_IDMAP
+	enum sss_id_type id_type;
+	char *sid_str;
+#endif
 
 repeat:
 	if (cbdata->nsswitch_buffer == NULL) {
@@ -206,11 +209,13 @@ repeat:
 
 	slapi_entry_set_dn(entry, dn);
 
+#ifdef HAVE_SSS_NSS_IDMAP
 	rc = sss_nss_getsidbyid(pwd.pw_uid, &sid_str, &id_type);
 	if ((rc == 0) && (sid_str != NULL)) {
 		slapi_entry_add_string(entry, "ipaNTSecurityIdentifier", sid_str);
 		free(sid_str);
 	}
+#endif
 
 	return entry;
 }
@@ -221,9 +226,12 @@ backend_retrieve_group_entry_from_nsswitch_helper(struct group *grp,
 {
 	Slapi_Entry *entry;
 	int rc, i;
-	enum sss_id_type id_type;
-	char *sid_str, *name;
+	char *name;
 	char *dn = NULL;
+#ifdef HAVE_SSS_NSS_IDMAP
+	enum sss_id_type id_type;
+	char *sid_str;
+#endif
 
 	entry = slapi_entry_alloc();
 	if (entry == NULL) {
