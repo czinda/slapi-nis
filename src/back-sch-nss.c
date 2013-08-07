@@ -168,10 +168,10 @@ repeat:
 		return NULL;
 	}
 
-	name = slapi_escape_filter_value(pwd.pw_name, -1);
+	name = format_escape_for_filter(pwd.pw_name);
 	if (name != NULL) {
 		dn = slapi_ch_smprintf("uid=%s,%s", name, container_sdn);
-		slapi_ch_free_string(&name);
+		free(name);
 	}
 	if (dn == NULL) {
 		slapi_entry_free(entry);
@@ -238,10 +238,10 @@ backend_retrieve_group_entry_from_nsswitch_helper(struct group *grp,
 		return NULL;
 	}
 
-	name = slapi_escape_filter_value(grp->gr_name, -1);
+	name = format_escape_for_filter(grp->gr_name);
 	if (name != NULL) {
 		dn = slapi_ch_smprintf("cn=%s,%s", name, container_sdn);
-		slapi_ch_free_string(&name);
+		free(name);
 	}
 	if (dn == NULL) {
 		slapi_entry_free(entry);
