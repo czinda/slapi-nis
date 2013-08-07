@@ -77,6 +77,15 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Wed Aug  7 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.47.5-1
+- merge Alexander Bokovoy's patches to
+  - teach the schema compatibility plugin to optionally serve user and group
+    information retrieved from libc as part of a set of compat entries
+  - handle simple bind requests for those entries by calling out to PAM
+  - to rewrite the DN of incoming bind requests to compat entries to point
+    at the source entries, instead of returning a referral which most clients
+    won't handle
+
 * Fri May 24 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.47-1
 - fix request argument memory leaks in NIS server
 - add a %sort function
