@@ -1,3 +1,7 @@
+0.47.5	* Add optional per-container schema-compat-lookup-nsswitch and
+	  schema-compat-nsswitch-min-id settings, which supplement the
+	  content of a set of compat entries with information from the
+	  system on which the directory server is running.
 0.47	* Fix memory leaks of request arguments in the NIS server.
 	* Add a sort function.
 0.46	* Fix detection of entries being modified so that they should be

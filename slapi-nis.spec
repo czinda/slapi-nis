@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.47.5
+Version:	0.47.6
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -21,7 +21,10 @@ Source0:	https://fedorahosted.org/releases/s/l/slapi-nis/slapi-nis-%{version}.ta
 BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires:	389-ds-base-devel, %{ldap_impl}-devel
 BuildRequires:	nspr-devel, nss-devel, /usr/bin/rpcgen
-BuildRequires:  libsss_nss_idmap-devel, pam-devel
+%if 0%{?fedora} > 18 || 0%{?rhel} > 6
+BuildRequires:	libsss_nss_idmap-devel
+%endif
+BuildRequires:	pam-devel
 %if 0%{?fedora} > 6 || 0%{?rhel} > 5
 BuildRequires: tcp_wrappers-devel
 %else
@@ -71,12 +74,16 @@ rm -rf $RPM_BUILD_ROOT
 
 %files
 %defattr(-,root,root,-)
-%doc COPYING NEWS README STATUS doc/*.txt doc/examples/*.ldif
+%doc COPYING NEWS README STATUS doc/*.txt doc/examples/*.ldif doc/ipa
 %{_mandir}/man1/*
 %{_libdir}/dirsrv/plugins/*.so
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Wed Aug  7 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.47.6-1
+- only buildrequire libsss_nss_idmap-devel on releases that included SSSD
+  version 1.10 or later, where it first appeared
+
 * Wed Aug  7 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.47.5-1
 - merge Alexander Bokovoy's patches to
   - teach the schema compatibility plugin to optionally serve user and group
@@ -85,6 +92,7 @@ rm -rf $RPM_BUILD_ROOT
   - to rewrite the DN of incoming bind requests to compat entries to point
     at the source entries, instead of returning a referral which most clients
     won't handle
+- include IPA-specific docs as docs
 
 * Fri May 24 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.47-1
 - fix request argument memory leaks in NIS server
