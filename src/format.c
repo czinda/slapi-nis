@@ -2717,10 +2717,7 @@ format_default(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	       struct format_ref_attr_list ***inref_attr_list)
 {
 	int ret, argc, i;
-	unsigned int *lengths;
-	char **argv, **values;
-	bool_t first;
-	struct berval bv, **choices;
+	char **argv;
 
 	ret = format_parse_args(state, args, &argc, &argv);
 	if (ret != 0) {
@@ -3344,7 +3341,6 @@ format_internal_sequence_number(struct plugin_state *state,
 	static int sequence;
 	char *buf;
 	int ret;
-	const char *value_format;
 	struct berval **choices, bv;
 
 	choices = NULL;
