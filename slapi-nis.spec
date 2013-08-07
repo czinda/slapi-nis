@@ -88,7 +88,7 @@ rm -rf $RPM_BUILD_ROOT
 
 * Fri May 24 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.47-1
 - fix request argument memory leaks in NIS server
-- add a %sort function
+- add a %%sort function
 
 * Thu Apr  4 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.46-1
 - when checking if we can skip processing for a given change, pay attention to
