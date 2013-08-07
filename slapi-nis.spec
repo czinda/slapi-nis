@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.47.6
+Version:	0.47.7
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -80,6 +80,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Wed Aug  7 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.47.7-1
+- fix building against versions of directory server older than 1.3.0, which
+  first introduced slapi_escape_filter_value()
+
 * Wed Aug  7 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.47.6-1
 - only buildrequire libsss_nss_idmap-devel on releases that included SSSD
   version 1.10 or later, where it first appeared

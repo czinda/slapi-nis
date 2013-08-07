@@ -1,3 +1,6 @@
+0.47.7	* Fix compile errors against older versions of directory server
+	  which didn't supply slapi_escape_filter_value().
+0.47.6	* Fix compile errors without libnss_sss_idmap.
 0.47.5	* Add optional per-container schema-compat-lookup-nsswitch and
 	  schema-compat-nsswitch-min-id settings, which supplement the
 	  content of a set of compat entries with information from the
