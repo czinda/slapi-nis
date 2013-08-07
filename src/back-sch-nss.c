@@ -465,6 +465,23 @@ repeat:
 	return entries;
 }
 
+const char *
+nsswitch_type_to_name(enum sch_search_nsswitch_t type)
+{
+	switch (type) {
+	case SCH_NSSWITCH_USER:
+		return "user";
+		break;
+	case SCH_NSSWITCH_GROUP:
+		return "group";
+		break;
+	case SCH_NSSWITCH_NONE:
+		return "none(?)";
+		break;
+	}
+	return "(unknown)";
+}
+
 /* Check if the filter is one (like uid=<value>) that should trigger an
  * nsswitch lookup, and if it is, make a note that we should perform such a
  * lookup. */
@@ -535,6 +552,12 @@ backend_search_nsswitch(struct backend_set_data *set_data,
 
 	staged->next = cbdata->staged;
 	cbdata->staged = staged;
+
+	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata->state->plugin_desc->spd_id,
+			"staged nsswitch %s search for %s/%s/%s\n",
+			nsswitch_type_to_name(staged->type),
+			staged->map_group, staged->map_set,
+			staged->name);
 	return;
 
 fail:
