@@ -1,4 +1,12 @@
 SUBDIRS = clients
+
+noinst_PROGRAMS = wrappers.so
+wrappers_so_SOURCES = wrap-nsswitch.c wrap-pam.c
+wrappers_so_CFLAGS = $(AM_CFLAGS) -fPIC
+wrappers_so_LDADD = -ldl
+wrappers_so_LDFLAGS = -shared
+wrappers_so_LINK = $(CCLD) $(AM_CFLAGS) $(CFLAGS) $(wrappers_so_LDFLAGS) $(LDFLAGS) -o $@
+
 EXTRA_DIST = run-tests.sh test*/*.ldif test*/*.sh test*/*.txt config/slapd-collations.conf config/userRoot.ldif config/schema *.supp
 if CAN_TEST
 check:
