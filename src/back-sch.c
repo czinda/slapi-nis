@@ -587,7 +587,7 @@ backend_set_entry_from(Slapi_PBlock *pb, enum backend_entry_source source,
 	/* Normalize the RDN, so that we can use it as a key. */
 	srdn = slapi_rdn_new_sdn(slapi_entry_get_sdn(entry));
 	if (srdn != NULL) {
-		rdnstr = slapi_rdn_get_rdn(srdn);
+		rdnstr = slapi_rdn_get_nrdn(srdn);
 	} else {
 		rdnstr = NULL;
 	}
@@ -601,6 +601,7 @@ backend_set_entry_from(Slapi_PBlock *pb, enum backend_entry_source source,
 				rdn, ndn, slapi_entry_get_ndn(entry));
 		keys[0] = (char *) rdnstr;
 		keys[1] = NULL;
+		rdn_len = strlen(rdnstr);
 		values[0] = (char *) slapi_entry_get_ndn(entry);
 		values[1] = NULL;
 		value_len = -1;
@@ -1457,7 +1458,7 @@ backend_locate_cb(const char *group, const char *set, bool_t flag,
 		 * RDN as a key. */
 		rdn = slapi_rdn_new_sdn(cbdata->target_dn);
 		if (rdn != NULL) {
-			rdnstr = slapi_rdn_get_rdn(rdn);
+			rdnstr = slapi_rdn_get_nrdn(rdn);
 			if (map_match(cbdata->state, group, set, &flag,
 				      strlen(rdnstr), rdnstr,
 				      &ndnlen, &ndn,
