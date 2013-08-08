@@ -69,6 +69,7 @@ slapi_log_error(int i, char *f, char *fmt, ...)
 {
 	va_list va;
 	va_start(va, fmt);
+	fprintf(stderr, "%s[%#x]:", f, i);
 	vfprintf(stderr, fmt, va);
 	va_end(va);
 	return 0;
