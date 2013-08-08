@@ -50,13 +50,25 @@ for subdir in "$@" ; do
 			continue
 		fi
 	fi
+	if test -s $TESTDIR/$TEST/plugin-need-wrappers.txt ; then
+		if ! test -s ${BTESTDIR}/wrappers.so ; then
+			echo Skipping "$TEST", needs test wrappers.
+			continue
+		fi
+	fi
 	if test -x edit-dse-config.sh ; then
 		precmd="$TESTDIR/$subdir/edit-dse-config.sh $BTESTDIR/config/dse.ldif"
 	fi
 	startslapd $TESTDIR/$subdir/dse.ldif $TESTDIR/$subdir/userRoot.ldif "$precmd"
+	if test -s $TESTDIR/$TEST/plugin-need-wrappers.txt ; then
+		ENVCMD="`cat $TESTDIR/$TEST/plugin-need-wrappers.txt`"
+		ENVCMD=env\ `eval echo $ENVCMD`
+	else
+		ENVCMD=
+	fi
 	if test -x $TESTDIR/$subdir/before.sh ; then
 		settle
-		$TESTDIR/$subdir/before.sh > before.out 2>&1
+		$ENVCMD $TESTDIR/$subdir/before.sh > before.out 2>&1
 		if test -r $TESTDIR/$subdir/before.txt ; then
 			if ! compare $TESTDIR/$subdir/before.txt before.out ; then
 				echo `basename "$subdir"`:
@@ -68,7 +80,7 @@ for subdir in "$@" ; do
 	fi
 	if test -x $TESTDIR/$subdir/change.sh ; then
 		settle
-		$TESTDIR/$subdir/change.sh > change.out 2>&1
+		$ENVCMD $TESTDIR/$subdir/change.sh > change.out 2>&1
 		if test -r $TESTDIR/$subdir/change.txt ; then
 			if ! compare $TESTDIR/$subdir/change.txt change.out ; then
 				echo `basename "$subdir"`:
@@ -80,7 +92,7 @@ for subdir in "$@" ; do
 	fi
 	if test -x $TESTDIR/$subdir/after.sh ; then
 		settle
-		$TESTDIR/$subdir/after.sh > after.out 2>&1
+		$ENVCMD $TESTDIR/$subdir/after.sh > after.out 2>&1
 		if test -r $TESTDIR/$subdir/after.txt ; then
 			if ! compare $TESTDIR/$subdir/after.txt after.out ; then
 				echo `basename "$subdir"`:

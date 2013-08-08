@@ -91,11 +91,25 @@ startslapd() {
 			exit 1
 		fi
 	fi
+	old_ld_preload="$LD_PRELOAD"
+	if test -s $TESTDIR/$TEST/plugin-need-wrappers.txt ; then
+		ENVCMD="`cat $TESTDIR/$TEST/plugin-need-wrappers.txt`"
+		ENVCMD=env\ `eval echo $ENVCMD`
+		LD_PRELOAD=$BTESTDIR/wrappers.so${LD_PRELOAD:+:$LD_PRELOAD}
+		export LD_PRELOAD
+	else
+		ENVCMD=
+	fi
 	@NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV@=1 \
 	@NIS_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV@=$process_all \
 	@SCHEMA_COMPAT_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV@=$process_all \
-	@TRACE_CMD@ \
+	$ENVCMD @TRACE_CMD@ \
 	$SLAPD -D $BTESTDIR/config -i $STATEDIR/pid -w $STATEDIR/pid
+	if test -n "$old_ld_preload" ; then
+		LD_PRELOAD="$old_ld_preload"
+	else
+		unset LD_PRELOAD
+	fi
 	if ! add -f $BTESTDIR/config/userRoot.ldif > /dev/null 2> /dev/null ; then
 		local i
 		local max=60
