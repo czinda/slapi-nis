@@ -1,3 +1,4 @@
+0.48	* Self-tests for new functionality and fixes for issues they found.
 0.47.7	* Fix compile errors against older versions of directory server
 	  which didn't supply slapi_escape_filter_value().
 0.47.6	* Fix compile errors without libnss_sss_idmap.
