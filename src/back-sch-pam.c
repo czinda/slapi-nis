@@ -288,7 +288,7 @@ done:
 	}
 
 	/* Log the diagnostic information for the administrator. */
-	slapi_log_error(SLAPI_LOG_FATAL, state->plugin_desc->spd_id,
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"%s\n", errmsg);
 	if (errmsg != NULL) {
 		PR_smprintf_free(errmsg);
