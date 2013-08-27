@@ -178,6 +178,77 @@ backend_build_dn(const char *attribute, const char *value,
 }
 
 static Slapi_Entry *
+backend_make_user_entry_from_nsswitch_passwd(struct passwd *pwd,
+					     char *container_sdn,
+					     struct backend_search_cbdata *cbdata)
+{
+	Slapi_Entry *entry;
+	int rc, i;
+	char *name;
+	char *dn = NULL;
+#ifdef HAVE_SSS_NSS_IDMAP
+	enum sss_id_type id_type;
+	char *sid_str;
+#endif
+
+	entry = slapi_entry_alloc();
+	if (entry == NULL) {
+		return NULL;
+	}
+
+	dn = backend_build_dn("uid", pwd->pw_name, container_sdn);
+	if (dn == NULL) {
+		slapi_log_error(SLAPI_LOG_FATAL,
+				cbdata->state->plugin_desc->spd_id,
+				"error building DN for uid=%s,%s skipping\n",
+				pwd->pw_name, container_sdn);
+		slapi_entry_free(entry);
+		return NULL;
+	}
+
+	slapi_entry_add_string(entry,
+			       "objectClass", "top");
+	slapi_entry_add_string(entry,
+			       "objectClass", "posixAccount");
+	slapi_entry_add_string(entry,
+			       "objectClass", "extensibleObject");
+	slapi_entry_add_string(entry,
+			       "uid", pwd->pw_name);
+	slapi_entry_attr_set_uint(entry,
+				 "uidNumber", pwd->pw_uid);
+	slapi_entry_attr_set_uint(entry,
+				 "gidNumber", pwd->pw_gid);
+	slapi_entry_add_string(entry,
+			       "gecos", pwd->pw_gecos);
+	if (strlen(pwd->pw_gecos) > 0) {
+		slapi_entry_add_string(entry,
+				       "cn", pwd->pw_gecos);
+	} else {
+		slapi_entry_add_string(entry,
+				       "cn", pwd->pw_name);
+	}
+
+	slapi_entry_add_string(entry,
+			       "homeDirectory", pwd->pw_dir);
+	if ((pwd->pw_shell != NULL) && (strlen(pwd->pw_shell) > 0)) {
+		slapi_entry_add_string(entry,
+				       "loginShell", pwd->pw_shell);
+	}
+
+	slapi_entry_set_dn(entry, dn);
+
+#ifdef HAVE_SSS_NSS_IDMAP
+	rc = sss_nss_getsidbyid(pwd->pw_uid, &sid_str, &id_type);
+	if ((rc == 0) && (sid_str != NULL)) {
+		slapi_entry_add_string(entry, "ipaNTSecurityIdentifier", sid_str);
+		free(sid_str);
+	}
+#endif
+
+	return entry;
+}
+
+static Slapi_Entry *
 backend_retrieve_user_entry_from_nsswitch(char *user_name, bool_t is_uid,
 					  char *container_sdn,
 					  struct backend_search_cbdata *cbdata)
@@ -186,12 +257,7 @@ backend_retrieve_user_entry_from_nsswitch(char *user_name, bool_t is_uid,
 	Slapi_Entry *entry;
 	int rc;
 	char *name;
-	char *dn = NULL;
 	char *buf = NULL;
-#ifdef HAVE_SSS_NSS_IDMAP
-	enum sss_id_type id_type;
-	char *sid_str;
-#endif
 
 repeat:
 	if (cbdata->nsswitch_buffer == NULL) {
@@ -222,67 +288,16 @@ repeat:
 		return NULL;
 	}
 
-	entry = slapi_entry_alloc();
-	if (entry == NULL) {
-		return NULL;
-	}
-
-	dn = backend_build_dn("uid", pwd.pw_name, container_sdn);
-	if (dn == NULL) {
-		slapi_log_error(SLAPI_LOG_FATAL,
-				cbdata->state->plugin_desc->spd_id,
-				"error building DN for uid=%s,%s skipping\n",
-				pwd.pw_name, container_sdn);
-		slapi_entry_free(entry);
-		return NULL;
-	}
-
-	slapi_entry_add_string(entry,
-			       "objectClass", "top");
-	slapi_entry_add_string(entry,
-			       "objectClass", "posixAccount");
-	slapi_entry_add_string(entry,
-			       "objectClass", "extensibleObject");
-	slapi_entry_add_string(entry,
-			       "uid", pwd.pw_name);
-	slapi_entry_attr_set_uint(entry,
-				 "uidNumber", pwd.pw_uid);
-	slapi_entry_attr_set_uint(entry,
-				 "gidNumber", pwd.pw_gid);
-	slapi_entry_add_string(entry,
-			       "gecos", pwd.pw_gecos);
-	if (strlen(pwd.pw_gecos) > 0) {
-		slapi_entry_add_string(entry,
-				       "cn", pwd.pw_gecos);
-	} else {
-		slapi_entry_add_string(entry,
-				       "cn", pwd.pw_name);
-	}
-
-	slapi_entry_add_string(entry,
-			       "homeDirectory", pwd.pw_dir);
-	if ((pwd.pw_shell != NULL) && (strlen(pwd.pw_shell) > 0)) {
-		slapi_entry_add_string(entry,
-				       "loginShell", pwd.pw_shell);
-	}
-
-	slapi_entry_set_dn(entry, dn);
-
-#ifdef HAVE_SSS_NSS_IDMAP
-	rc = sss_nss_getsidbyid(pwd.pw_uid, &sid_str, &id_type);
-	if ((rc == 0) && (sid_str != NULL)) {
-		slapi_entry_add_string(entry, "ipaNTSecurityIdentifier", sid_str);
-		free(sid_str);
-	}
-#endif
+	entry = backend_make_user_entry_from_nsswitch_passwd(&pwd, container_sdn,
+							     cbdata);
 
 	return entry;
 }
 
 static Slapi_Entry *
-backend_retrieve_group_entry_from_nsswitch_helper(struct group *grp,
-						  char *container_sdn,
-						  struct backend_search_cbdata *cbdata)
+backend_make_group_entry_from_nsswitch_group(struct group *grp,
+					     char *container_sdn,
+					     struct backend_search_cbdata *cbdata)
 {
 	Slapi_Entry *entry;
 	int rc, i;
@@ -376,8 +391,8 @@ repeat:
 		return NULL;
 	}
 
-	entry = backend_retrieve_group_entry_from_nsswitch_helper(&grp, container_sdn,
-								  cbdata);
+	entry = backend_make_group_entry_from_nsswitch_group(&grp, container_sdn,
+							     cbdata);
 
 	return entry;
 }
@@ -416,8 +431,8 @@ repeat:
 		return NULL;
 	}
 
-	entry = backend_retrieve_group_entry_from_nsswitch_helper(&grp, container_sdn,
-								  cbdata);
+	entry = backend_make_group_entry_from_nsswitch_group(&grp, container_sdn,
+							     cbdata);
 
 	return entry;
 }
