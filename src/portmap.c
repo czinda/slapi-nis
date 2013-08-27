@@ -556,8 +556,6 @@ portmap_bind_resvport(int fd, int family, int but_not)
 				return port;
 			}
 			break;
-		default:
-			return -1;
 		}
 	}
 	return -1;
