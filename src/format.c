@@ -4387,6 +4387,7 @@ format_format(struct plugin_state *state,
 			}
 			format_free_choicesp(choices);
 			ret = NULL;
+			*data_length = 0;
 		}
 		free(buf);
 	} while (i == -ENOBUFS);
