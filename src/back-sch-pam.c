@@ -156,19 +156,31 @@ map_pam_error(Slapi_PBlock *pb, const char *fn,
 					      "(bind DN \"%s\")",
 					      fn, user, binddn);
 		} else {
-			*errmsg = PR_smprintf("PAM %s error for user \"%s\" "
-					      "(bind DN \"%s\"): %s",
-					      fn, user, binddn, pam_strerror(pamh, rc));
+			if (pamh != NULL) {
+				*errmsg = PR_smprintf("PAM %s error for user \"%s\" "
+						      "(bind DN \"%s\"): %s",
+						      fn, user, binddn, pam_strerror(pamh, rc));
+			} else {
+				*errmsg = PR_smprintf("PAM %s error for user \"%s\" "
+						      "(bind DN \"%s\")",
+						      fn, user, binddn);
+			}
 		}
 	} else {
 		if (rc == PAM_SUCCESS) {
 			*errmsg = PR_smprintf("PAM %s succeeds for user \"%s\" "
 					      "(bind DN \"%s\")",
-					      fn, user, binddn, pam_strerror(pamh, rc));
+					      fn, user, binddn);
 		} else {
-			*errmsg = PR_smprintf("PAM %s error for invalid user "
-					      "(bind DN \"%s\"): %s",
-					      fn, binddn, pam_strerror(pamh, rc));
+			if (pamh != NULL) {
+				*errmsg = PR_smprintf("PAM %s error for invalid user "
+						      "(bind DN \"%s\"): %s",
+						      fn, binddn, pam_strerror(pamh, rc));
+			} else {
+				*errmsg = PR_smprintf("PAM %s error for invalid user "
+						      "(bind DN \"%s\")",
+						      fn, binddn);
+			}
 		}
 	}
 	switch (rc) {
@@ -219,7 +231,7 @@ backend_sch_do_pam_auth(Slapi_PBlock *pb, const char *username)
 	Slapi_DN *bindsdn = NULL;
 	int rc = PAM_SUCCESS;
 	int retcode = LDAP_SUCCESS;
-	pam_handle_t *pamh;
+	pam_handle_t *pamh = NULL;
 	struct conv_data conv_data;
 	struct pam_conv conv;
 	int pw_response_requested = 0;
@@ -264,7 +276,6 @@ backend_sch_do_pam_auth(Slapi_PBlock *pb, const char *username)
 					      pamh, &errmsg, &retcode);
 			}
 		}
-		pam_end(pamh, rc);
 	}
 
 done:
@@ -285,6 +296,9 @@ done:
 			      username, binddn, rc,
 			      pw_response_requested != 0,
 			      pamh, &errmsg, &retcode);
+	}
+	if (pamh != NULL) {
+		pam_end(pamh, rc);
 	}
 
 	/* Log the diagnostic information for the administrator. */
