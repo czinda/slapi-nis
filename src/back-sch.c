@@ -1355,6 +1355,7 @@ backend_search_cb(Slapi_PBlock *pb)
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					cbdata.state->plugin_desc->spd_id,
 					"unable to acquire write lock\n");
+			staged = cbdata.staged;
 			while (staged != NULL) {
 				for (i = 0;
 				     (i < staged->count) &&
@@ -1372,6 +1373,7 @@ backend_search_cb(Slapi_PBlock *pb)
 				free(staged);
 				staged = next;
 			}
+			cbdata.staged = NULL;
 		}
 		/* Perform search again, this time to collect the data added by the NSSWITCH search */
 		if (map_rdlock() == 0) {
