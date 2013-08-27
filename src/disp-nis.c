@@ -577,7 +577,13 @@ dispatch_accept_client(struct plugin_state *state, int fd)
 	}
 	linger.l_onoff = 1;
 	linger.l_linger = 0;
-	setsockopt(fd, SOL_SOCKET, SO_LINGER, &linger, sizeof(linger));
+	if (setsockopt(fd, SOL_SOCKET, SO_LINGER, &linger,
+		       sizeof(linger)) == -1) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error marking new connected client "
+				"on %d as linger-enabled: %s\n", fd,
+				strerror(errno));
+	}
 	switch (client->client_addr.ss.ss_family) {
 	struct sockaddr_in *sin;
 	struct sockaddr_in6 *sin6;
