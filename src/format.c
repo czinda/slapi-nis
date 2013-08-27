@@ -3497,6 +3497,8 @@ format_dribble_merge(struct plugin_state *state, Slapi_PBlock *pb,
 		bv.bv_val = buf;
 		bv.bv_len = buf_used;
 		format_add_bv_list(&choices, &bv);
+	} else {
+		free(buf);
 	}
 	format_free_parsed_args(argv);
 	if (choices != NULL) {
