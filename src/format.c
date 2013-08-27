@@ -1227,7 +1227,7 @@ format_deref_rx(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 	struct format_ref_attr_list *list;
 
 	/* Note that this map cares about all of these attributes. */
-	if ((rel_attrs != NULL) && (attributes != NULL)) {
+	if (rel_attrs != NULL) {
 		for (i = 0; attributes[i] != NULL; i++) {
 			format_add_attrlist(rel_attrs, attributes[i]);
 		}
