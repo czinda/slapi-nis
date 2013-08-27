@@ -3152,6 +3152,9 @@ format_link(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 			}
 			max_length = length;
 		}
+		if (length == 0) {
+			continue;
+		}
 		/* Build the output value. */
 		p = buffer;
 		for (i = 0; i < n_lists; i += 2) {
