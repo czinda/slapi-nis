@@ -121,6 +121,7 @@ pam_start(const char *service_name, const char *user,
 	}
 	fp = fopen(getenv("WRAPPERS_PAM_CREDS"), "r");
 	if (fp == NULL) {
+		free(ret);
 		return PAM_ABORT;
 	}
 	while (fgets(buf, sizeof(buf), fp) != NULL) {
