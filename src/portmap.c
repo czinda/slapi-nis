@@ -336,8 +336,8 @@ portmap_register_work(const char *module, int client_sock,
 					"RPC mismatch\n");
 			break;
 		}
-		return FALSE;
 		xdr_destroy(&portmap_xdrs);
+		return FALSE;
 	}
 
 	/* Validate the portmapper's credentials. */
