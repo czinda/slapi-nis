@@ -257,7 +257,6 @@ backend_retrieve_user_entry_from_nsswitch(char *user_name, bool_t is_uid,
 	struct passwd pwd, *result;
 	Slapi_Entry *entry, **entries;
 	int rc;
-	char *name;
 	char *buf = NULL;
 
 repeat:
@@ -310,7 +309,6 @@ backend_make_group_entry_from_nsswitch_group(struct group *grp,
 {
 	Slapi_Entry *entry;
 	int rc, i;
-	char *name;
 	char *dn = NULL;
 #ifdef HAVE_SSS_NSS_IDMAP
 	enum sss_id_type id_type;
