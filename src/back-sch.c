@@ -410,7 +410,7 @@ backend_set_entry_from(Slapi_PBlock *pb, enum backend_entry_source source,
 	const char *hexchars = "0123456789ABCDEF";
 	char *rdn, *ndn, *ldif, *plugin_id, *keys[2], *values[2], **ava, *p, *q;
 	char *usn, *attr, *val;
-	unsigned int rdn_len, value_len, *ava_lens;
+	unsigned int rdn_len[2], value_len[2], *ava_lens;
 	const char *rdnstr;
 	int len, i, j, k, count;
 	Slapi_Entry *entry;
@@ -439,7 +439,7 @@ backend_set_entry_from(Slapi_PBlock *pb, enum backend_entry_source source,
 			      &data->common.inref_attrs,
 			      &data->common.ref_attr_list,
 			      &data->common.inref_attr_list,
-			      &rdn_len);
+			      rdn_len);
 	if ((rdn == NULL) || (strlen(rdn) == 0) || (strchr(rdn, '=') == NULL)) {
 		slapi_log_error(SLAPI_LOG_FATAL, plugin_id,
 				"no RDN for %s, unsetting domain/map/id "
@@ -621,14 +621,16 @@ backend_set_entry_from(Slapi_PBlock *pb, enum backend_entry_source source,
 				rdn, ndn, slapi_entry_get_ndn(entry));
 		keys[0] = (char *) rdnstr;
 		keys[1] = NULL;
-		rdn_len = strlen(rdnstr);
+		rdn_len[0] = strlen(rdnstr);
+		rdn_len[1] = -1;
 		values[0] = (char *) slapi_entry_get_ndn(entry);
 		values[1] = NULL;
-		value_len = -1;
+		value_len[0] = -1;
+		value_len[1] = -1;
 		map_data_set_entry(data->common.state,
 				   data->common.group, data->common.set, ndn,
-				   &rdn_len, keys,
-				   &value_len, values,
+				   rdn_len, keys,
+				   value_len, values,
 				   backend_entry_make_entry_data(source, e_dn,
 								 entry),
 				   backend_entry_free_entry_data);
