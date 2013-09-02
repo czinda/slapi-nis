@@ -111,14 +111,16 @@ pam_start(const char *service_name, const char *user,
 	char buf[LINE_MAX], *p, *q;
 	pam_handle_t *ret;
 
+	if (getenv("WRAPPERS_PAM_CREDS") == NULL) {
+		return PAM_ABORT;
+	}
+
 	ret = calloc(1, sizeof(*ret));
 	if (ret == NULL) {
 		return PAM_BUF_ERR;
 	}
 	ret->conv = *pam_conversation;
-	if (getenv("WRAPPERS_PAM_CREDS") == NULL) {
-		return PAM_ABORT;
-	}
+
 	fp = fopen(getenv("WRAPPERS_PAM_CREDS"), "r");
 	if (fp == NULL) {
 		free(ret);
