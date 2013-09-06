@@ -1,4 +1,5 @@
 #!/bin/sh
+LC_ALL=C; export LC_ALL
 source ${builddir:-.}/slapd.sh
 probably=
 compare()
