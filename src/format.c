@@ -1600,7 +1600,7 @@ format_referred(struct plugin_state *state, Slapi_PBlock *pb, Slapi_Entry *e,
 		return -ENOENT;
 	}
 
-	/* Note that this map cares both attributes. */
+	/* Note that this map cares about both attributes. */
 	if (rel_attrs != NULL) {
 		format_add_attrlist(rel_attrs, other_attr);
 		format_add_attrlist(rel_attrs, attr);
