@@ -45,7 +45,9 @@ struct backend_shr_set_data {
 	struct format_ref_attr_list **ref_attr_list, **inref_attr_list;
 	/* Configuration flag indicating whether or not we try to skip
 	 * recomputing data in this map. */
-	int skip_uninteresting_updates:1;
+	unsigned int skip_uninteresting_updates:1;
+	/* Subtrees under which we ignore contents. */
+	const struct slapi_dn **ignore_subtrees;
 	struct backend_set_data *self;
 };
 

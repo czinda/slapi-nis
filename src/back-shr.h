@@ -33,6 +33,8 @@ char **backend_shr_dup_strlist_n(char **strlist, int n);
 char **backend_shr_dup_strlist(char **strlist);
 char **backend_shr_dup_strlist_unless_empty(char **strlist);
 void backend_shr_add_strlist(char ***strlist, const char *item);
+const Slapi_DN **backend_shr_dup_sdnlist(const Slapi_DN **sdnlist);
+void backend_shr_free_sdnlist(const Slapi_DN **sdnlist);
 
 void backend_shr_startup(struct plugin_state *state,
 			 Slapi_PBlock *pb, const char *set_filter);
@@ -53,6 +55,9 @@ int backend_shr_set_config_entry_delete(struct plugin_state *state,
 					const char *set_attr);
 char **backend_shr_get_vattr_strlist(struct plugin_state *state,
 				     Slapi_Entry *e, const char *attribute);
+const Slapi_DN ** backend_shr_get_vattr_sdnlist(struct plugin_state *state,
+						Slapi_Entry *e,
+						const char *attribute);
 char *backend_shr_get_vattr_str(struct plugin_state *state,
 				Slapi_Entry *e, const char *attribute);
 unsigned int backend_shr_get_vattr_uint(struct plugin_state *state,
