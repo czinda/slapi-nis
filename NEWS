@@ -1,3 +1,7 @@
+0.49	* Add {nis,schema-compat}-ignore-subtree (ignore contents of
+	  and updates to entries under the specified subtrees) and
+	  {nis,schema-compat}-restrict-subtree settings (ignore contents
+	  of and updates to entries outside of these subtrees) settings.
 0.48	* Self-tests for new functionality and fixes for issues they found.
 0.47.7	* Fix compile errors against older versions of directory server
 	  which didn't supply slapi_escape_filter_value().
