@@ -33,6 +33,7 @@ char **backend_shr_dup_strlist_n(char **strlist, int n);
 char **backend_shr_dup_strlist(char **strlist);
 char **backend_shr_dup_strlist_unless_empty(char **strlist);
 void backend_shr_add_strlist(char ***strlist, const char *item);
+void backend_shr_add_sdnlist(const Slapi_DN ***sdnlist, const char *dn);
 const Slapi_DN **backend_shr_dup_sdnlist(const Slapi_DN **sdnlist);
 void backend_shr_free_sdnlist(const Slapi_DN **sdnlist);
 
