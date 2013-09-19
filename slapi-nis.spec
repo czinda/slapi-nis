@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.48
+Version:	0.49
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -85,6 +85,11 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Thu Sep 19 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.49-1
+- add {nis,schema-compat}-ignore-subtree and -restrict-subtree settings,
+  which should let us avoid deadlocks when tasks are modifying data in
+  the backend database (#1007451)
+
 * Mon Aug 12 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.48-1
 - try to gracefully handle failures obtaining internal locks
 - fix locating-by-name of entries with names that require escaping
