@@ -211,7 +211,7 @@ portmap_register_work(const char *module, int client_sock,
 		/* Try to send our request.  If there's any problem,
 		 * immediately retry. */
 		if (send(client_sock, &portmap_buf, portmap_length,
-			 0) != portmap_length) {
+			 MSG_NOSIGNAL) != portmap_length) {
 			slapi_log_error(SLAPI_LOG_FATAL, log_id,
 					"error sending request to portmap or "
 					"rpcbind on %d: %s\n", client_sock,
