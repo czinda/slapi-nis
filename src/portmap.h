@@ -22,10 +22,10 @@
 #ifndef portmap_h
 #define portmap_h
 
-bool_t portmap_register(const char *log_id, int resv_sock,
+bool_t portmap_register(const char *log_id, int *resv_sock, int but_not,
 			int program, int version,
 			int family, int protocol, int port);
-bool_t portmap_unregister(const char *log_id, int resv_sock,
+bool_t portmap_unregister(const char *log_id, int *resv_sock, int but_not,
 			  int program, int version,
 			  int family, int protocol, int port);
 int portmap_create_client_socket(char *module, int but_not);
