@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.49
+Version:	0.50
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -85,6 +85,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Oct  1 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.50-1
+- if we get an EPIPE while registering with rpcbind, try to reconnect and
+  retransmit before giving up
+
 * Thu Sep 19 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.49-1
 - add {nis,schema-compat}-ignore-subtree and -restrict-subtree settings,
   which should let us avoid deadlocks when tasks are modifying data in

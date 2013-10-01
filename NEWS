@@ -1,3 +1,6 @@
+0.50	* If the NIS server encounters an EPIPE while attempting to
+	  communicate with the portmapper, try to reconnect before giving
+	  up on registering.
 0.49	* Add {nis,schema-compat}-ignore-subtree (ignore contents of
 	  and updates to entries under the specified subtrees) and
 	  {nis,schema-compat}-restrict-subtree settings (ignore contents
