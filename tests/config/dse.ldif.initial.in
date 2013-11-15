@@ -29,6 +29,7 @@ nsslapd-accesslog: @abs_top_builddir@/tests/state/log/access
 nsslapd-accesslog-level: 256
 nsslapd-enquote-sup-oc: off
 nsslapd-localhost: localhost
+nsslapd-threadnumber: 1
 nsslapd-schemacheck: on
 nsslapd-rewrite-rfc1274: off
 nsslapd-return-exact-case: on
