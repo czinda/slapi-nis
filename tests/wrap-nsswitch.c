@@ -314,8 +314,6 @@ getgrgid(gid_t gid)
 	return (*next)(gid);
 }
 
-
-
 int
 getgrouplist(const char *user, gid_t group, gid_t *groups, int *ngroups)
 {
