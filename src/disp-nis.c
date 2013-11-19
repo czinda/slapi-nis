@@ -770,10 +770,12 @@ client_read(struct plugin_state *state, struct dispatch_client *client)
 			client->client_query = query;
 			client->client_query_size = nlen;
 			/* Drop the fragment from the incoming
-			 * buffer. */
-			memmove(client->client_inbuf,
-				client->client_inbuf + (len + 4),
-				client->client_inbuf_used - (len + 4));
+			 * buffer by moving the rest forward. */
+			if ((len + 4) < client->client_inbuf_used) {
+				memmove(client->client_inbuf,
+					client->client_inbuf + (len + 4),
+					client->client_inbuf_used - (len + 4));
+			}
 			client->client_inbuf_used -= (len + 4);
 		}
 		if (last) {
