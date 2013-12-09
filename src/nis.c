@@ -940,6 +940,7 @@ nis_all(struct plugin_state *state,
 		}
 		map_unlock();
 done_with_lock:
+		xdr_free((xdrproc_t)xdr_ypreq_nokey, &req_nokey);
 		/* Return the cookie if we can, else destroy it. */
 		if (continuation_cookie) {
 			*continuation_cookie = cookie;
