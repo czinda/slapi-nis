@@ -1,4 +1,6 @@
 0.51	* Miscellaneous fixes for bugs found during static analysis.
+	* Fix another memory leak parsing request arguments, this time
+	  in yp_all, which is exercised by ypcat.
 0.50	* If the NIS server encounters an EPIPE while attempting to
 	  communicate with the portmapper, try to reconnect before giving
 	  up on registering.
