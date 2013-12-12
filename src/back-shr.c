@@ -289,8 +289,9 @@ backend_shr_add_sdnlist(const Slapi_DN ***sdnlist, const char *dn)
 {
 	const Slapi_DN **ret;
 	int i = 0;
+
 	if (dn == NULL) {
-		return NULL;
+		return;
 	}
 	if ((sdnlist != NULL) && (*sdnlist != NULL)) {
 		for (i = 0; (*sdnlist)[i] != NULL; i++) {
