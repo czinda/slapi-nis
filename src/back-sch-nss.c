@@ -183,7 +183,7 @@ backend_make_user_entry_from_nsswitch_passwd(struct passwd *pwd,
 					     struct backend_search_cbdata *cbdata)
 {
 	Slapi_Entry *entry;
-	int rc, i;
+	int rc;
 	char *name;
 	char *dn = NULL;
 #ifdef HAVE_SSS_NSS_IDMAP
