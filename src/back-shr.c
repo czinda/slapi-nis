@@ -293,14 +293,14 @@ backend_shr_add_sdnlist(const Slapi_DN ***sdnlist, const char *dn)
 	if (dn == NULL) {
 		return;
 	}
-	if ((sdnlist != NULL) && (*sdnlist != NULL)) {
+	if (*sdnlist != NULL) {
 		for (i = 0; (*sdnlist)[i] != NULL; i++) {
 			continue;
 		}
 	}
 	ret = calloc(i + 2, sizeof(ret[0]));
 	if (ret != NULL) {
-		if ((sdnlist != NULL) && (*sdnlist != NULL)) {
+		if (*sdnlist != NULL) {
 			memcpy(ret, *sdnlist, (i + 1) * sizeof(ret[0]));
 			free(*sdnlist);
 		}
