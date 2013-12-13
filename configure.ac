@@ -222,7 +222,7 @@ fi
 AC_DEFINE_UNQUOTED(DEFAULT_PLUGIN_USE_BETXNS,$deftransactions,
 		   [Define non-zero if support for backend transactions should be enabled by default.])
 
-AH_VERBATIM([PACKAGE_VERSION_HAVE_TXNS],
+AH_VERBATIM([ZZ_PACKAGE_VERSION_HAVE_TXNS],
 [
 #ifdef SLAPI_NIS_SUPPORT_BE_TXNS
 #ifdef DEFAULT_PLUGIN_USE_BETXNS
