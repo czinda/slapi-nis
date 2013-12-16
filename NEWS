@@ -1,3 +1,7 @@
+0.52	* Properly note in the nsslapd-pluginVersion attribute whether or
+	  not transaction support is available.
+	* Fix a pair of incorrect memcpy()-instead-of-memmove() cases which
+	  would hit us when removing maps or groups of maps (#1043546).
 0.51	* Miscellaneous fixes for bugs found during static analysis.
 	* Fix another memory leak parsing request arguments, this time
 	  in yp_all, which is exercised by ypcat.
