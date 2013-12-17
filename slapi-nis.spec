@@ -89,10 +89,10 @@ rm -rf $RPM_BUILD_ROOT
 - correctly reflect whether or not we're built with transaction support in
   the module's nsslapd-pluginVersion attribute
 - fix a couple of should've-used-memmove()-instead-of-memcpy() cases which
-  would hit when removing maps or groups of maps (#1043546)
+  would hit when removing maps or groups of maps (#1043546/#1043638)
 
 * Mon Dec  9 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.51-1
-- fix another request argument memory leak in NIS server
+- fix another request argument memory leak in NIS server (#1040159)
 - fix miscellaneous items found by static analysis
 
 * Tue Oct  1 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.50-1
