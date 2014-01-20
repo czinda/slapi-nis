@@ -11,7 +11,7 @@
 
 Name:		slapi-nis
 Version:	0.52
-Release:	2%{?dist}
+Release:	3%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
 License:	GPLv2
@@ -85,9 +85,12 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
-* Mon Jan 20 2014 Nalin Dahyabhai <nalin@redhat.com> - 0.52-2
+* Mon Jan 20 2014 Nalin Dahyabhai <nalin@redhat.com> - 0.52-3
 - remove ExclusiveArch if %%{rhel} is 7 or higher, because 389-ds-base gets
   built for everything now (#1055711)
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 0.52-2
+- Mass rebuild 2013-12-27
 
 * Mon Dec 16 2013 Nalin Dahyabhai <nalin@redhat.com> - 0.52-1
 - correctly reflect whether or not we're built with transaction support in
