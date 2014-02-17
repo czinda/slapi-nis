@@ -558,6 +558,7 @@ format_add_ref_attr_list(struct format_ref_attr_list ***list,
 				ret[i]->links[j].filter_str = strdup(ftmp);
 				if (ret[i]->links[j].filter_str == NULL) {
 					format_free_ref_attr_list(ret);
+					free(ftmp);
 					return NULL;
 				}
 				ret[i]->links[j].filter = slapi_str2filter(ftmp);
