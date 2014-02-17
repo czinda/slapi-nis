@@ -1,0 +1,3 @@
+testuser1:authtok:MAXTRIES
+testuser2:authtok:PERM_DENIED
+testuser3, for real:authtok:0:ACCT_EXPIRED

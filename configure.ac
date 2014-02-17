@@ -543,6 +543,12 @@ AM_CONDITIONAL(CAN_TEST,[test "$server" = dirsrv && test "$SLAPD" != no-slapd])
 AC_SUBST(CAN_TEST)
 test_user=`id -un`
 AC_SUBST(test_user)
+test_uid=`id -u`
+AC_SUBST(test_uid)
+test_group=`id -gn`
+AC_SUBST(test_group)
+test_gid=`id -g`
+AC_SUBST(test_gid)
 test_basedn=dc=example,dc=com
 AC_SUBST(test_basedn)
 while true ; do
@@ -659,4 +665,5 @@ AC_OUTPUT(Makefile yp/Makefile src/Makefile
 	  tests/config/dse.ldif.memberof
 	  tests/config/dse.ldif.mep
 	  tests/config/dse.ldif.usn
-	  src/nisserver-plugin-defs.1)
+	  src/nisserver-plugin-defs.1
+	  tests/test36-schema-nsswitch/wrap_passwd)

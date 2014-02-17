@@ -7,7 +7,9 @@ wrappers_so_LDADD = -ldl
 wrappers_so_LDFLAGS = -shared
 wrappers_so_LINK = $(CCLD) $(AM_CFLAGS) $(CFLAGS) $(wrappers_so_LDFLAGS) $(LDFLAGS) -o $@
 
-EXTRA_DIST = run-tests.sh test*/*.ldif test*/*.sh test*/*.txt config/slapd-collations.conf config/userRoot.ldif config/schema *.supp
+EXTRA_DIST = run-tests.sh test*/*.ldif test*/*.sh test*/*.txt *.supp \
+	config/slapd-collations.conf config/userRoot.ldif config/schema \
+	test36-schema-nsswitch/wrap_passwd.in
 if CAN_TEST
 check:
 	@true
