@@ -1,5 +1,5 @@
 /*
- * Copyright 2008,2011,2012 Red Hat, Inc.
+ * Copyright 2008,2011,2012,2013,2014 Red Hat, Inc.
  *
  * This Program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -362,7 +362,8 @@ backend_set_entry(Slapi_PBlock *pb, Slapi_Entry *e,
 				"examining input entry \"%s\"\n", ndn);
 	} else {
 		slapi_log_error(SLAPI_LOG_PLUGIN, plugin_id,
-				"examining unnamed input entry(?)\n");
+				"input entry has no name, ignoring\n");
+		return;
 	}
 	/* Pull out the keys and value for the entry. */
 	all_keys = backend_gather_data(data->common.state, pb, e,
