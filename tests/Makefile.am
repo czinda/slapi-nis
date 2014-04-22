@@ -10,8 +10,13 @@ wrappers_so_LINK = $(CCLD) $(AM_CFLAGS) $(CFLAGS) $(wrappers_so_LDFLAGS) $(LDFLA
 EXTRA_DIST = run-tests.sh test*/*.ldif test*/*.sh test*/*.txt *.supp \
 	config/slapd-collations.conf config/userRoot.ldif config/schema \
 	test36-schema-nsswitch/wrap_passwd.in
+
+CLEANFILES = test36-schema-nsswitch/wrap_passwd
+test36-schema-nsswitch/wrap_passwd: $(top_builddir)/config.status test36-schema-nsswitch/wrap_passwd.in
+	cd $(top_builddir) && $(SHELL) ./config.status $(subdir)/$@
+
 if CAN_TEST
-check:
+check: test36-schema-nsswitch/wrap_passwd
 	@true
 if NIS
 	builddir=$(abs_builddir) \
