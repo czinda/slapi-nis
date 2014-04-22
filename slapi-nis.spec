@@ -10,8 +10,8 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.52
-Release:	3%{?dist}
+Version:	0.53
+Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
 License:	GPLv2
@@ -85,6 +85,12 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Apr 22 2014 Nalin Dahyabhai <nalin@redhat.com> - 0.53-1
+- correct the default NIS map settings for hosts.byname and hosts.byaddr,
+  from report by Rik Megens
+- fix several problems when hitting out-of-memory conditions, spotted by
+  static analysis
+
 * Mon Jan 20 2014 Nalin Dahyabhai <nalin@redhat.com> - 0.52-3
 - remove ExclusiveArch if %%{rhel} is 7 or higher, because 389-ds-base gets
   built for everything now (#1055711)
