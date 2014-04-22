@@ -1,5 +1,5 @@
 /*
- * Copyright 2008,2009,2011,2012 Red Hat, Inc.
+ * Copyright 2008,2009,2011,2012,2014 Red Hat, Inc.
  *
  * This Program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -106,13 +106,13 @@ static struct configuration {
 	 NULL},
 	{"hosts.byaddr", config_exact, FALSE, NULL,
 	 "(&(ipHostNumber=*)(cn=*))",
-	 "%{ipHostNumber}", NULL,
-	 "%first(\"%{cn}\") %{ipHostNumber} %merge(\" \",\"%{cn}\")", NULL,
+	 NULL, "%{ipHostNumber}",
+	 NULL, "%{ipHostNumber} %merge(\" \",\"%{cn}\")",
 	 NULL},
 	{"hosts.byname", config_exact, FALSE, NULL,
 	 "(&(ipHostNumber=*)(cn=*))",
 	 NULL, "%{cn}",
-	 "%first(\"%{cn}\") %{ipHostNumber} %merge(\" \",\"%{cn}\")", NULL,
+	 NULL, "%{ipHostNumber} %merge(\" \",\"%{cn}\")",
 	 NULL},
 	{"mail.aliases", config_exact, FALSE, NULL,
 	 "(objectClass=nisMailAlias)",
