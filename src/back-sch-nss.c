@@ -52,16 +52,20 @@
 #include "back-sch.h"
 #include "format.h"
 
-struct backend_search_filter_config {
-	bool_t search_user;
-	bool_t search_group;
-	bool_t search_uid;
-	bool_t search_gid;
-	bool_t search_members;
-	bool_t name_set;
-	bool_t wrong_search;
-	char *name;
-};
+static int
+bvstrprefix(const struct berval *bval, const char *s)
+{
+	size_t len;
+	int c;
+
+	len = strlen(s);
+	if (len < bval->bv_len) {
+		return strncasecmp(bval->bv_val, s, len) != 0;
+	}
+
+	return 1;
+
+}
 
 static int
 bvstrcasecmp(const struct berval *bval, const char *s)
@@ -115,6 +119,14 @@ backend_search_filter_has_cn_uid(Slapi_Filter *filter, void *arg)
 		} else if ((0 == strcasecmp(filter_type, "objectClass")) &&
 			   (0 == bvstrcasecmp(bval, "shadowAccount"))) {
 			config->wrong_search = TRUE;
+#ifdef HAVE_SSS_NSS_IDMAP
+#ifdef USE_IPA_IDVIEWS
+		} else if ((0 == strcasecmp(filter_type, "ipaAnchorUUID")) &&
+			   (0 == bvstrprefix(bval, ":SID:S-"))) {
+			config->search_sid = TRUE;
+			config->name_set = TRUE;
+#endif
+#endif
 		}
 
 		if ((NULL == config->name) && config->name_set) {
@@ -127,10 +139,15 @@ backend_search_filter_has_cn_uid(Slapi_Filter *filter, void *arg)
 		}
 	}
 
+	if (config->callback != NULL) {
+		return config->callback(filter, filter_type, bval, config);
+	}
+
 	if ((config->search_uid ||
 	     config->search_gid ||
 	     config->search_user ||
-	     config->search_group) && (config->name != NULL)) {
+	     config->search_group ||
+	     config->search_sid) && (config->name != NULL)) {
 		return SLAPI_FILTER_SCAN_STOP;
 	}
 	return SLAPI_FILTER_SCAN_CONTINUE;
@@ -211,21 +228,21 @@ backend_make_user_entry_from_nsswitch_passwd(struct passwd *pwd,
 	slapi_entry_add_string(entry,
 			       "objectClass", "posixAccount");
 	slapi_entry_add_string(entry,
-			       "objectClass", "extensibleObject");
-	slapi_entry_add_string(entry,
 			       "uid", pwd->pw_name);
 	slapi_entry_attr_set_uint(entry,
 				 "uidNumber", pwd->pw_uid);
 	slapi_entry_attr_set_uint(entry,
 				 "gidNumber", pwd->pw_gid);
-	slapi_entry_add_string(entry,
-			       "gecos", pwd->pw_gecos);
 	if (strlen(pwd->pw_gecos) > 0) {
 		slapi_entry_add_string(entry,
 				       "cn", pwd->pw_gecos);
+		slapi_entry_add_string(entry,
+				       "gecos", pwd->pw_gecos);
 	} else {
 		slapi_entry_add_string(entry,
 				       "cn", pwd->pw_name);
+		slapi_entry_add_string(entry,
+				       "gecos", pwd->pw_name);
 	}
 
 	slapi_entry_add_string(entry,
@@ -240,7 +257,20 @@ backend_make_user_entry_from_nsswitch_passwd(struct passwd *pwd,
 #ifdef HAVE_SSS_NSS_IDMAP
 	rc = sss_nss_getsidbyid(pwd->pw_uid, &sid_str, &id_type);
 	if ((rc == 0) && (sid_str != NULL)) {
+#ifdef USE_IPA_IDVIEWS
+		char *anchor = NULL;
+		/* For overrides of AD users to work correctly, we need to generate
+		 * ipaAnchorUUID value so that idviews can be properly searched for the override */
+		anchor = slapi_ch_smprintf(":SID:%s", sid_str);
+		if (anchor != NULL) {
+			slapi_entry_add_string(entry, "objectClass", "ipaOverrideTarget");
+			slapi_entry_add_string(entry, "ipaAnchorUUID", anchor);
+			slapi_ch_free_string(&anchor);
+		}
+#else
+		slapi_entry_add_string(entry, "objectClass", "extensibleObject");
 		slapi_entry_add_string(entry, "ipaNTSecurityIdentifier", sid_str);
+#endif
 		free(sid_str);
 	}
 #endif
@@ -335,8 +365,6 @@ backend_make_group_entry_from_nsswitch_group(struct group *grp,
 	slapi_entry_add_string(entry,
 			       "objectClass", "posixGroup");
 	slapi_entry_add_string(entry,
-			       "objectClass", "extensibleObject");
-	slapi_entry_add_string(entry,
 			       "cn", grp->gr_name);
 	slapi_entry_attr_set_uint(entry,
 				 "gidNumber", grp->gr_gid);
@@ -352,7 +380,20 @@ backend_make_group_entry_from_nsswitch_group(struct group *grp,
 #ifdef HAVE_SSS_NSS_IDMAP
 	rc = sss_nss_getsidbyid(grp->gr_gid, &sid_str, &id_type);
 	if ((rc == 0) && (sid_str != NULL)) {
+#ifdef USE_IPA_IDVIEWS
+		char *anchor = NULL;
+		/* For overrides of AD users to work correctly, we need to generate
+		 * ipaAnchorUUID value so that idviews can be properly searched for the override */
+		anchor = slapi_ch_smprintf(":SID:%s", sid_str);
+		if (anchor != NULL) {
+			slapi_entry_add_string(entry, "objectClass", "ipaOverrideTarget");
+			slapi_entry_add_string(entry, "ipaAnchorUUID", anchor);
+			slapi_ch_free_string(&anchor);
+		}
+#else
+		slapi_entry_add_string(entry, "objectClass", "extensibleObject");
 		slapi_entry_add_string(entry, "ipaNTSecurityIdentifier", sid_str);
+#endif
 		free(sid_str);
 	}
 #endif
@@ -558,6 +599,16 @@ nsswitch_type_to_name(enum sch_search_nsswitch_t type)
 	return "(unknown)";
 }
 
+int
+backend_analyze_search_filter(Slapi_Filter *filter, struct backend_search_filter_config *config)
+{
+	int result, rc;
+	result = slapi_filter_apply(filter,
+				    backend_search_filter_has_cn_uid,
+				    config, &rc);
+	return (result != SLAPI_FILTER_SCAN_STOP) ? 1 : 0;
+}
+
 /* Check if the filter is one (like uid=<value>) that should trigger an
  * nsswitch lookup, and if it is, make a note that we should perform such a
  * lookup. */
@@ -566,15 +617,15 @@ backend_search_nsswitch(struct backend_set_data *set_data,
 			struct backend_search_cbdata *cbdata)
 {
 	int result, rc;
-	struct backend_search_filter_config config = {FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, NULL};
+	struct backend_search_filter_config config =
+		{FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, NULL, NULL, NULL};
 	struct backend_staged_search *staged = NULL;
 	char *idptr = NULL;
 	unsigned long id;
 
 	/* First, we search the filter to see if it includes a cn|uid=<value> test. */
-	result = slapi_filter_apply(cbdata->filter,
-				    backend_search_filter_has_cn_uid, &config, &rc);
-	if ((result != SLAPI_FILTER_SCAN_STOP)) {
+	result = backend_analyze_search_filter(cbdata->filter, &config);
+	if (result != 0) {
 		return;
 	}
 
@@ -624,6 +675,7 @@ backend_search_nsswitch(struct backend_set_data *set_data,
 	staged->type = cbdata->check_nsswitch;
 	staged->name = config.name; /* takes ownership */
 	staged->is_id = config.search_gid || config.search_uid;
+	staged->is_sid = config.search_sid;
 	staged->search_members = config.search_members;
 
 	staged->next = cbdata->staged;
@@ -648,6 +700,23 @@ backend_retrieve_from_nsswitch(struct backend_staged_search *staged,
 			       struct backend_search_cbdata *cbdata)
 {
 	Slapi_Entry **entries;
+
+#ifdef HAVE_SSS_NSS_IDMAP
+	if (staged->is_sid) {
+		char *name = NULL;
+		enum sss_id_type id_type;
+		/* we expect name to be a SID prefixed with :SID: */
+		int result = sss_nss_getnamebysid(staged->name+5, &name, &id_type);
+		if  (result == 0) {
+			staged->is_sid = FALSE;
+			staged->is_id = FALSE;
+
+			slapi_ch_free_string(&staged->name);
+			staged->name = slapi_ch_strdup(name);
+			free(name);
+		}
+	}
+#endif
 
 	if (((staged->type == SCH_NSSWITCH_GROUP) && staged->search_members) &&
 	    (NULL != staged->name)) {

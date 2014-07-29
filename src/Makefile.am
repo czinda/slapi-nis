@@ -78,6 +78,10 @@ schemacompat_plugin_la_SOURCES += back-sch-pam.c
 schemacompat_plugin_la_LIBADD += $(PAM_LIBS)
 endif
 
+if USE_IPA_IDVIEWS
+schemacompat_plugin_la_SOURCES += back-sch-idview.c
+endif
+
 noinst_LTLIBRARIES = dummy-nis-plugin.la
 dummy_nis_plugin_la_SOURCES = \
 	disp-nis.c \
