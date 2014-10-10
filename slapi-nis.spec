@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.53
+Version:	0.54
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -23,7 +23,7 @@ BuildRequires:	389-ds-base-devel, %{ldap_impl}-devel
 BuildRequires:	nspr-devel, nss-devel, /usr/bin/rpcgen
 %if 0%{?fedora} > 18 || 0%{?rhel} > 6
 BuildRequires:	libsss_nss_idmap-devel
-%define sss_nss_opts --with-sss-nss-idmap
+%define sss_nss_opts --with-sss-nss-idmap --with-idviews
 %else
 %define sss_nss_opts %{nil}
 %endif
@@ -85,6 +85,11 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Fri Oct 10 2014 Alexander Bokovoy <abokovoy@redhat.com> - 0.54-1
+- Add support for FreeIPA's ID views
+- Allow searching SSSD-provided users as memberUid case-insensitevly
+  Fixes bug #1130131
+
 * Tue Apr 22 2014 Nalin Dahyabhai <nalin@redhat.com> - 0.53-1
 - correct the default NIS map settings for hosts.byname and hosts.byaddr,
   from report by Rik Megens
