@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.54
+Version:	0.54.1
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -85,6 +85,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Thu Nov  6 2014 Alexander Bokovoy <abokovoy@redhat.com> - 0.54.1-1
+- support FreeIPA overrides in LDAP BIND callback
+- ignore FreeIPA override searchs outside configured schema compat subtrees
+
 * Fri Oct 10 2014 Alexander Bokovoy <abokovoy@redhat.com> - 0.54-1
 - Add support for FreeIPA's ID views
 - Allow searching SSSD-provided users as memberUid case-insensitevly
