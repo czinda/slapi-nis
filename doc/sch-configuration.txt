@@ -32,7 +32,9 @@ beneath the plugin's entry.  These attributes are recognized:
    found.
  * schema-compat-search-filter (required)
    A filter used to select which candidate entries should have new
-   entries created for them in this container.
+   entries created for them in this container.  Attributes mentioned
+   in the filter should be indexed and defined with a proper syntax and
+   equality test in the directory server schema.
  * schema-compat-entry-rdn (required)
    The RDN to give to generated entries, which will be stored as
    children of this container.
