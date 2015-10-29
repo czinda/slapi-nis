@@ -47,6 +47,9 @@ struct plugin_state {
 	/* Schema compat-specific data. */
 	struct wrapped_rwlock *pam_lock;
 	void *nss_context;
+	int use_entry_cache;
+	void *cached_entries;
+	struct wrapped_rwlock *cached_entries_lock;
 };
 
 #endif

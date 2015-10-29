@@ -16,6 +16,13 @@ look like this:
   nsslapd-version: 0.0
   nsslapd-pluginvendor: redhat.com
   nsslapd-plugindescription: Schema Compatibility Plugin
+  slapi-entry-cache: 1
+
+The only optional attribute is 'slapi-entry-cache' (default to 1)
+controls whether the plugin should use an entry cache for outstanding
+query requests. The entry cache is an optimization technique to
+help reduce memory pressure during parallel requests. Specify 0 to disable
+an entry cache.
 
 Configuration for individual sets should be stored in entries directly
 beneath the plugin's entry.  These attributes are recognized:

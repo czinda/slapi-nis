@@ -63,6 +63,24 @@ struct backend_staged_search {
 	Slapi_Entry **entries;
 };
 
+/* Entry to be send to clients is cached to allow multiple threads to re-use results.
+ */
+struct cached_entry {
+	Slapi_Entry *entry;
+	PRInt32 refcount;
+	bool_t not_cached;
+};
+
+/* list of entries to actually send, sorted as a linked list
+ * Entries are references to the ones stored in a cache
+ * Before sending them out one needs to refcount the entry
+ */
+struct entries_to_send {
+	struct entries_to_send *next;
+	struct entries_to_send *prev;
+	struct cached_entry *entry;
+};
+
 /* Intercept a search request, and if it belongs to one of our compatibility
  * trees, answer from our cache before letting the default database have a
  * crack at it. */
@@ -88,6 +106,8 @@ struct backend_search_cbdata {
 	int n_entries;
 	struct backend_staged_search *staged;
 	struct backend_staged_search *cur_staged;
+	struct entries_to_send *entries_head;
+	struct entries_to_send *entries_tail;
 };
 
 struct backend_search_filter_config {

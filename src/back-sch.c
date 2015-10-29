@@ -32,6 +32,7 @@
 
 #ifdef HAVE_DIRSRV_SLAPI_PLUGIN_H
 #include <nspr.h>
+#include <plhash.h>
 #include <nss.h>
 #include <dirsrv/slapi-plugin.h>
 #else
@@ -52,6 +53,9 @@
 #include "plugin.h"
 #include "map.h"
 #include "back-sch.h"
+
+static void
+backend_entries_to_return_push(struct backend_search_cbdata *cbdata, Slapi_Entry *e);
 
 #define SCH_CONTAINER_CONFIGURATION_FILTER "(&(" SCH_CONTAINER_CONFIGURATION_GROUP_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_BASE_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_FILTER_ATTR "=*)(" SCH_CONTAINER_CONFIGURATION_RDN_ATTR "=*))"
 
@@ -996,7 +1000,7 @@ backend_search_entry_cb(const char *domain, const char *map, bool_t secure,
 			void *backend_data, void *cb_data)
 {
 	Slapi_DN *sdn;
-	Slapi_Entry *entry;
+	Slapi_Entry *entry = NULL; /* prevent to free an uninitialized entry */
 	Slapi_Attr *attr = NULL;
 	struct backend_search_cbdata *cbdata;
 	struct backend_entry_data *entry_data;
@@ -1052,8 +1056,7 @@ backend_search_entry_cb(const char *domain, const char *map, bool_t secure,
 			slapi_entry_delete_string(entry, "objectClass", "ipaOverrideTarget");
 		}
 #endif
-		slapi_send_ldap_search_entry(cbdata->pb, entry, NULL,
-					     cbdata->attrs, cbdata->attrsonly);
+		backend_entries_to_return_push(cbdata, entry);
 		cbdata->n_entries++;
 
 		if (entry != entry_data->e) {
@@ -1070,7 +1073,7 @@ backend_search_set_cb(const char *group, const char *set, bool_t flag,
 {
 	struct backend_search_cbdata *cbdata;
 	struct backend_set_data *set_data;
-	Slapi_Entry *set_entry;
+	Slapi_Entry *set_entry = NULL ; /* prevent to free an uninitialized entry */
 	int result, n_entries;
 	int n_entries_without_nsswitch;
 	const char *ndn;
@@ -1124,12 +1127,11 @@ backend_search_set_cb(const char *group, const char *set, bool_t flag,
 							 set_data->common.group, set_entry);
 			}
 #endif
-			slapi_send_ldap_search_entry(cbdata->pb, set_entry,
-						     NULL, cbdata->attrs,
-						     cbdata->attrsonly);
+			backend_entries_to_return_push(cbdata, set_entry);
 			cbdata->n_entries++;
 			break;
 		}
+
 		slapi_entry_free(set_entry);
 	}
 
@@ -1244,7 +1246,7 @@ backend_search_group_cb(const char *group, void *cb_data)
 {
 	struct backend_search_cbdata *cbdata;
 	Slapi_DN *group_dn;
-	Slapi_Entry *group_entry;
+	Slapi_Entry *group_entry = NULL; /* prevent to free an uninitialized entry */
 	int result, n_maps;
 
 	cbdata = cb_data;
@@ -1279,12 +1281,11 @@ backend_search_group_cb(const char *group, void *cb_data)
 				idview_process_overrides(cbdata, NULL, NULL, group, group_entry);
 			}
 #endif
-			slapi_send_ldap_search_entry(cbdata->pb, group_entry,
-						     NULL, cbdata->attrs,
-						     cbdata->attrsonly);
+			backend_entries_to_return_push(cbdata, group_entry);
 			cbdata->n_entries++;
 			break;
 		}
+
 		slapi_entry_free(group_entry);
 	}
 
@@ -1341,6 +1342,138 @@ backend_sch_scope_as_string(int scope)
 #endif
 	}
 	return "";
+}
+
+/* The entries are pushed (added) at the end of the list
+ * so that they will be send in the head->tail order
+ */
+static void
+backend_entries_to_return_push(struct backend_search_cbdata *cbdata, Slapi_Entry *e)
+{
+	struct entries_to_send *e_to_send = NULL;
+	struct cached_entry *entry = NULL;
+	bool_t dont_cache = FALSE;
+	PLHashTable* ht = (PLHashTable*) cbdata->state->cached_entries;
+
+	if ((cbdata == NULL) || (e == NULL)) return;
+
+	e_to_send = (struct entries_to_send *) slapi_ch_calloc(1, sizeof(struct entries_to_send));
+
+	dont_cache = cbdata->state->use_entry_cache ? FALSE : TRUE;
+
+	if (!wrap_rwlock_wrlock(cbdata->state->cached_entries_lock)) {
+		entry = PL_HashTableLookup(ht, slapi_entry_get_ndn(e));
+		if (entry != NULL) {
+			/* There is an entry in the hash table but is it the same? */
+			char *e_modifyTimestamp = slapi_entry_attr_get_charptr(e, "modifyTimestamp");
+			char *entry_modifyTimestamp = slapi_entry_attr_get_charptr(entry->entry, "modifyTimestamp");
+			unsigned long e_usn = slapi_entry_attr_get_ulong(e, "entryUSN");
+			unsigned long entry_usn = slapi_entry_attr_get_ulong(entry->entry, "entryUSN");
+			int res = -1;
+
+			/* Our comparison strategy is following:
+			 * - compare modifyTimestamp values first,
+			 * - if they are the same (modifyTimestamp in slapi-nis is down to a second precision),
+			 *   compare entryUSN values if they exist
+			 * - default to not using the cached entry to be on safe side if both comparisons don't
+			 *   give us a definite answer */
+			if ((e_modifyTimestamp != NULL) && (entry_modifyTimestamp != NULL)) {
+				res = strncmp(e_modifyTimestamp, entry_modifyTimestamp, strlen(e_modifyTimestamp));
+			}
+
+			if ((res == 0) && ((e_usn != 0) && (entry_usn != 0))) {
+				res = e_usn != entry_usn ? 1 : 0;
+			}
+
+			if (res != 0) {
+				/* Cached entry is different, evict it from the hash table */
+				(void) PL_HashTableRemove(ht, slapi_entry_get_ndn(entry->entry));
+
+				/* We don't want to clear the entry because it is still in use by other thread.
+				 * Instead, we'll insert new entry into hash table, let the linked list in other
+				 * search to remove the entry itself, but mark it as non-cached. */
+				entry->not_cached = TRUE;
+				entry = NULL;
+			} else {
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+					cbdata->state->plugin_desc->spd_id,
+					"referenced entry [%s], USNs: %ld vs %ld, [%s] vs [%s]\n",
+					slapi_entry_get_ndn(e), e_usn, entry_usn, e_modifyTimestamp, entry_modifyTimestamp);
+				/* It is the same entry, reference it for us */
+				(void) PR_AtomicIncrement(&entry->refcount);
+			}
+
+			if (e_modifyTimestamp != NULL)
+				slapi_ch_free_string(&e_modifyTimestamp);
+			if (entry_modifyTimestamp != NULL)
+				slapi_ch_free_string(&entry_modifyTimestamp);
+		}
+
+		if (entry == NULL) {
+			/* no cached entry for this DN */
+			entry = (struct cached_entry *) slapi_ch_calloc(1, sizeof(struct cached_entry));
+			entry->entry = slapi_entry_dup(e);
+			entry->not_cached = FALSE;
+			(void) PR_AtomicSet(&entry->refcount, 1);
+			if ((ht != NULL) && (entry->entry != NULL) && (!dont_cache)) {
+				(void) PL_HashTableAdd(ht, slapi_entry_get_ndn(entry->entry), entry);
+			}
+		}
+
+		wrap_rwlock_unlock(cbdata->state->cached_entries_lock);
+	}
+
+	e_to_send->entry = entry;
+	if (cbdata->entries_tail == NULL) {
+		/* First entry in that list */
+		cbdata->entries_tail = e_to_send;
+		cbdata->entries_head = e_to_send;
+	} else {
+		cbdata->entries_tail->next = e_to_send;
+		cbdata->entries_tail = e_to_send;
+	}
+}
+
+static void
+backend_send_mapped_entries(struct backend_search_cbdata *cbdata)
+{
+	struct entries_to_send *e_to_send, *next;
+	PLHashTable* ht = NULL;
+	int i = 0;
+	PRInt32 count;
+
+	if (cbdata == NULL) return;
+	ht = (PLHashTable*) cbdata->state->cached_entries;
+
+	/* iterate from head->tail sending the stored entries */
+	for (e_to_send = cbdata->entries_head, i = 0; e_to_send != NULL; i++) {
+		next = e_to_send->next;
+		if (e_to_send->entry->refcount > 0) {
+			slapi_send_ldap_search_entry(cbdata->pb, e_to_send->entry->entry, NULL,
+						     cbdata->attrs, cbdata->attrsonly);
+
+			/* Clean up entry only if there is no reference to it any more in any outstanding request */
+			wrap_rwlock_wrlock(cbdata->state->cached_entries_lock);
+			count = PR_AtomicDecrement(&e_to_send->entry->refcount);
+			if (count == 0) {
+				if (!e_to_send->entry->not_cached) {
+					(void) PL_HashTableRemove(ht, slapi_entry_get_ndn(e_to_send->entry->entry));
+				}
+				/* free this returned entry */
+				slapi_entry_free(e_to_send->entry->entry);
+				e_to_send->entry->entry = NULL;
+				slapi_ch_free((void **) &e_to_send->entry);
+				e_to_send->entry = NULL;
+			}
+			wrap_rwlock_unlock(cbdata->state->cached_entries_lock);
+		}
+
+		/* Otherwise only free list item */
+		slapi_ch_free((void **) &e_to_send);
+		e_to_send = next;
+	}
+	cbdata->entries_head = NULL;
+	cbdata->entries_tail = NULL;
 }
 
 static int
@@ -1443,6 +1576,8 @@ backend_search_cb(Slapi_PBlock *pb)
 				cbdata.state->plugin_desc->spd_id,
 				"unable to acquire read lock\n");
 	}
+	/* Return existing collected entries */
+	backend_send_mapped_entries(&cbdata);
 	wrap_dec_call_level();
 #ifdef USE_NSSWITCH
 	/* If during search of some sets we staged additional lookups, perform them. */
@@ -1525,6 +1660,8 @@ backend_search_cb(Slapi_PBlock *pb)
 		if (map_rdlock() == 0) {
 			map_data_foreach_domain(cbdata.state, backend_search_group_cb, &cbdata);
 			map_unlock();
+			/* Return newly acquired entries */
+			backend_send_mapped_entries(&cbdata);
 		} else {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					cbdata.state->plugin_desc->spd_id,
