@@ -175,7 +175,7 @@ idview_process_overrides(struct backend_search_cbdata *cbdata,
 				/* Replace the attribute's value with the override or
 				 * add an override value if the attribute didn't exist */
 				result = slapi_entry_attr_find(entry, override_type, &sattr);
-				if (result == 1) {
+				if (result == 0) {
 					result = slapi_entry_attr_delete(entry, override_type);
 				}
 				result = slapi_attr_get_valueset(override_attr, &override_valueset);
