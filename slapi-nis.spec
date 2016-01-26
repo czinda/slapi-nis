@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.54.2
+Version:	0.55
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -85,6 +85,11 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue Jan 26 2016 Alexander Bokovoy <abokovoy@redhat.com> - 0.55-1
+- Support external members of IPA groups in schema compat
+- Support bind over ID overrides when uid is not overridden
+- Populate schema compat trees in parallel to LDAP server startup
+
 * Thu Mar 26 2015 Alexander Bokovoy <abokovoy@redhat.com> - 0.54.2-1
 - CVE-2015-0283 slapi-nis: infinite loop in getgrnam_r() and getgrgid_r()
 - Make sure nss_sss.so.2 module is used directly
