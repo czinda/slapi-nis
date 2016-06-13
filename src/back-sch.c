@@ -54,6 +54,8 @@
 #include "map.h"
 #include "back-sch.h"
 
+backend_extop_handlers_t extop_handlers[] = {{EXTOP_PASSWD_OID, (IFP) backend_passwdmod_extop},
+					    {NULL, NULL}};
 static void
 backend_entries_to_return_push(struct backend_search_cbdata *cbdata, Slapi_Entry *e);
 
@@ -2223,6 +2225,191 @@ done_with_lock:
 	return ret;
 }
 
+/* This callback handles EXTOP_PASSWD_OID "1.3.6.1.4.1.4203.1.11.1"
+ * If the extop defines a USERID, it sets SLAPI_TARGET_SDN to
+ * the reverse mapping of the USERID.
+ *
+ * If it is not possible to retrieve USERID in the ber
+ * then value of SLAPI_TARGET_SDN is unchanged.
+ *
+ * Else the value of SLAPI_TARGET_SDN is freed and replaced
+ * either by the USERID or the reverse mapping of USERID (if it exists)
+ */
+static int
+backend_passwdmod_extop(Slapi_PBlock *pb)
+{
+	struct backend_entry_data *data;
+	struct plugin_state *state;
+	Slapi_DN *sdn = NULL;
+	char *extopdn;
+	char *ndn;
+	const char *entry_group = NULL;
+	const char *entry_set = NULL;
+	struct berval	*extop_value = NULL;
+	BerElement	*ber = NULL;
+	ber_tag_t	tag = 0;
+        ber_len_t	len = (ber_len_t) -1;
+
+	if (wrap_get_call_level() > 0) {
+		return 0;
+	}
+
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	if (state->ready_to_serve == 0) {
+		/* No data to serve yet */
+		goto free_and_return;
+	}
+	/* Retrieve the original DN from the ber request */
+	/* Get the ber value of the extended operation */
+	slapi_pblock_get(pb, SLAPI_EXT_OP_REQ_VALUE, &extop_value);
+	if (!BV_HAS_DATA(extop_value)) {
+		goto free_and_return;
+	}
+
+        if ((ber = ber_init(extop_value)) == NULL) {
+		goto free_and_return;
+	}
+
+	/* Format of request to parse
+	 *
+	 * PasswdModifyRequestValue ::= SEQUENCE {
+	 * userIdentity    [0]  OCTET STRING OPTIONAL
+	 * oldPasswd       [1]  OCTET STRING OPTIONAL
+	 * newPasswd       [2]  OCTET STRING OPTIONAL }
+	 *
+	 * The request value field is optional. If it is
+	 * provided, at least one field must be filled in.
+	 */
+
+	/* ber parse code */
+	if ( ber_scanf( ber, "{") == LBER_ERROR ) {
+		/* The request field wasn't provided.  We'll
+		 * now try to determine the userid and verify
+		 * knowledge of the old password via other
+		 * means.
+		 */
+		goto free_and_return;
+	} else {
+		tag = ber_peek_tag( ber, &len);
+	}
+
+	/* identify userID field by tags */
+	if (tag == LDAP_EXTOP_PASSMOD_TAG_USERID ) {
+
+		if ( ber_scanf( ber, "a", &extopdn) == LBER_ERROR ) {
+			slapi_ch_free_string(&extopdn);
+			goto free_and_return;
+		}
+
+                slapi_log_error(SLAPI_LOG_PLUGIN, "backend_passwdmod_extop",
+			"extopdn = %s\n", extopdn ? extopdn : "<unknown>" );
+
+		/* Free the current target_DN */
+		slapi_pblock_get(pb, SLAPI_TARGET_SDN, &sdn);
+		if (sdn) {
+			const char *olddn;
+			olddn = slapi_sdn_get_ndn(sdn);
+			slapi_log_error(SLAPI_LOG_PLUGIN, "backend_passwdmod_extop",
+							  "olddn = %s (unknown expected)\n", olddn ? olddn : "<unknown>" );
+			slapi_sdn_free(&sdn);
+		}
+
+		/* replace it with the one in the extop req*/
+		sdn = slapi_sdn_new_dn_byref(extopdn);
+		slapi_pblock_set(pb, SLAPI_TARGET_SDN, sdn);
+	} else {
+		/* we can not retrieve the USERID */
+		goto free_and_return;
+	}
+
+	wrap_inc_call_level();
+	if (map_rdlock() != 0) {
+		slapi_log_error(SLAPI_LOG_FATAL, state->plugin_desc->spd_id,
+				"backend_passwdmod_extop unable to acquire read lock\n");
+		wrap_dec_call_level();
+		goto free_and_return;
+	}
+	backend_locate(pb, &data, &entry_group, &entry_set);
+	if (data != NULL) {
+		/* If there is a mapping to a real entry
+		 * ndn will contains its DN
+		 */
+		if (slapi_sdn_get_ndn(data->original_entry_dn)) {
+			ndn = slapi_ch_strdup(slapi_sdn_get_ndn(data->original_entry_dn));
+		} else {
+			ndn = NULL;
+		}
+		slapi_log_error(SLAPI_LOG_PLUGIN, "backend_passwdmod_extop",
+				"reverse mapped dn = %s\n", ndn ? ndn : "<unknown>" );
+
+		/* the rest does not require to hold the map lock */
+		map_unlock();
+		wrap_dec_call_level();
+
+		if (ndn) {
+			/* replace the TARGET_SDN by the one found in the map
+			 * This is the responsibility of the extop to free it
+			 */
+			slapi_pblock_get(pb, SLAPI_TARGET_SDN, &sdn);
+			if (sdn != NULL) {
+				slapi_sdn_free(&sdn);
+			}
+			sdn = slapi_sdn_new_dn_byref(ndn);
+			slapi_pblock_set(pb, SLAPI_TARGET_SDN, (void*) sdn);
+		}
+	} else {
+		/* no mapping entry to real entry, this is fine */
+		map_unlock();
+		wrap_dec_call_level();
+	}
+
+free_and_return:
+
+	if ( ber != NULL ){
+		ber_free(ber, 1);
+		ber = NULL;
+	}
+	return 0;
+}
+static int
+backend_extop_cb(Slapi_PBlock *pb)
+{
+	struct plugin_state *state;
+	int ret;
+	int i;
+	char *oid = NULL;
+	IFP fct = NULL;
+
+	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+	if (state->ready_to_serve == 0) {
+		/* No data to serve yet */
+		return 0;
+	}
+
+	/* First check this is a supported OID (for slapi-nis) */
+	if ( slapi_pblock_get( pb, SLAPI_EXT_OP_REQ_OID, &oid ) != 0 )
+	{
+		slapi_log_error( SLAPI_LOG_FATAL, state->plugin_desc->spd_id, "Could not get OID from request\n" );
+		return 0;
+	}
+
+	for (i = 0; extop_handlers[i].oid != NULL; i++) {
+		if (strcmp( oid, extop_handlers[i].oid) == 0 ) {
+			fct = extop_handlers[i].extop_fct;
+			break;
+		}
+	}
+
+	if (fct) {
+		ret = fct(pb);
+		if (ret) {
+			slapi_log_error( SLAPI_LOG_FATAL, "backend_extop_cb",
+				 "pre-extop for %s failed %d\n", oid, ret );
+		}
+	}
+	return (ret);
+}
+
 static int
 backend_compare_cb(Slapi_PBlock *pb)
 {
@@ -2284,6 +2471,24 @@ void
 backend_shutdown(struct plugin_state *state)
 {
     backend_shr_shutdown(state);
+}
+
+#ifndef SLAPI_PLUGIN_PRE_EXTOP_FN
+#define SLAPI_PLUGIN_PRE_EXTOP_FN  413
+#endif
+int
+backend_init_extop(Slapi_PBlock *pb, struct plugin_state *state)
+{
+	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			"hooking up extop callbacks\n");
+	/* Intercept extended operation requests */
+	if (slapi_pblock_set(pb, SLAPI_PLUGIN_PRE_EXTOP_FN,
+			     backend_extop_cb) != 0) {
+		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+				"error hooking up pre extop callback\n");
+		return -1;
+	}
+	return 0;
 }
 
 int
