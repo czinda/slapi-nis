@@ -54,6 +54,7 @@
 #include "map.h"
 #include "back-sch.h"
 
+static int backend_passwdmod_extop(Slapi_PBlock *pb);
 backend_extop_handlers_t extop_handlers[] = {{EXTOP_PASSWD_OID, (IFP) backend_passwdmod_extop},
 					    {NULL, NULL}};
 static void
