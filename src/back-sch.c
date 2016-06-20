@@ -2376,7 +2376,7 @@ static int
 backend_extop_cb(Slapi_PBlock *pb)
 {
 	struct plugin_state *state;
-	int ret;
+	int ret = 0;
 	int i;
 	char *oid = NULL;
 	IFP fct = NULL;
