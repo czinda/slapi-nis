@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.56
+Version:	0.56.1
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
@@ -85,6 +85,10 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Sun Aug 07 2016 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.1-1
+- Support querying external users by UPN alias
+- Don't clobber target of the pblock for ID views
+
 * Mon Jun 20 2016 Alexander Bokovoy <abokovoy@redhat.com> - 0.56-1
 - Add priming thread to populate the map cache without blocking the DS
 - Add support for changing passwords for users from a primary tree
