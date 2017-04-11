@@ -10,4 +10,4 @@ alternate view of entries stored in part of the DIT, optionally adding,
 dropping, or renaming attribute values, and optionally retrieving values
 for attributes from multiple entries in the tree.
 
-This project is hosted at http://slapi-nis.fedorahosted.org/.
+This project is hosted at https://pagure.io/slapi-nis/.
