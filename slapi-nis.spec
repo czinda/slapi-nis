@@ -11,7 +11,7 @@
 
 Name:		slapi-nis
 Version:	0.56.1
-Release:	1%{?dist}
+Release:	2%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 Group:		System Environment/Daemons
 License:	GPLv2
@@ -19,7 +19,7 @@ URL:		http://slapi-nis.fedorahosted.org/
 Source0:	https://fedorahosted.org/releases/s/l/slapi-nis/slapi-nis-%{version}.tar.gz
 #Source1:	https://fedorahosted.org/releases/s/l/slapi-nis/slapi-nis-%{version}.tar.gz.sig
 BuildRoot:	%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
-BuildRequires:	389-ds-base-devel > 1.3.5.6, %{ldap_impl}-devel
+BuildRequires:	389-ds-base-devel >= 1.3.5.6, %{ldap_impl}-devel
 BuildRequires:	nspr-devel, nss-devel, /usr/bin/rpcgen
 %if 0%{?fedora} > 18 || 0%{?rhel} > 6
 BuildRequires:	libsss_nss_idmap-devel
@@ -39,6 +39,7 @@ BuildRequires:	libtirpc-devel
 %if 0%{?rhel} > 0 && 0%{?rhel} < 7
 ExclusiveArch:	x86_64 %{ix86}
 %endif
+Requires: 389-ds-base >= 1.3.5.6
 
 %description
 This package provides two plugins for Red Hat and 389 Directory Server.
@@ -85,22 +86,36 @@ rm -rf $RPM_BUILD_ROOT
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
-* Sun Aug 07 2016 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.1-1
+* Sat Feb 11 2017 Fedora Release Engineering <releng@fedoraproject.org> - 0.56.1-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_26_Mass_Rebuild
+
+* Mon Aug 08 2016 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.1-1
 - Support querying external users by UPN alias
 - Don't clobber target of the pblock for ID views
 
+* Mon Jun 20 2016 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.0-2
+- Updated upstream tarball
+
 * Mon Jun 20 2016 Alexander Bokovoy <abokovoy@redhat.com> - 0.56-1
-- Add priming thread to populate the map cache without blocking the DS
 - Add support for changing passwords for users from a primary tree
   - requires DS 1.3.5.6 or later
+
+* Mon May 30 2016 Alexander Bokovoy <abokovoy@redhat.com> - 0.55-3
+- Add support to properly shutdown priming cache from RHEL 7.2.4
+
+* Fri Feb 05 2016 Fedora Release Engineering <releng@fedoraproject.org> - 0.55-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_24_Mass_Rebuild
 
 * Tue Jan 26 2016 Alexander Bokovoy <abokovoy@redhat.com> - 0.55-1
 - Support external members of IPA groups in schema compat
 - Support bind over ID overrides when uid is not overridden
 - Populate schema compat trees in parallel to LDAP server startup
 
+* Fri Jun 19 2015 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.54.2-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_23_Mass_Rebuild
+
 * Thu Mar 26 2015 Alexander Bokovoy <abokovoy@redhat.com> - 0.54.2-1
-- CVE-2015-0283 slapi-nis: infinite loop in getgrnam_r() and getgrgid_r()
+- CVE-2015-0283 slapi-nis: infinite loop in getgrnam_r() and getgrgid_r() (#1206049)
 - Make sure nss_sss.so.2 module is used directly
 - Allow building slapi-nis with ID views against 389-ds-base from RHEL7.0/CentOS7.0 releases
 
@@ -112,6 +127,12 @@ rm -rf $RPM_BUILD_ROOT
 - Add support for FreeIPA's ID views
 - Allow searching SSSD-provided users as memberUid case-insensitevly
   Fixes bug #1130131
+
+* Mon Aug 18 2014 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.53-3
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_21_22_Mass_Rebuild
+
+* Sun Jun 08 2014 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.53-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_21_Mass_Rebuild
 
 * Tue Apr 22 2014 Nalin Dahyabhai <nalin@redhat.com> - 0.53-1
 - correct the default NIS map settings for hosts.byname and hosts.byaddr,
