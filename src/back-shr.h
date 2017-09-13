@@ -22,6 +22,22 @@
 #ifndef back_shr_h
 #define back_shr_h
 
+#define DEBUG_MAP_LOCK 0
+#define MAP_MONITOR_DISABLED 0
+#define MAP_MONITOR_ENABLED 1
+
+#define MAP_RWLOCK_UNINIT 3
+#define MAP_WLOCK_HELD    2
+#define MAP_RLOCK_HELD    1
+#define MAP_RWLOCK_FREE   0
+int  rw_monitor_enabled(void);
+int  get_plugin_monitor_status(void);
+void set_plugin_monitor_status(int lock_status);
+int  get_plugin_monitor_count(void);
+void set_plugin_monitor_count(int lock_count);
+void init_map_lock(void);
+
+
 struct plugin_state;
 
 void backend_shr_free_server_name(struct plugin_state *state, char *master);

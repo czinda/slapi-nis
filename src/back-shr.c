@@ -2866,3 +2866,97 @@ backend_shr_internal_postop_init(Slapi_PBlock *pb, struct plugin_state *state)
 	}
 	return 0;
 }
+
+static unsigned int thread_dummy;
+static unsigned int thread_plugin_lock_status;
+static int thread_plugin_lock_count;
+
+void
+init_map_lock(void)
+{
+    /* The plugin lock is initialized as free */
+    slapi_log_error(SLAPI_LOG_FATAL, "init_plugin_lock",
+            "thread_id = %p\n", PR_GetCurrentThread());
+
+    PR_NewThreadPrivateIndex (&thread_dummy, NULL);
+    PR_NewThreadPrivateIndex(&thread_plugin_lock_status, NULL);
+    PR_NewThreadPrivateIndex(&thread_plugin_lock_count, NULL);
+
+    slapi_log_error(SLAPI_LOG_FATAL, "init_plugin_lock",
+            "thread_plugin_lock_status = %d\n", thread_plugin_lock_status);
+    slapi_log_error(SLAPI_LOG_FATAL, "init_map_lock",
+            "thread_plugin_lock_count = %d\n", thread_plugin_lock_count);
+}
+
+int
+rw_monitor_enabled(void)
+{
+    if (thread_plugin_lock_status)
+        return (int) MAP_MONITOR_ENABLED;
+    else
+        return (int) MAP_MONITOR_DISABLED;
+}
+
+int
+get_plugin_monitor_status(void)
+{
+    int ret;
+
+    if (thread_plugin_lock_status)
+        ret = (int) PR_GetThreadPrivate(thread_plugin_lock_status);
+    else
+        ret = (int) MAP_RWLOCK_UNINIT;
+#if DEBUG_MAP_LOCK
+    slapi_log_error(SLAPI_LOG_FATAL, "get_plugin_monitor_status",
+            "lock_status = %d (%p)\n", ret, PR_GetCurrentThread());
+#endif
+    return ret;
+}
+
+void
+set_plugin_monitor_status(int lock_status)
+{
+#if DEBUG_MAP_LOCK
+    slapi_log_error(SLAPI_LOG_FATAL, "set_plugin_monitor_status",
+            "lock_status = %d --> %d (%p)\n", get_plugin_monitor_status(), (int) lock_status, PR_GetCurrentThread());
+#endif
+
+    if (thread_plugin_lock_status)
+        PR_SetThreadPrivate(thread_plugin_lock_status, (void *) lock_status);
+    else
+        PR_SetThreadPrivate(thread_plugin_lock_status, (void *) MAP_RWLOCK_UNINIT);
+
+
+}
+
+int
+get_plugin_monitor_count(void)
+{
+    int ret;
+
+    if (thread_plugin_lock_count)
+        ret = (int) PR_GetThreadPrivate(thread_plugin_lock_count);
+    else
+        ret = (int) MAP_RWLOCK_UNINIT;
+#if DEBUG_MAP_LOCK
+    slapi_log_error(SLAPI_LOG_FATAL, "get_plugin_monitor_count",
+            "lock_count = %d (%p)\n", ret, PR_GetCurrentThread());
+#endif
+    return ret;
+}
+
+void
+set_plugin_monitor_count(int lock_count)
+{
+#if DEBUG_MAP_LOCK
+    slapi_log_error(SLAPI_LOG_FATAL, "set_plugin_monitor_count",
+            "lock_count = %d --> %d (%p)\n", get_plugin_monitor_count(), (int) lock_count, PR_GetCurrentThread());
+#endif
+
+    if (thread_plugin_lock_count)
+        PR_SetThreadPrivate(thread_plugin_lock_count, (void *) lock_count);
+    else
+        PR_SetThreadPrivate(thread_plugin_lock_count, (void *) MAP_RWLOCK_UNINIT);
+
+
+}
