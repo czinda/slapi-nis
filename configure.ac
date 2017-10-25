@@ -361,8 +361,13 @@ if test "x$use_nsswitch" != xno ; then
 			SSS_NSS_IDMAP_LIBS=
 		fi
 	fi
+
 	AC_SUBST(SSS_NSS_IDMAP_CFLAGS)
 	AC_SUBST(SSS_NSS_IDMAP_LIBS)
+	AC_CHECK_LIB(sss_nss_idmap,sss_nss_getpwnam_timeout)
+	if test "x$ac_cv_lib_sss_nss_idmap_sss_nss_getpwnam_timeout" = xyes ; then
+		AC_DEFINE(USE_SSS_NSS_TIMEOUT,1,[Use extended NSS API provided by SSSD])
+	fi
 
 	if test "x$use_pam" != xno ; then
 		AC_CHECK_HEADERS(security/pam_appl.h)
@@ -384,6 +389,7 @@ if test "x$use_nsswitch" != xno ; then
 	fi
 	AC_DEFINE(USE_NSSWITCH,1,[Use nsswitch API to lookup users and groups not found in the LDAP tree])
 fi
+AM_CONDITIONAL([USE_SSS_NSS_TIMEOUT], [test "x$ac_cv_lib_sss_nss_idmap_sss_nss_getpwnam_timeout" = xyes])
 
 use_idviews=true
 AC_ARG_WITH(idviews,
