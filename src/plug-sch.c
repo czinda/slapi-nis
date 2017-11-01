@@ -104,6 +104,7 @@ plugin_startup(Slapi_PBlock *pb)
 	struct plugin_state *state;
 	Slapi_Entry *plugin_entry = NULL;
 	Slapi_DN *pluginsdn = NULL;
+	unsigned int nss_timeout = 10000;
 
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
 	slapi_pblock_get(pb, SLAPI_TARGET_SDN, &pluginsdn);
@@ -130,7 +131,13 @@ plugin_startup(Slapi_PBlock *pb)
 		state->use_entry_cache = backend_shr_get_vattr_boolean(state, plugin_entry,
 									"slapi-entry-cache",
 									1);
+		nss_timeout = backend_shr_get_vattr_uint(state, plugin_entry,
+							 "slapi-nss-timeout",
+							 10000);
+
 	}
+	backend_nss_set_timeout(state->nss_context, nss_timeout);
+
 	state->cached_entries_lock = wrap_new_rwlock();
 	wrap_rwlock_wrlock(state->cached_entries_lock);
 	state->cached_entries = PL_NewHashTable(0, PL_HashString, PL_CompareStrings, PL_CompareValues, 0, 0);

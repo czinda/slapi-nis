@@ -28,7 +28,6 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
-#include <dlfcn.h>
 #include <errno.h>
 #include <pwd.h>
 #include <grp.h>
@@ -52,6 +51,7 @@
 #include "map.h"
 #include "back-sch.h"
 #include "format.h"
+#include "back-sch-nss.h"
 
 static int
 bvstrprefix(const struct berval *bval, const char *s)
@@ -294,143 +294,6 @@ backend_make_user_entry_from_nsswitch_passwd(struct passwd *pwd,
 	return entry;
 }
 
-/* Possible results of lookup using a nss_* function.
- * Note: don't include nss.h as its path gets overriden by NSS library */
-enum nss_status
-{
-  NSS_STATUS_TRYAGAIN = -2,
-  NSS_STATUS_UNAVAIL,
-  NSS_STATUS_NOTFOUND,
-  NSS_STATUS_SUCCESS,
-  NSS_STATUS_RETURN
-};
-
-struct nss_ops_ctx {
-	void *dl_handle;
-
-	enum nss_status (*getpwnam_r)(const char *name, struct passwd *result,
-			  char *buffer, size_t buflen, int *errnop);
-	enum nss_status (*getpwuid_r)(uid_t uid, struct passwd *result,
-			  char *buffer, size_t buflen, int *errnop);
-	enum nss_status (*setpwent)(void);
-	enum nss_status (*getpwent_r)(struct passwd *result,
-			  char *buffer, size_t buflen, int *errnop);
-	enum nss_status (*endpwent)(void);
-
-	enum nss_status (*getgrnam_r)(const char *name, struct group *result,
-			  char *buffer, size_t buflen, int *errnop);
-	enum nss_status (*getgrgid_r)(gid_t gid, struct group *result,
-			  char *buffer, size_t buflen, int *errnop);
-	enum nss_status (*setgrent)(void);
-	enum nss_status (*getgrent_r)(struct group *result,
-			  char *buffer, size_t buflen, int *errnop);
-	enum nss_status (*endgrent)(void);
-
-	enum nss_status (*initgroups_dyn)(const char *user, gid_t group,
-			      long int *start, long int *size,
-			      gid_t **groups, long int limit,
-			      int *errnop);
-};
-
-void backend_nss_init_context(struct nss_ops_ctx **nss_context)
-{
-	struct nss_ops_ctx *ctx = NULL;
-
-	if (nss_context == NULL) {
-		return;
-	}
-
-	ctx = calloc(1, sizeof(struct nss_ops_ctx));
-
-	*nss_context = ctx;
-	if (ctx == NULL) {
-		return;
-	}
-
-	ctx->dl_handle = dlopen("libnss_sss.so.2", RTLD_NOW);
-	if (ctx->dl_handle == NULL) {
-		goto fail;
-	}
-
-	ctx->getpwnam_r = dlsym(ctx->dl_handle, "_nss_sss_getpwnam_r");
-	if (ctx->getpwnam_r == NULL) {
-		goto fail;
-	}
-
-	ctx->getpwuid_r = dlsym(ctx->dl_handle, "_nss_sss_getpwuid_r");
-	if (ctx->getpwuid_r == NULL) {
-		goto fail;
-	}
-
-	ctx->setpwent = dlsym(ctx->dl_handle, "_nss_sss_setpwent");
-	if (ctx->setpwent == NULL) {
-		goto fail;
-	}
-
-	ctx->getpwent_r = dlsym(ctx->dl_handle, "_nss_sss_getpwent_r");
-	if (ctx->getpwent_r == NULL) {
-		goto fail;
-	}
-
-	ctx->endpwent = dlsym(ctx->dl_handle, "_nss_sss_endpwent");
-	if (ctx->endpwent == NULL) {
-		goto fail;
-	}
-
-	ctx->getgrnam_r = dlsym(ctx->dl_handle, "_nss_sss_getgrnam_r");
-	if (ctx->getgrnam_r == NULL) {
-		goto fail;
-	}
-
-	ctx->getgrgid_r = dlsym(ctx->dl_handle, "_nss_sss_getgrgid_r");
-	if (ctx->getgrgid_r == NULL) {
-		goto fail;
-	}
-
-	ctx->setgrent = dlsym(ctx->dl_handle, "_nss_sss_setgrent");
-	if (ctx->setgrent == NULL) {
-		goto fail;
-	}
-
-	ctx->getgrent_r = dlsym(ctx->dl_handle, "_nss_sss_getgrent_r");
-	if (ctx->getgrent_r == NULL) {
-		goto fail;
-	}
-
-	ctx->endgrent = dlsym(ctx->dl_handle, "_nss_sss_endgrent");
-	if (ctx->endgrent == NULL) {
-		goto fail;
-	}
-
-	ctx->initgroups_dyn = dlsym(ctx->dl_handle, "_nss_sss_initgroups_dyn");
-	if (ctx->initgroups_dyn == NULL) {
-		goto fail;
-	}
-
-	return;
-
-fail:
-	backend_nss_free_context(nss_context);
-
-	return;
-}
-
-void
-backend_nss_free_context(struct nss_ops_ctx **nss_context)
-{
-	if (nss_context == NULL) {
-		return;
-	}
-
-	if ((*nss_context)->dl_handle != NULL) {
-		dlclose((*nss_context)->dl_handle);
-	}
-
-	free((*nss_context));
-	*nss_context = NULL;
-}
-
-
 
 static Slapi_Entry **
 backend_retrieve_user_entry_from_nsswitch(char *user_name, bool_t is_uid,
@@ -456,13 +319,13 @@ repeat:
 	}
 
 	if (is_uid) {
-		rc = ctx->getpwuid_r((uid_t) atoll(user_name), &pwd,
-				     cbdata->nsswitch_buffer,
-				     cbdata->nsswitch_buffer_len, &lerrno);
+		rc = backend_nss_getpwuid(ctx, (uid_t) atoll(user_name), &pwd,
+					  cbdata->nsswitch_buffer,
+					  cbdata->nsswitch_buffer_len, &result, &lerrno);
 	} else {
-		rc = ctx->getpwnam_r(user_name, &pwd,
-				     cbdata->nsswitch_buffer,
-				     cbdata->nsswitch_buffer_len, &lerrno);
+		rc = backend_nss_getpwnam(ctx, user_name, &pwd,
+					  cbdata->nsswitch_buffer,
+					  cbdata->nsswitch_buffer_len, &result, &lerrno);
 	}
 
 	if ((rc != NSS_STATUS_SUCCESS)) {
@@ -591,13 +454,13 @@ repeat:
 	}
 
 	if (is_gid) {
-		rc = ctx->getgrgid_r((gid_t) atoll(group_name), &grp,
-				     cbdata->nsswitch_buffer,
-				     cbdata->nsswitch_buffer_len, &lerrno);
+		rc = backend_nss_getgrgid(ctx, (gid_t) atoll(group_name), &grp,
+					  cbdata->nsswitch_buffer,
+					  cbdata->nsswitch_buffer_len, &result, &lerrno);
 	} else {
-		rc = ctx->getgrnam_r(group_name, &grp,
-				     cbdata->nsswitch_buffer,
-				     cbdata->nsswitch_buffer_len, &lerrno);
+		rc = backend_nss_getgrnam(ctx, group_name, &grp,
+					  cbdata->nsswitch_buffer,
+					  cbdata->nsswitch_buffer_len, &result, &lerrno);
 	}
 	if ((rc != NSS_STATUS_SUCCESS)) {
 		if (lerrno == ERANGE) {
@@ -651,9 +514,9 @@ repeat:
 		return NULL;
 	}
 
-	rc = ctx->getgrgid_r(gid, &grp,
-			     cbdata->nsswitch_buffer,
-			     cbdata->nsswitch_buffer_len, &lerrno);
+	rc = backend_nss_getgrgid(ctx, gid, &grp,
+				  cbdata->nsswitch_buffer,
+				  cbdata->nsswitch_buffer_len, &result, &lerrno);
 
 	if ((rc != NSS_STATUS_SUCCESS)) {
 		if (lerrno == ERANGE) {
@@ -689,7 +552,7 @@ backend_retrieve_group_list_from_nsswitch(char *user_name, char *container_sdn,
 	int i, idx;
 	struct nss_ops_ctx *ctx = NULL;
 	int lerrno = 0;
-	long int ngroups = 0;
+	int ngroups = 0;
 	long int start = 0;
 	enum nss_status rc;
 
@@ -702,9 +565,9 @@ repeat:
 		return NULL;
 	}
 
-	rc = ctx->getpwnam_r(user_name, &pwd,
-			     cbdata->nsswitch_buffer,
-			     cbdata->nsswitch_buffer_len, &lerrno);
+	rc = backend_nss_getpwnam(ctx, user_name, &pwd,
+				  cbdata->nsswitch_buffer,
+				  cbdata->nsswitch_buffer_len, &pwd_result, &lerrno);
 
 	if ((rc != NSS_STATUS_SUCCESS)) {
 		if (lerrno == ERANGE) {
@@ -723,19 +586,15 @@ repeat:
 	}
 
 	ngroups = 32;
-	start = 0;
 	grouplist = malloc(sizeof(gid_t) * ngroups);
 	if (grouplist == NULL) {
 		return NULL;
 	}
 
-	grouplist[0] = pwd.pw_gid;
-	start++;
-
 	do {
-		rc = ctx->initgroups_dyn(user_name, pwd.pw_gid,
-					 &start, &ngroups, &grouplist,
-					 -1, &lerrno);
+		rc = backend_nss_getgrouplist(ctx, user_name, pwd.pw_gid,
+					      grouplist, &ngroups,
+					      &lerrno);
 		if ((rc != NSS_STATUS_SUCCESS)) {
 			tmp_list = realloc(grouplist, ngroups * sizeof(gid_t));
 			if (tmp_list == NULL) {
