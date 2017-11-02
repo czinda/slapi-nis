@@ -507,7 +507,7 @@ backend_set_process_external_members(Slapi_PBlock *pb,
 		/* This group must exist because it exists in the original tree
 		 * but as dirsrv was restarted, SSSD might still consider its domain offline. */
 		is_group_exists = backend_retrieve_from_nsswitch(&staged, &cbdata);
-		if (!is_group_exists) {
+		if (!is_group_exists && !slapi_is_shutting_down()) {
 			slapi_log_error(SLAPI_LOG_FATAL, plugin_id,
 					"group \"%s\" does not exist because SSSD is offline.\n",
 					staged.name);
