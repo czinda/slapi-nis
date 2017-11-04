@@ -57,7 +57,6 @@ static int
 bvstrprefix(const struct berval *bval, const char *s)
 {
 	size_t len;
-	int c;
 
 	len = strlen(s);
 	if (len < bval->bv_len) {
@@ -553,7 +552,6 @@ backend_retrieve_group_list_from_nsswitch(char *user_name, char *container_sdn,
 	struct nss_ops_ctx *ctx = NULL;
 	int lerrno = 0;
 	int ngroups = 0;
-	long int start = 0;
 	enum nss_status rc;
 
 	ctx = cbdata->state->nss_context;
@@ -674,7 +672,7 @@ void
 backend_search_nsswitch(struct backend_set_data *set_data,
 			struct backend_search_cbdata *cbdata)
 {
-	int result, rc;
+	int result;
 	struct backend_search_filter_config config =
 		{FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, NULL, NULL, NULL};
 	struct backend_staged_search *staged = NULL;

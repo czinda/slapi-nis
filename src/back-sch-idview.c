@@ -121,7 +121,7 @@ idview_process_overrides(struct backend_search_cbdata *cbdata,
 					 "createtimestamp", "modifytimestamp", "parentid",
 					 "entryusn", "entryid", "entrydn", "ipaoriginaluid",
 					 "ipaanchoruuid", "nsuniqueid", "ipasshpubkey", NULL };
-	char *new_dn = NULL, *new_key = NULL, *sep = NULL, *new_val = NULL;
+	char *new_dn = NULL, *sep = NULL, *new_val = NULL;
 	char *override_type = NULL;
 	Slapi_Entry *override_entry = NULL;
 	Slapi_Attr *anchor = NULL, *id_attr = NULL;

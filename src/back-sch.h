@@ -137,7 +137,6 @@ struct backend_search_filter_config {
 #define LDAP_EXTOP_PASSMOD_TAG_NEWPWD	0x82U
 
 typedef int (*IFP)();
-static int backend_passwdmod_extop(Slapi_PBlock *pb);
 typedef struct backend_extop_handlers {
     char *oid;
     IFP extop_fct;
