@@ -154,13 +154,13 @@ int backend_analyze_search_filter(Slapi_Filter *filter, struct backend_search_fi
 /* NSS backend operations implemented using either nss_sss.so.2 or libsss_nss_idmap API */
 struct nss_ops_ctx;
 
-void backend_nss_init_context(struct nss_ops_ctx **nss_context);
+int backend_nss_init_context(struct nss_ops_ctx **nss_context);
 void backend_nss_free_context(struct nss_ops_ctx **nss_context);
-void backend_nss_set_timeout(struct nss_ops_ctx **nss_context,
+void backend_nss_set_timeout(struct nss_ops_ctx *nss_context,
 			     unsigned int timeout);
-void backend_nss_evict_user(struct nss_ops_ctx **nss_context,
+void backend_nss_evict_user(struct nss_ops_ctx *nss_context,
 			    const char *name);
-void backend_nss_evict_group(struct nss_ops_ctx **nss_context,
+void backend_nss_evict_group(struct nss_ops_ctx *nss_context,
 			     const char *name);
 
 void backend_search_nsswitch(struct backend_set_data *set_data,

@@ -105,27 +105,33 @@ plugin_startup(Slapi_PBlock *pb)
 	Slapi_Entry *plugin_entry = NULL;
 	Slapi_DN *pluginsdn = NULL;
 	unsigned int nss_timeout = 10000;
+	int ret = 0;
 
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
 	slapi_pblock_get(pb, SLAPI_TARGET_SDN, &pluginsdn);
 	/* plugin base need to be duplicated because it will be destroyed
 	 * when pblock is destroyed but we need to use it in a separate thread */
 	if (NULL == pluginsdn || 0 == slapi_sdn_get_ndn_len(pluginsdn)) {
-        slapi_log_error(SLAPI_LOG_FATAL, state->plugin_desc->spd_id,
-                        "scheman compat plugin_startup: unable to retrieve plugin DN\n");
-		return -1;
-
-    } else {
-        state->plugin_base = slapi_ch_strdup(slapi_sdn_get_dn(pluginsdn));
-		slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-				"configuration entry is %s%s%s\n",
-				state->plugin_base ? "\"" : "",
-				state->plugin_base ? state->plugin_base : "NULL",
-				state->plugin_base ? "\"" : "");
-    }
+            slapi_log_error(SLAPI_LOG_FATAL, state->plugin_desc->spd_id,
+                            "scheman compat plugin_startup: unable to retrieve plugin DN\n");
+	    return -1;
+        } else {
+            state->plugin_base = slapi_ch_strdup(slapi_sdn_get_dn(pluginsdn));
+	    slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			    "configuration entry is %s%s%s\n",
+			    state->plugin_base ? "\"" : "",
+			    state->plugin_base ? state->plugin_base : "NULL",
+			    state->plugin_base ? "\"" : "");
+        }
 
 	state->pam_lock = wrap_new_rwlock();
-	backend_nss_init_context((struct nss_ops_ctx**) &state->nss_context);
+	ret = backend_nss_init_context((struct nss_ops_ctx**) &state->nss_context);
+	if (ret != 0) {
+	    slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+			    "failed to intiialize nsswitch backend: [%d]!\n",
+			    ret);
+	    return -1;
+	}
 	if ((slapi_pblock_get(pb, SLAPI_PLUGIN_CONFIG_ENTRY, &plugin_entry) == 0) &&
 	    (plugin_entry != NULL)) {
 		state->use_entry_cache = backend_shr_get_vattr_boolean(state, plugin_entry,

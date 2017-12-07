@@ -38,202 +38,223 @@
 #include <sss_nss_idmap.h>
 
 struct nss_ops_ctx {
-	unsigned int timeout;
+    unsigned int timeout;
 };
 
 static enum nss_status __convert_sss_nss2nss_status(int errcode) {
-	enum nss_status ret = NSS_STATUS_UNAVAIL;
-
-	if (errcode == 0) {
-		ret = NSS_STATUS_SUCCESS;
-	} else if (errcode == ENOENT) {
-		ret = NSS_STATUS_NOTFOUND;
-	} else if(errcode == ERANGE) {
-		ret = NSS_STATUS_TRYAGAIN;
-	} else if(errcode == ETIMEDOUT) {
-		ret = NSS_STATUS_UNAVAIL;
-	} else if(errcode == ETIME) {
-		ret = NSS_STATUS_TRYAGAIN;
-	};
-
-	return ret;
+    switch(errcode) {
+    case 0:
+        return NSS_STATUS_SUCCESS;
+    case ENOENT:
+        return NSS_STATUS_NOTFOUND;
+    case ETIME:
+        /* fall-through */
+    case ERANGE:
+        return NSS_STATUS_TRYAGAIN;
+    case ETIMEDOUT:
+        /* fall-through */
+    default:
+        return NSS_STATUS_UNAVAIL;
+    }
+    return NSS_STATUS_UNAVAIL;
 }
 
-void backend_nss_init_context(struct nss_ops_ctx **nss_context)
+int backend_nss_init_context(struct nss_ops_ctx **nss_context)
 {
-	struct nss_ops_ctx *ctx = NULL;
+    struct nss_ops_ctx *ctx = NULL;
 
-	if (nss_context == NULL) {
-		return;
-	}
+    if (nss_context == NULL) {
+        return EINVAL;
+    }
 
-	ctx = calloc(1, sizeof(struct nss_ops_ctx));
+    ctx = calloc(1, sizeof(struct nss_ops_ctx));
 
-	*nss_context = ctx;
+    if (ctx == NULL) {
+        return ENOMEM;
+    }
+    *nss_context = ctx;
+    return 0;
 }
 
 void backend_nss_free_context(struct nss_ops_ctx **nss_context)
 {
-	if (nss_context == NULL) {
-		return;
-	}
+    if ((nss_context == NULL) || (*nss_context == NULL)) {
+        return;
+    }
 
-	free((*nss_context));
-	*nss_context = NULL;
+    free((*nss_context));
+    *nss_context = NULL;
 }
 
 
 void backend_nss_set_timeout(struct nss_ops_ctx *nss_context,
-			     unsigned int timeout) {
-	if (nss_context == NULL) {
-		return;
-	}
+                             unsigned int timeout) {
+    if (nss_context == NULL) {
+        return;
+    }
 
-	nss_context->timeout = timeout;
+    nss_context->timeout = timeout;
 }
 
-/* TODO: handle buffers and memory allocation in this function */
 void backend_nss_evict_user(struct nss_ops_ctx *nss_context,
-			    const char *name) {
-	if (nss_context == NULL) {
-		return;
-	}
+                            const char *name) {
+    if (nss_context == NULL) {
+        return;
+    }
 
-	(void) sss_nss_getpwnam_timeout(name, NULL,
-					NULL, 0,
-					NULL,
-					SSS_NSS_EX_FLAG_INVALIDATE_CACHE,
-					nss_context->timeout);
+    (void) sss_nss_getpwnam_timeout(name, NULL,
+                                    NULL, 0,
+                                    NULL,
+                                    SSS_NSS_EX_FLAG_INVALIDATE_CACHE,
+                                    nss_context->timeout);
 }
 
-/* TODO: handle buffers and memory allocation in this function */
 void backend_nss_evict_group(struct nss_ops_ctx *nss_context,
-			     const char *name) {
-	if (nss_context == NULL) {
-		return;
-	}
+                             const char *name) {
+    if (nss_context == NULL) {
+            return;
+    }
 
-	(void) sss_nss_getgrnam_timeout(name, NULL,
-					NULL, 0,
-					NULL,
-					SSS_NSS_EX_FLAG_INVALIDATE_CACHE,
-					nss_context->timeout);
+    (void) sss_nss_getgrnam_timeout(name, NULL,
+                                    NULL, 0,
+                                    NULL,
+                                    SSS_NSS_EX_FLAG_INVALIDATE_CACHE,
+                                    nss_context->timeout);
 }
 
 enum nss_status backend_nss_getpwnam(struct nss_ops_ctx *nss_context,
-				     const char *name, struct passwd *pwd,
-				     char *buffer, size_t buflen,
-				     struct passwd **result,
-				     int *lerrno) {
-	int ret = 0;
+                                     const char *name, struct passwd *pwd,
+                                     char *buffer, size_t buflen,
+                                     struct passwd **result,
+                                     int *lerrno) {
+    int ret = 0;
 
-	if (nss_context == NULL) {
-		return NSS_STATUS_UNAVAIL;
-	}
+    if (nss_context == NULL) {
+        return NSS_STATUS_UNAVAIL;
+    }
 
-	ret = sss_nss_getpwnam_timeout(name, pwd,
-				       buffer, buflen,
-				       result,
-				       SSS_NSS_EX_FLAG_NO_FLAGS,
-				       nss_context->timeout);
+    ret = sss_nss_getpwnam_timeout(name, pwd,
+                                   buffer, buflen,
+                                   result,
+                                   SSS_NSS_EX_FLAG_NO_FLAGS,
+                                   nss_context->timeout);
 
-	if (ret != 0 && lerrno != NULL) {
-		/* SSSD translates errno into return code */
-		*lerrno = ret;
-	}
-	return __convert_sss_nss2nss_status(ret);
+    /* SSSD uses the same infrastructure to handle sss_nss_get* calls
+     * as nss_sss.so.2 module where 'int *errno' is passed to the helper
+     * but writes down errno into return code so we propagate it in case
+     * of error and translate the return code */
+    if (lerrno != NULL) {
+        *lerrno = ret;
+    }
+    return __convert_sss_nss2nss_status(ret);
 }
 
 enum nss_status backend_nss_getpwuid(struct nss_ops_ctx *nss_context,
-				     uid_t uid, struct passwd *pwd,
-				     char *buffer, size_t buflen,
-				     struct passwd **result,
-				     int *lerrno) {
+                                     uid_t uid, struct passwd *pwd,
+                                     char *buffer, size_t buflen,
+                                     struct passwd **result,
+                                     int *lerrno) {
 
-	int ret = 0;
+    int ret = 0;
 
-	if (nss_context == NULL) {
-		return NSS_STATUS_UNAVAIL;
-	}
+    if (nss_context == NULL) {
+        return NSS_STATUS_UNAVAIL;
+    }
 
-	ret = sss_nss_getpwuid_timeout(uid, pwd,
-				       buffer, buflen,
-				       result,
-				       SSS_NSS_EX_FLAG_NO_FLAGS,
-				       nss_context->timeout);
-	if (ret != 0 && lerrno != NULL) {
-		/* SSSD translates errno into return code */
-		*lerrno = ret;
-	}
-	return __convert_sss_nss2nss_status(ret);
+    ret = sss_nss_getpwuid_timeout(uid, pwd,
+                                   buffer, buflen,
+                                   result,
+                                   SSS_NSS_EX_FLAG_NO_FLAGS,
+                                   nss_context->timeout);
+
+    /* SSSD uses the same infrastructure to handle sss_nss_get* calls
+     * as nss_sss.so.2 module where 'int *errno' is passed to the helper
+     * but writes down errno into return code so we propagate it in case
+     * of error and translate the return code */
+    if (lerrno != NULL) {
+        *lerrno = ret;
+    }
+    return __convert_sss_nss2nss_status(ret);
 }
 
 enum nss_status backend_nss_getgrnam(struct nss_ops_ctx *nss_context,
-				     const char *name, struct group *grp,
-				     char *buffer, size_t buflen,
-				     struct group **result,
-				     int *lerrno) {
+                                     const char *name, struct group *grp,
+                                     char *buffer, size_t buflen,
+                                     struct group **result,
+                                     int *lerrno) {
 
-	int ret = 0;
+    int ret = 0;
 
-	if (nss_context == NULL) {
-		return NSS_STATUS_UNAVAIL;
-	}
+    if (nss_context == NULL) {
+        return NSS_STATUS_UNAVAIL;
+    }
 
-	ret = sss_nss_getgrnam_timeout(name, grp,
-				       buffer, buflen,
-				       result,
-				       SSS_NSS_EX_FLAG_NO_FLAGS,
-				       nss_context->timeout);
-	if (ret != 0 && lerrno != NULL) {
-		/* SSSD translates errno into return code */
-		*lerrno = ret;
-	}
-	return __convert_sss_nss2nss_status(ret);
+    ret = sss_nss_getgrnam_timeout(name, grp,
+                                   buffer, buflen,
+                                   result,
+                                   SSS_NSS_EX_FLAG_NO_FLAGS,
+                                   nss_context->timeout);
+
+    /* SSSD uses the same infrastructure to handle sss_nss_get* calls
+     * as nss_sss.so.2 module where 'int *errno' is passed to the helper
+     * but writes down errno into return code so we propagate it in case
+     * of error and translate the return code */
+    if (lerrno != NULL) {
+        *lerrno = ret;
+    }
+    return __convert_sss_nss2nss_status(ret);
 }
 
 enum nss_status backend_nss_getgrgid(struct nss_ops_ctx *nss_context,
-				     gid_t gid, struct group *grp,
-				     char *buffer, size_t buflen,
-				     struct group **result,
-				     int *lerrno) {
+                                     gid_t gid, struct group *grp,
+                                     char *buffer, size_t buflen,
+                                     struct group **result,
+                                     int *lerrno) {
 
-	int ret = 0;
+    int ret = 0;
 
-	if (nss_context == NULL) {
-		return NSS_STATUS_UNAVAIL;
-	}
+    if (nss_context == NULL) {
+        return NSS_STATUS_UNAVAIL;
+    }
 
-	ret = sss_nss_getgrgid_timeout(gid, grp,
-				       buffer, buflen,
-				       result,
-				       SSS_NSS_EX_FLAG_NO_FLAGS,
-				       nss_context->timeout);
-	if (ret != 0 && lerrno != NULL) {
-		/* SSSD translates errno into return code */
-		*lerrno = ret;
-	}
-	return __convert_sss_nss2nss_status(ret);
+    ret = sss_nss_getgrgid_timeout(gid, grp,
+                                   buffer, buflen,
+                                   result,
+                                   SSS_NSS_EX_FLAG_NO_FLAGS,
+                                   nss_context->timeout);
+
+    /* SSSD uses the same infrastructure to handle sss_nss_get* calls
+     * as nss_sss.so.2 module where 'int *errno' is passed to the helper
+     * but writes down errno into return code so we propagate it in case
+     * of error and translate the return code */
+    if (lerrno != NULL) {
+        *lerrno = ret;
+    }
+    return __convert_sss_nss2nss_status(ret);
 }
 
 enum nss_status backend_nss_getgrouplist(struct nss_ops_ctx *nss_context,
-					 const char *name, gid_t group,
-					 gid_t *groups, int *ngroups,
-					 int *lerrno) {
-	int ret = 0;
+                                         const char *name, gid_t group,
+                                         gid_t *groups, int *ngroups,
+                                         int *lerrno) {
+    int ret = 0;
 
-	if (nss_context == NULL) {
-		return NSS_STATUS_UNAVAIL;
-	}
+    if (nss_context == NULL) {
+        return NSS_STATUS_UNAVAIL;
+    }
 
-	ret = sss_nss_getgrouplist_timeout(name, group,
-					   groups, ngroups,
-					   SSS_NSS_EX_FLAG_NO_FLAGS,
-					   nss_context->timeout);
-	if (ret != 0 && lerrno != NULL) {
-		/* SSSD translates errno into return code */
-		*lerrno = ret;
-	}
-	return __convert_sss_nss2nss_status(ret);
+    ret = sss_nss_getgrouplist_timeout(name, group,
+                                       groups, ngroups,
+                                       SSS_NSS_EX_FLAG_NO_FLAGS,
+                                       nss_context->timeout);
+
+    /* SSSD uses the same infrastructure to handle sss_nss_get* calls
+     * as nss_sss.so.2 module where 'int *errno' is passed to the helper
+     * but writes down errno into return code so we propagate it in case
+     * of error and translate the return code */
+    if (lerrno != NULL) {
+        *lerrno = ret;
+    }
+    return __convert_sss_nss2nss_status(ret);
 }
 
