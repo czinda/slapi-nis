@@ -273,6 +273,12 @@ AC_ARG_WITH(tirpc,
 	    ])
 if test $use_tirpc = yes ; then
 	PKG_CHECK_MODULES(TIRPC,libtirpc)
+fi
+
+PKG_CHECK_MODULES(NSL,libnsl,[use_libnsl=yes],[use_libnsl=no])
+if test "$use_libnsl" = yes ; then
+	RPC_CFLAGS="$NSL_CFLAGS"
+	RPC_LIBS="$NSL_LIBS"
 else
 	RPC_CFLAGS=
 	RPC_LIBS=-lnsl
