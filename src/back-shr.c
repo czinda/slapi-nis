@@ -37,6 +37,7 @@
 #endif
 
 #include <rpc/xdr.h>
+#include <nspr4/prtypes.h>
 #include "../yp/yp.h"
 
 #ifdef HAVE_TCPD_H
@@ -2867,31 +2868,61 @@ backend_shr_internal_postop_init(Slapi_PBlock *pb, struct plugin_state *state)
 	return 0;
 }
 
-static unsigned int thread_dummy;
+PRBool use_lock_status = PR_FALSE;
 static unsigned int thread_plugin_lock_status;
-static int thread_plugin_lock_count;
+PRBool use_lock_count = PR_FALSE;
+static unsigned int thread_plugin_lock_count;
+/*
+ * https://developer.mozilla.org/en-US/docs/Mozilla/Projects/NSPR/Reference/PR_NewThreadPrivateIndex
+ * It is called each time:
+ *  - PR_SetThreadPrivate is call with a not NULL private value
+ *  - on thread exit
+ */
+static void
+lock_status_free(void *ptr)
+{
+    int *lock_status = ptr;
+    if (lock_status) {
+        slapi_ch_free((void **)&lock_status);
+    }
+}
+static void
+lock_count_free(void *ptr)
+{
+    int *lock_count = ptr;
+    if (lock_count) {
+        slapi_ch_free((void **)&lock_count);
+    }
+}
 
 void
 init_map_lock(void)
 {
+#if DEBUG_MAP_LOCK
     /* The plugin lock is initialized as free */
     slapi_log_error(SLAPI_LOG_FATAL, "init_plugin_lock",
             "thread_id = %p\n", PR_GetCurrentThread());
+#endif
 
-    PR_NewThreadPrivateIndex (&thread_dummy, NULL);
-    PR_NewThreadPrivateIndex(&thread_plugin_lock_status, NULL);
-    PR_NewThreadPrivateIndex(&thread_plugin_lock_count, NULL);
+    if (PR_NewThreadPrivateIndex(&thread_plugin_lock_status, lock_status_free) == PR_SUCCESS) {
+        use_lock_status = PR_TRUE;
+    }
+    if (PR_NewThreadPrivateIndex(&thread_plugin_lock_count, lock_count_free) == PR_SUCCESS) {
+        use_lock_count = PR_TRUE;
+    }
 
+#if DEBUG_MAP_LOCK
     slapi_log_error(SLAPI_LOG_FATAL, "init_plugin_lock",
             "thread_plugin_lock_status = %d\n", thread_plugin_lock_status);
     slapi_log_error(SLAPI_LOG_FATAL, "init_map_lock",
             "thread_plugin_lock_count = %d\n", thread_plugin_lock_count);
+#endif
 }
 
 int
 rw_monitor_enabled(void)
 {
-    if (thread_plugin_lock_status)
+    if (use_lock_status)
         return (int) MAP_MONITOR_ENABLED;
     else
         return (int) MAP_MONITOR_DISABLED;
@@ -2902,13 +2933,27 @@ get_plugin_monitor_status(void)
 {
     int ret;
 
-    if (thread_plugin_lock_status)
-        ret = (int) PR_GetThreadPrivate(thread_plugin_lock_status);
-    else
+    if (use_lock_status) {
+        int *lock_status_p;
+        lock_status_p = (int *) PR_GetThreadPrivate(thread_plugin_lock_status);
+        if (lock_status_p == NULL) {
+            /* if it was not initialized then allocates a structure
+             * that will be private to that thread.
+             * Later when the structure is retrieved (PR_GetThreadPrivate), the
+             * content of the structure can be read/write without allocating
+             * this private structure PR_SetThreadPrivate.
+             * So this branch is processed one time per each thread
+             */
+            lock_status_p = (int *) slapi_ch_calloc(1, sizeof (int));
+            PR_SetThreadPrivate(thread_plugin_lock_status, (void *) lock_status_p);
+            *lock_status_p = MAP_RWLOCK_FREE;
+        }
+        ret = *lock_status_p;
+    } else
         ret = (int) MAP_RWLOCK_UNINIT;
 #if DEBUG_MAP_LOCK
     slapi_log_error(SLAPI_LOG_FATAL, "get_plugin_monitor_status",
-            "lock_status = %d (%p)\n", ret, PR_GetCurrentThread());
+            "(%s) lock_status = %d (%p)\n", use_lock_status ? "TRUE" : "FALSE", ret, PR_GetCurrentThread());
 #endif
     return ret;
 }
@@ -2918,15 +2963,26 @@ set_plugin_monitor_status(int lock_status)
 {
 #if DEBUG_MAP_LOCK
     slapi_log_error(SLAPI_LOG_FATAL, "set_plugin_monitor_status",
-            "lock_status = %d --> %d (%p)\n", get_plugin_monitor_status(), (int) lock_status, PR_GetCurrentThread());
+            "(%s) lock_status = %d --> %d (%p)\n", use_lock_status ? "TRUE" : "FALSE", get_plugin_monitor_status(), (int) lock_status, PR_GetCurrentThread());
 #endif
 
-    if (thread_plugin_lock_status)
-        PR_SetThreadPrivate(thread_plugin_lock_status, (void *) lock_status);
-    else
-        PR_SetThreadPrivate(thread_plugin_lock_status, (void *) MAP_RWLOCK_UNINIT);
+    if (use_lock_status) {
+        int *lock_status_p;
 
-
+        lock_status_p = (int *) PR_GetThreadPrivate(thread_plugin_lock_status);
+        if (lock_status_p == NULL) {
+            /* if it was not initialized then allocates a structure
+             * that will be private to that thread.
+             * Later when the structure is retrieved (PR_GetThreadPrivate), the
+             * content of the structure can be read/write without allocating
+             * this private structure PR_SetThreadPrivate.
+             * So this branch is processed one time per each thread
+             */
+            lock_status_p = (int *) slapi_ch_calloc(1, sizeof (int));
+            PR_SetThreadPrivate(thread_plugin_lock_status, (void *) lock_status_p);
+        }
+        *lock_status_p = lock_status;
+    }
 }
 
 int
@@ -2934,13 +2990,27 @@ get_plugin_monitor_count(void)
 {
     int ret;
 
-    if (thread_plugin_lock_count)
-        ret = (int) PR_GetThreadPrivate(thread_plugin_lock_count);
-    else
+    if (use_lock_count) {
+        int *lock_count;
+        lock_count = (int *) PR_GetThreadPrivate(thread_plugin_lock_count);
+        if (lock_count == NULL) {
+            /* if it was not initialized then allocates a structure
+             * that will be private to that thread.
+             * Later when the structure is retrieved (PR_GetThreadPrivate), the
+             * content of the structure can be read/write without allocating
+             * this private structure PR_SetThreadPrivate.
+             * So this branch is processed one time per each thread
+             */
+            lock_count = (int *) slapi_ch_calloc(1, sizeof (int));
+            PR_SetThreadPrivate(thread_plugin_lock_count, (void *) lock_count);
+            *lock_count = 0;
+        }
+        ret = *lock_count;
+    } else
         ret = (int) MAP_RWLOCK_UNINIT;
 #if DEBUG_MAP_LOCK
     slapi_log_error(SLAPI_LOG_FATAL, "get_plugin_monitor_count",
-            "lock_count = %d (%p)\n", ret, PR_GetCurrentThread());
+            "(%s) lock_count = %d (%p)\n", use_lock_count ? "TRUE" : "FALSE", ret, PR_GetCurrentThread());
 #endif
     return ret;
 }
@@ -2950,13 +3020,23 @@ set_plugin_monitor_count(int lock_count)
 {
 #if DEBUG_MAP_LOCK
     slapi_log_error(SLAPI_LOG_FATAL, "set_plugin_monitor_count",
-            "lock_count = %d --> %d (%p)\n", get_plugin_monitor_count(), (int) lock_count, PR_GetCurrentThread());
+            "(%s) lock_count = %d --> %d (%p)\n", use_lock_count ? "TRUE" : "FALSE", get_plugin_monitor_count(), (int) lock_count, PR_GetCurrentThread());
 #endif
+    if (use_lock_count) {
+        int *lock_count_p;
 
-    if (thread_plugin_lock_count)
-        PR_SetThreadPrivate(thread_plugin_lock_count, (void *) lock_count);
-    else
-        PR_SetThreadPrivate(thread_plugin_lock_count, (void *) MAP_RWLOCK_UNINIT);
-
-
+        lock_count_p = (int *) PR_GetThreadPrivate(thread_plugin_lock_count);
+        if (lock_count_p == NULL) {
+            /* if it was not initialized then allocates a structure
+             * that will be private to that thread.
+             * Later when the structure is retrieved (PR_GetThreadPrivate), the
+             * content of the structure can be read/write without allocating
+             * this private structure PR_SetThreadPrivate.
+             * So this branch is processed one time per each thread
+             */
+            lock_count_p = (int *) slapi_ch_calloc(1, sizeof (int));
+            PR_SetThreadPrivate(thread_plugin_lock_count, (void *) lock_count_p);
+        }
+        *lock_count_p = lock_count;
+    }
 }

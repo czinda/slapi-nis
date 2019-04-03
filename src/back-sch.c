@@ -2306,7 +2306,7 @@ backend_betxn_pre_write_cb(Slapi_PBlock *pb)
 
 static int
 backend_be_pre_write_cb(Slapi_PBlock *pb) {
-    int ret;
+    int ret = 0;
     int lock_status;
     int lock_count;
     struct plugin_state *state;
@@ -2334,6 +2334,7 @@ backend_be_pre_write_cb(Slapi_PBlock *pb) {
     }
 
     if (lock_status == MAP_RWLOCK_FREE) {
+        /* This thread does not hold the map lock */
         set_plugin_monitor_count(1);
 
         if (plugin_wrlock() == 0) {
@@ -2389,12 +2390,12 @@ backend_be_pre_write_cb(Slapi_PBlock *pb) {
 static int
 backend_be_post_write_cb(Slapi_PBlock *pb)
 {
-        int ret;
-        int lock_status;
-        int lock_count;
-        struct plugin_state *state;
+    int ret = 0;
+    int lock_status;
+    int lock_count;
+    struct plugin_state *state;
 
-        slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
+    slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &state);
 
 	if (wrap_get_call_level() > 0) {
 		return 0;
@@ -2409,47 +2410,47 @@ backend_be_post_write_cb(Slapi_PBlock *pb)
 
 	wrap_inc_call_level();
 
-        lock_status = get_plugin_monitor_status();
-        lock_count = get_plugin_monitor_count();
-        if (lock_status == MAP_RWLOCK_UNINIT) {
-            return 0;
-        }
+    lock_status = get_plugin_monitor_status();
+    lock_count = get_plugin_monitor_count();
+    if (lock_status == MAP_RWLOCK_UNINIT) {
+        return 0;
+    }
 
-        if (lock_count == 1) {
-            set_plugin_monitor_status(MAP_RWLOCK_FREE);
-            if (plugin_unlock() == 0) {
-                ret = 0;
-            } else {
-                slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-                                "backend_be_post_write_cb: unable to release write lock\n");
-                ret = -1;
-            }
+    if (lock_count == 1) {
+        set_plugin_monitor_status(MAP_RWLOCK_FREE);
+        if (plugin_unlock() == 0) {
+            ret = 0;
+        } else {
+            slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
+                    "backend_be_post_write_cb: unable to release write lock\n");
+            ret = -1;
+        }
 #if DEBUG_MAP_LOCK
+        slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+                "backend_be_post_write_cb: (%p)  %s --> MAP_RWLOCK_FREE  : count=%d\n",
+                PR_GetCurrentThread(),
+                (lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD" : (lock_status == MAP_RLOCK_HELD) ? "MAP_RLOCK_HELD" : "MAP_RWLOCK_FREE",
+                0);
+#endif
+    }
+    if (lock_count >= 1) {
+        set_plugin_monitor_count(lock_count - 1);
+#if DEBUG_MAP_LOCK
+        if (lock_count > 1) {
             slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-				"backend_be_post_write_cb: (%p)  %s --> MAP_RWLOCK_FREE  : count=%d\n",
-                        PR_GetCurrentThread(),
-                        (lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD" : (lock_status == MAP_RLOCK_HELD) ? "MAP_RLOCK_HELD" : "MAP_RWLOCK_FREE",
-                        0);
-#endif
+                    "backend_be_post_write_cb: (%p)  keep %s : count=%d\n",
+                    PR_GetCurrentThread(),
+                    (lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD" : (lock_status == MAP_RLOCK_HELD) ? "MAP_RLOCK_HELD" : "MAP_RWLOCK_FREE",
+                    lock_count - 1);
+        } else {
+            slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+                    "backend_be_post_write_cb: (%p)  is now %s : count=%d\n",
+                    PR_GetCurrentThread(),
+                    "MAP_RWLOCK_FREE",
+                    lock_count - 1);
         }
-        if (lock_count >= 1) {
-           set_plugin_monitor_count(lock_count - 1);
-#if DEBUG_MAP_LOCK
-            if (lock_count > 1) {
-                slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-                                    "backend_be_post_write_cb: (%p)  keep %s : count=%d\n",
-                            PR_GetCurrentThread(),
-                            (lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD" : (lock_status == MAP_RLOCK_HELD) ? "MAP_RLOCK_HELD" : "MAP_RWLOCK_FREE",
-                            lock_count - 1);
-            } else {
-                slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-                                    "backend_be_post_write_cb: (%p)  is now %s : count=%d\n",
-                            PR_GetCurrentThread(),
-                            "MAP_RWLOCK_FREE",
-                            lock_count - 1);
-            }
 #endif
-        }
+    }
 	wrap_dec_call_level();
 
 	return ret;
