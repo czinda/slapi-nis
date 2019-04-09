@@ -2,6 +2,7 @@ VERSION != grep AC_INIT configure.ac|cut -d, -f2|tr -d ")"
 outdir=.
 
 srpm:
+	dnf -y install rpm-build autoconf automake libtool
 	./autogen.sh; \
 	./configure; \
 	tmpdir=`mktemp -d /tmp/make_archive_XXXXXX`;\
