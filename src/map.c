@@ -1264,7 +1264,7 @@ map_rdlock(void)
 
 #if DEBUG_MAP_LOCK
 	slapi_log_error(SLAPI_LOG_FATAL, "map_rdlock",
-				"thread_id = %p (call level = %d)\n", PR_GetCurrentThread(), wrap_get_call_level());
+				"thread_id = %p (call level = %d)\n", (void *) PR_MyThreadId(), wrap_get_call_level());
 #endif
 	if (lock_status == MAP_RWLOCK_UNINIT) {
 		/* This is not initialized used the old way */
@@ -1284,7 +1284,7 @@ map_rdlock(void)
 #if DEBUG_MAP_LOCK
         if (lock_count != 0) {
             slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
-                    "map rdlock: (%p) ALERT !!!   count was %d -> 1\n", PR_GetCurrentThread(), lock_count);
+                    "map rdlock: (%p) ALERT !!!   count was %d -> 1\n", (void *) PR_MyThreadId(), lock_count);
         }
 #endif
 
@@ -1292,12 +1292,12 @@ map_rdlock(void)
         rc = plugin_rdlock();
         if (rc) {
             slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
-                    "map rdlock: (%p) MAP_RWLOCK_FREE -> MAP_RLOCK_HELD: fail to read lock plugin lock (%d)\n", PR_GetCurrentThread(), rc);
+                    "map rdlock: (%p) MAP_RWLOCK_FREE -> MAP_RLOCK_HELD: fail to read lock plugin lock (%d)\n", (void *) PR_MyThreadId(), rc);
             return rc;
         }
 #if DEBUG_MAP_LOCK
         slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
-                "map rdlock: (%p) MAP_RWLOCK_FREE -> MAP_RLOCK_HELD  : count=%d\n", PR_GetCurrentThread(), 1);
+                "map rdlock: (%p) MAP_RWLOCK_FREE -> MAP_RLOCK_HELD  : count=%d\n", (void *) PR_MyThreadId(), 1);
 #endif
         rc = wrap_rwlock_rdlock(map_data.lock);
         if (rc) {
@@ -1312,7 +1312,7 @@ map_rdlock(void)
 #if DEBUG_MAP_LOCK
     slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
             "map rdlock: (%p) was already hold %s : count=%d > %d!!!\n",
-            PR_GetCurrentThread(),
+            (void *) PR_MyThreadId(),
             (lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD" : "MAP_RLOCK_HELD",
             lock_count, lock_count + 1);
 #endif
@@ -1339,7 +1339,7 @@ map_wrlock(void)
 
 #if DEBUG_MAP_LOCK
 	slapi_log_error(SLAPI_LOG_FATAL, "map wrlock",
-				"thread_id = %p (call level = %d)\n", PR_GetCurrentThread(), wrap_get_call_level());
+				"thread_id = %p (call level = %d)\n", (void *) PR_MyThreadId(), wrap_get_call_level());
 #endif
 	if (lock_status == MAP_RWLOCK_UNINIT) {
 		/* This is not initialized used the old way */
@@ -1360,25 +1360,25 @@ map_wrlock(void)
 #if DEBUG_MAP_LOCK
         if (lock_count != 0) {
             slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-                    "map wrlock: (%p) ALERT !!!   count was %d --> 1\n", PR_GetCurrentThread(), lock_count);
+                    "map wrlock: (%p) ALERT !!!   count was %d --> 1\n", (void *) PR_MyThreadId(), lock_count);
         }
 #endif
         /* Acquire the slapi plugin in write */
         rc = plugin_wrlock();
         if (rc) {
             slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
-                    "map wrlock: (%p) MAP_RWLOCK_FREE -> MAP_RLOCK_HELD: fail to read lock plugin lock (%d)\n", PR_GetCurrentThread(), rc);
+                    "map wrlock: (%p) MAP_RWLOCK_FREE -> MAP_RLOCK_HELD: fail to read lock plugin lock (%d)\n", (void *) PR_MyThreadId(), rc);
             return rc;
         }
 #if DEBUG_MAP_LOCK
         slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-                "map wrlock: (%p) MAP_RWLOCK_FREE --> MAP_WLOCK_HELD  : count=%d\n", PR_GetCurrentThread(), 1);
+                "map wrlock: (%p) MAP_RWLOCK_FREE --> MAP_WLOCK_HELD  : count=%d\n", (void *) PR_MyThreadId(), 1);
 #endif
 
         rc = wrap_rwlock_wrlock(map_data.lock);
         if (rc) {
             slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-                    "map wrlock: (%p) MAP_RWLOCK_FREE --> MAP_WLOCK_HELD : fail to write lock map lock (%d)\n", PR_GetCurrentThread(), rc);
+                    "map wrlock: (%p) MAP_RWLOCK_FREE --> MAP_WLOCK_HELD : fail to write lock map lock (%d)\n", (void *) PR_MyThreadId(), rc);
             plugin_unlock();
             goto common;
         }
@@ -1387,7 +1387,7 @@ map_wrlock(void)
 #if DEBUG_MAP_LOCK
         slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
                 "map wrlock: (%p)  %s --> MAP_WLOCK_HELD  : count=%d\n",
-                PR_GetCurrentThread(),
+                (void *) PR_MyThreadId(),
                 (lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD" : "MAP_RLOCK_HELD",
                 lock_count + 1);
 #endif
@@ -1440,7 +1440,7 @@ map_unlock(void)
 
 #if DEBUG_MAP_LOCK
 	slapi_log_error(SLAPI_LOG_FATAL, "map_unlock",
-				"thread_id = %p (call level = %d)\n", PR_GetCurrentThread(), wrap_get_call_level());
+				"thread_id = %p (call level = %d)\n", (void *) PR_MyThreadId(), wrap_get_call_level());
 #endif
 	if (lock_status == MAP_RWLOCK_UNINIT) {
 		/* This is not initialized used the old way */
@@ -1461,7 +1461,7 @@ map_unlock(void)
 #if DEBUG_MAP_LOCK
         slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
                 "map_unlock: (%p)  %s --> MAP_RWLOCK_FREE  : count=%d\n",
-                PR_GetCurrentThread(),
+                (void *) PR_MyThreadId(),
                 (lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD" : (lock_status == MAP_RLOCK_HELD) ? "MAP_RLOCK_HELD" : "MAP_RWLOCK_FREE",
                 0);
 #endif
@@ -1478,13 +1478,13 @@ map_unlock(void)
         if (lock_count > 1) {
             slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
                     "map_unlock: (%p)  keep %s : count=%d\n",
-                    PR_GetCurrentThread(),
+                    (void *) PR_MyThreadId(),
                     (lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD" : (lock_status == MAP_RLOCK_HELD) ? "MAP_RLOCK_HELD" : "MAP_RWLOCK_FREE",
                     lock_count - 1);
         } else {
             slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
                     "map_unlock: (%p)  is now %s : count=%d\n",
-                    PR_GetCurrentThread(),
+                    (void *) PR_MyThreadId(),
                     "MAP_RWLOCK_FREE",
                     lock_count - 1);
         }

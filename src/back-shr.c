@@ -2868,6 +2868,13 @@ backend_shr_internal_postop_init(Slapi_PBlock *pb, struct plugin_state *state)
 	return 0;
 }
 
+static int
+PR_MyThreadId(void)
+{
+    PRThread *thr = PR_GetCurrentThread();
+    PRUint32 myself = PR_GetThreadID(thr);
+    return myself;
+}
 PRBool use_lock_status = PR_FALSE;
 static unsigned int thread_plugin_lock_status;
 PRBool use_lock_count = PR_FALSE;
@@ -2953,7 +2960,7 @@ get_plugin_monitor_status(void)
         ret = (int) MAP_RWLOCK_UNINIT;
 #if DEBUG_MAP_LOCK
     slapi_log_error(SLAPI_LOG_FATAL, "get_plugin_monitor_status",
-            "(%s) lock_status = %d (%p)\n", use_lock_status ? "TRUE" : "FALSE", ret, PR_GetCurrentThread());
+            "(%s) lock_status = %d (%p)\n", use_lock_status ? "TRUE" : "FALSE", ret, (void *) PR_MyThreadId());
 #endif
     return ret;
 }
@@ -2963,7 +2970,7 @@ set_plugin_monitor_status(int lock_status)
 {
 #if DEBUG_MAP_LOCK
     slapi_log_error(SLAPI_LOG_FATAL, "set_plugin_monitor_status",
-            "(%s) lock_status = %d --> %d (%p)\n", use_lock_status ? "TRUE" : "FALSE", get_plugin_monitor_status(), (int) lock_status, PR_GetCurrentThread());
+            "(%s) lock_status = %d --> %d (%p)\n", use_lock_status ? "TRUE" : "FALSE", get_plugin_monitor_status(), (int) lock_status, (void *) PR_MyThreadId());
 #endif
 
     if (use_lock_status) {
@@ -3010,7 +3017,7 @@ get_plugin_monitor_count(void)
         ret = (int) MAP_RWLOCK_UNINIT;
 #if DEBUG_MAP_LOCK
     slapi_log_error(SLAPI_LOG_FATAL, "get_plugin_monitor_count",
-            "(%s) lock_count = %d (%p)\n", use_lock_count ? "TRUE" : "FALSE", ret, PR_GetCurrentThread());
+            "(%s) lock_count = %d (%p)\n", use_lock_count ? "TRUE" : "FALSE", ret, (void *) PR_MyThreadId());
 #endif
     return ret;
 }
@@ -3020,7 +3027,7 @@ set_plugin_monitor_count(int lock_count)
 {
 #if DEBUG_MAP_LOCK
     slapi_log_error(SLAPI_LOG_FATAL, "set_plugin_monitor_count",
-            "(%s) lock_count = %d --> %d (%p)\n", use_lock_count ? "TRUE" : "FALSE", get_plugin_monitor_count(), (int) lock_count, PR_GetCurrentThread());
+            "(%s) lock_count = %d --> %d (%p)\n", use_lock_count ? "TRUE" : "FALSE", get_plugin_monitor_count(), (int) lock_count, (void *) PR_MyThreadId());
 #endif
     if (use_lock_count) {
         int *lock_count_p;

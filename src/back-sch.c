@@ -2346,14 +2346,14 @@ backend_be_pre_write_cb(Slapi_PBlock *pb) {
         }
 #if DEBUG_MAP_LOCK
         slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
-                "backend_be_pre_write_cb: (%p) MAP_RWLOCK_FREE -> MAP_WLOCK_HELD  : count=%d\n", PR_GetCurrentThread(), 1);
+                "backend_be_pre_write_cb: (%p) MAP_RWLOCK_FREE -> MAP_WLOCK_HELD  : count=%d\n", (void *) PR_MyThreadId(), 1);
 #endif
     } else {
         set_plugin_monitor_count(lock_count + 1);
 #if DEBUG_MAP_LOCK
         slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
                         "backend_be_pre_write_cb: (%p)  %s --> MAP_WLOCK_HELD  : count=%d\n",
-                PR_GetCurrentThread(),
+                (void *) PR_MyThreadId(),
                 (lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD": "MAP_RLOCK_HELD",
                 lock_count + 1);
 #endif
@@ -2428,7 +2428,7 @@ backend_be_post_write_cb(Slapi_PBlock *pb)
 #if DEBUG_MAP_LOCK
         slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
                 "backend_be_post_write_cb: (%p)  %s --> MAP_RWLOCK_FREE  : count=%d\n",
-                PR_GetCurrentThread(),
+                (void *) PR_MyThreadId(),
                 (lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD" : (lock_status == MAP_RLOCK_HELD) ? "MAP_RLOCK_HELD" : "MAP_RWLOCK_FREE",
                 0);
 #endif
@@ -2439,13 +2439,13 @@ backend_be_post_write_cb(Slapi_PBlock *pb)
         if (lock_count > 1) {
             slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
                     "backend_be_post_write_cb: (%p)  keep %s : count=%d\n",
-                    PR_GetCurrentThread(),
+                    (void *) PR_MyThreadId(),
                     (lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD" : (lock_status == MAP_RLOCK_HELD) ? "MAP_RLOCK_HELD" : "MAP_RWLOCK_FREE",
                     lock_count - 1);
         } else {
             slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
                     "backend_be_post_write_cb: (%p)  is now %s : count=%d\n",
-                    PR_GetCurrentThread(),
+                    (void *) PR_MyThreadId(),
                     "MAP_RWLOCK_FREE",
                     lock_count - 1);
         }
