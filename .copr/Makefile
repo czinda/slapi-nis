@@ -1,8 +1,9 @@
 VERSION != grep AC_INIT configure.ac|cut -d, -f2|tr -d ")"
 outdir=.
+SUDO=
 
 srpm:
-	dnf -y install rpm-build autoconf automake libtool \
+	$(SUDO) dnf -y install rpm-build autoconf automake libtool \
 		/usr/bin/rpcgen 389-ds-base-devel libnsl2-devel \
 		libsss_nss_idmap-devel nspr-devel nss-devel \
 		openldap-devel pam-devel ; \

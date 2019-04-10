@@ -1,0 +1,70 @@
+jobs:
+- job: Build
+  pool:
+    vmImage: 'Ubuntu-16.04'
+  variables:
+    builddir: /__w/1/s
+  container:
+    image: f30/fedora-toolbox
+    endpoint: fedora-project-registry
+  steps:
+    - script: |
+        sudo rm -rf /var/cache/dnf/*
+        cd $(builddir)
+        sudo dnf makecache || :
+        sudo dnf -y install dnf-plugins-core rpm-build autoconf automake libtool \
+                /usr/bin/rpcgen 389-ds-base-devel libnsl2-devel \
+                libsss_nss_idmap-devel nspr-devel nss-devel \
+                openldap-devel pam-devel gdb gcc annobin make
+        sudo dnf builddep -y --spec slapi-nis.spec --best --allowerasing --setopt=install_weak_deps=False
+      displayName: Prepare build environment
+    - script: |
+        mkdir -p $(builddir)/dist
+        make -f .copr/Makefile outdir=$(builddir)/dist SUDO=sudo srpm
+        rpmbuild --rebuild \
+                --define "_topdir $(builddir)/build" \
+                --define "_sourcedir $(builddir)/build" \
+                --define "_specdir $(builddir)/build" \
+                --define "_builddir $(builddir)/build" \
+                --define "_srcrpmdir $(builddir)/dist" \
+                --define "_rpmdir $(builddir)/dist" \
+                $(builddir)/dist/*.src.rpm
+      displayName: Build packages
+    - script: |
+        mv $(builddir)/dist/*/*.rpm $(builddir)/dist/
+        ls -la $(builddir)/dist
+      displayName: List packages
+    - task: PublishPipelineArtifact@0
+      displayName: Publish packages
+      inputs:
+        artifactName: 'packages-$(Build.BuildId)-$(Agent.OS)-$(Agent.OSArchitecture)'
+        targetPath: $(Build.Repository.LocalPath)/dist
+      condition: always()
+
+- job: Install_with_FreeIPA_packages
+  dependsOn: Build
+  condition: succeeded()
+  pool:
+    vmImage: 'Ubuntu-16.04'
+  variables:
+    builddir: /__w/1/s
+  container:
+    image: f30/fedora-toolbox
+    endpoint: fedora-project-registry
+  steps:
+    - checkout: none
+    - task: DownloadPipelineArtifact@0
+      displayName: Download pre-built packages
+      inputs:
+        artifactName: 'packages-$(Build.BuildId)-$(Agent.OS)-$(Agent.OSArchitecture)'
+        targetPath: $(Build.Repository.LocalPath)/dist
+    - script: |
+        rm -f $(builddir)/dist/*.src.rpm
+      displayName: Remove source package
+    - script: |
+        sudo rm -rf /var/cache/dnf/*
+        cd $(builddir)
+        sudo dnf makecache || :
+        sudo dnf -y install freeipa-server-dns freeipa-server $(builddir)/dist/*.rpm 
+      displayName: Attempt package installation
+
