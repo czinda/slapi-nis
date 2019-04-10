@@ -2868,7 +2868,7 @@ backend_shr_internal_postop_init(Slapi_PBlock *pb, struct plugin_state *state)
 	return 0;
 }
 
-static int
+int
 PR_MyThreadId(void)
 {
     PRThread *thr = PR_GetCurrentThread();
@@ -2902,14 +2902,32 @@ lock_count_free(void *ptr)
     }
 }
 
+/* This is used to ignore some write operations
+ * if they target subordinates entry of ignored containers
+ */
+Slapi_DN **ignored_containers_sdn = NULL;
 void
 init_map_lock(void)
 {
 #if DEBUG_MAP_LOCK
     /* The plugin lock is initialized as free */
     slapi_log_error(SLAPI_LOG_FATAL, "init_plugin_lock",
-            "thread_id = %p\n", PR_GetCurrentThread());
+            "thread_id = %p\n", PR_MyThreadId());
 #endif
+    if (ignored_containers_sdn == NULL) {
+        /* allocates ignored_containers_sdn of Slapi_DN* only once
+         * It will be used later in be_pre/post_write_cb
+         */
+        int cnt;
+        char *ignored_containers[3] = { "cn=config", "cn=schema", NULL};
+
+        for (cnt = 0; ignored_containers[cnt]; cnt++);
+        ignored_containers_sdn = (Slapi_DN **) slapi_ch_calloc(cnt + 1, sizeof(Slapi_DN *));
+
+        for (cnt = 0; ignored_containers[cnt]; cnt++) {
+            ignored_containers_sdn[cnt] = slapi_sdn_new_dn_byval(ignored_containers[cnt]);
+        }
+    }
 
     if (PR_NewThreadPrivateIndex(&thread_plugin_lock_status, lock_status_free) == PR_SUCCESS) {
         use_lock_status = PR_TRUE;

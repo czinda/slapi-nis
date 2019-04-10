@@ -30,13 +30,14 @@
 #define MAP_WLOCK_HELD    2
 #define MAP_RLOCK_HELD    1
 #define MAP_RWLOCK_FREE   0
-static int PR_MyThreadId(void);
+int PR_MyThreadId(void);
 int  rw_monitor_enabled(void);
 int  get_plugin_monitor_status(void);
 void set_plugin_monitor_status(int lock_status);
 int  get_plugin_monitor_count(void);
 void set_plugin_monitor_count(int lock_count);
 void init_map_lock(void);
+Slapi_DN **ignored_containers_sdn;
 
 
 struct plugin_state;
