@@ -37,7 +37,9 @@
 #endif
 
 #include <rpc/xdr.h>
-#include <nspr4/prtypes.h>
+#include <prtypes.h>
+/* NSPR private API for thread-local variables */
+#include <private/prpriv.h>
 #include "../yp/yp.h"
 
 #ifdef HAVE_TCPD_H
