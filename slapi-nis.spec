@@ -10,8 +10,8 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.56.2
-Release:	8%{?dist}
+Version:	0.56.3
+Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 License:	GPLv2
 URL:		http://pagure.io/slapi-nis/
@@ -81,6 +81,9 @@ make check
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Wed Jun 05 2019 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.3-1
+- New upstream release
+
 * Sat Feb 02 2019 Fedora Release Engineering <releng@fedoraproject.org> - 0.56.2-8
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_30_Mass_Rebuild
 
