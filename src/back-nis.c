@@ -849,6 +849,8 @@ backend_update_params(Slapi_PBlock *pb, struct plugin_state *state)
 		request_set(state->request_info, RQ_DAEMON,
 			    DEFAULT_TCPWRAP_NAME);
 	}
+#else
+        (void)tmp;
 #endif
 	use_be_txns = backend_shr_get_vattr_boolean(state, our_entry,
 						    "nsslapd-pluginbetxn",

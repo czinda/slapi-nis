@@ -153,13 +153,14 @@ void *
 wrap_stop_thread(struct wrapped_thread *t)
 {
 	void *returned = NULL;
+	int ret __attribute__ ((unused));
 #ifdef USE_PTHREADS
-	write(t->stopfd[1], "", 1);
+	ret = write(t->stopfd[1], "", 1);
 	close(t->stopfd[1]);
 	pthread_join(t->tid, &returned);
 #endif
 #ifdef USE_NSPR_THREADS
-	write(t->stopfd[1], "", 1);
+	ret = write(t->stopfd[1], "", 1);
 	close(t->stopfd[1]);
 	PR_JoinThread(t->tid);
 	returned = t->args.result;

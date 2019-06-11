@@ -967,7 +967,7 @@ nis_process_request(struct plugin_state *state,
 	AUTH *request_auth, *reply_auth;
 	char auth_buf[MAX_AUTH_BYTES];
 	struct rpc_msg request, reply;
-	int auth_flavor, auth_len;
+	int auth_flavor;
 	struct ypresp_val reply_val;
 	struct ypresp_key_val reply_key_val;
 	struct ypresp_all reply_all;
@@ -1057,7 +1057,7 @@ nis_process_request(struct plugin_state *state,
 	}
 	auth_marshall(reply_auth, &auth_xdrs);
 	auth_destroy(reply_auth);
-	auth_len = xdr_getpos(&auth_xdrs);
+	(void)xdr_getpos(&auth_xdrs);
 	xdr_destroy(&auth_xdrs);
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
 			"built reply authenticator\n");

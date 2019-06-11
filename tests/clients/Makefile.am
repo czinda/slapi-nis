@@ -12,7 +12,7 @@ yp.h: ../../yp/yp.x
 	$(RPCGEN) -h -o $@ $^
 yp_xdr.c: ../../yp/yp.x
 	$(RM) -f $@
-	$(RPCGEN) -c -o $@ $^
+	$(RPCGEN) -c -i 0 -o $@ $^
 yp_clnt.c: ../../yp/yp.x
 	$(RM) -f $@
 	$(RPCGEN) -l -o $@ $^
