@@ -180,6 +180,7 @@ idview_process_overrides(struct backend_search_cbdata *cbdata,
 				}
 				result = slapi_attr_get_valueset(override_attr, &override_valueset);
 				result = slapi_entry_add_valueset(entry, override_type, override_valueset);
+				slapi_valueset_free(override_valueset);
 			}
 			result = slapi_entry_next_attr(override_entry, override_attr, &override_attr);
 		}
@@ -287,6 +288,7 @@ idview_replace_target_dn(char **target, char **idview)
 			new_target = slapi_ch_smprintf("%s", cnviews+10);
 		}
 		cnviews[0] = ',';
+		slapi_ch_free_string(target);
 		*target = new_target;
 	}
 }
