@@ -2919,7 +2919,7 @@ init_map_lock(void)
          * It will be used later in be_pre/post_write_cb
          */
         int cnt;
-        char *ignored_containers[3] = { "cn=config", "cn=schema", NULL};
+        char *ignored_containers[4] = { "cn=config", "cn=schema", "cn=changelog", NULL};
 
         for (cnt = 0; ignored_containers[cnt]; cnt++);
         ignored_containers_sdn = (Slapi_DN **) slapi_ch_calloc(cnt + 1, sizeof(Slapi_DN *));
