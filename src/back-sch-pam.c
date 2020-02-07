@@ -168,9 +168,8 @@ map_pam_error(Slapi_PBlock *pb, const char *fn,
 		}
 	} else {
 		if (rc == PAM_SUCCESS) {
-			*errmsg = PR_smprintf("PAM %s succeeds for user \"%s\" "
-					      "(bind DN \"%s\")",
-					      fn, user, binddn);
+			*errmsg = PR_smprintf("PAM %s succeeds for bind DN \"%s\"",
+					      fn, binddn);
 		} else {
 			if (pamh != NULL) {
 				*errmsg = PR_smprintf("PAM %s error for invalid user "
