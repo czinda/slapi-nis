@@ -37,7 +37,7 @@ void set_plugin_monitor_status(int lock_status);
 int  get_plugin_monitor_count(void);
 void set_plugin_monitor_count(int lock_count);
 void init_map_lock(void);
-Slapi_DN **ignored_containers_sdn;
+extern Slapi_DN **ignored_containers_sdn;
 
 
 struct plugin_state;
