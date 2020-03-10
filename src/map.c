@@ -1254,11 +1254,15 @@ map_rdlock(void)
 	int lock_status;
     int lock_count;
 	int rc = 0;
+	static PRInt32 warn_done = 0;
 
 	if (rw_monitor_enabled() == MAP_MONITOR_DISABLED) {
 		/* This is not initialized used the old way */
-		slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
-				"map rdlock: old way MAP_MONITOR_DISABLED\n");
+		if (warn_done == 0) {
+			slapi_log_error(SLAPI_LOG_INFO, "schema-compat",
+				" using former locking strategy\n");
+			PR_AtomicSet(&warn_done, 1);
+		}
 		return wrap_rwlock_rdlock(map_data.lock);
 	}
 
@@ -1330,11 +1334,15 @@ map_wrlock(void)
 	int lock_status;
     int lock_count;
 	int rc = 0;
+	static PRInt32 warn_done = 0;
 
 	if (rw_monitor_enabled() == MAP_MONITOR_DISABLED) {
 		/* This is not initialized used the old way */
-		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-				"map wrlock: old way MAP_MONITOR_DISABLED\n");
+		if (warn_done == 0) {
+			slapi_log_error(SLAPI_LOG_INFO, "schema-compat",
+				" using former locking strategy\n");
+			PR_AtomicSet(&warn_done, 1);
+		}
 		return wrap_rwlock_wrlock(map_data.lock);
 	}
 
@@ -1431,11 +1439,15 @@ map_unlock(void)
 	int lock_status;
     int lock_count;
 	int rc = 0;
+	static PRInt32 warn_done = 0;
 
 	if (rw_monitor_enabled() == MAP_MONITOR_DISABLED) {
 		/* This is not initialized used the old way */
-		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-				"map_unlock: old way MAP_MONITOR_DISABLED\n");
+		if (warn_done == 0) {
+			slapi_log_error(SLAPI_LOG_INFO, "schema-compat",
+				" using former locking strategy\n");
+			PR_AtomicSet(&warn_done, 1);
+		}
 		return wrap_rwlock_unlock(map_data.lock);
 	}
 
