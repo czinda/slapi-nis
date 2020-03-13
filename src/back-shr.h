@@ -38,6 +38,7 @@ int  get_plugin_monitor_count(void);
 void set_plugin_monitor_count(int lock_count);
 void init_map_lock(void);
 extern Slapi_DN **ignored_containers_sdn;
+PRBool backend_shr_write_ignore(Slapi_PBlock *pb);
 
 
 struct plugin_state;
