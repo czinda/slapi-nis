@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.56.4
+Version:	0.56.5
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 License:	GPLv2
@@ -81,6 +81,11 @@ make check
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Mon May 04 2020 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.5-1
+- New upstream release
+- Resolves: rhbz#1751295: (2) When sync-repl is enabled, slapi-nis can deadlock during retrochanglog trimming
+- Resolves: rhbz#1768156: ERR - schemacompat - map rdlock: old way MAP_MONITOR_DISABLED
+
 * Fri Feb 07 2020 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.4-1
 - New upstream release
 - Fix build with newer gcc versions
