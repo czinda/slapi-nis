@@ -2960,6 +2960,10 @@ backend_shr_write_ignore(Slapi_PBlock *pb)
     int i = 0;
     PRBool ignore = PR_FALSE;
 
+    if (ignored_containers_sdn == NULL) {
+        return ignore;
+    }
+
     /* Check if the target DN is a subordinates of
      * on of the ignored containers
      */
