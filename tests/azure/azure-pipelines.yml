@@ -1,70 +1,80 @@
+parameters:
+- name: VARIABLES_FILE
+  default: 'templates/variables.yml'
+
+trigger:
+- master
+
+variables:
+- template: templates/variables-common.yml
+# platform specific variables, links to
+- template: ${{ parameters.VARIABLES_FILE }}
+
 jobs:
 - job: Build
   pool:
-    vmImage: 'Ubuntu-16.04'
-  variables:
-    builddir: /__w/1/s
+    vmImage: $(VM_IMAGE)
   container:
-    image: f30/fedora-toolbox
-    endpoint: fedora-project-registry
+    image: $(DOCKER_BUILD_IMAGE)
+    options: --cap-add=SYS_PTRACE --security-opt seccomp=unconfined --privileged --env container=docker
   steps:
+    - template: templates/${{ variables.PREPARE_BUILD_TEMPLATE }}
     - script: |
-        sudo rm -rf /var/cache/dnf/*
-        cd $(builddir)
-        sudo dnf makecache || :
-        sudo dnf -y install dnf-plugins-core rpm-build autoconf automake libtool \
-                /usr/bin/rpcgen 389-ds-base-devel libnsl2-devel \
-                libsss_nss_idmap-devel nspr-devel nss-devel \
-                openldap-devel pam-devel gdb gcc annobin make
-        sudo dnf builddep -y --spec slapi-nis.spec --best --allowerasing --setopt=install_weak_deps=False
-      displayName: Prepare build environment
-    - script: |
-        mkdir -p $(builddir)/dist
-        make -f .copr/Makefile outdir=$(builddir)/dist SUDO=sudo srpm
-        rpmbuild --rebuild \
-                --define "_topdir $(builddir)/build" \
-                --define "_sourcedir $(builddir)/build" \
-                --define "_specdir $(builddir)/build" \
-                --define "_builddir $(builddir)/build" \
-                --define "_srcrpmdir $(builddir)/dist" \
-                --define "_rpmdir $(builddir)/dist" \
-                $(builddir)/dist/*.src.rpm
-      displayName: Build packages
-    - script: |
-        mv $(builddir)/dist/*/*.rpm $(builddir)/dist/
-        ls -la $(builddir)/dist
-      displayName: List packages
-    - task: PublishPipelineArtifact@0
-      displayName: Publish packages
-      inputs:
+        set -e
+        echo "Running autoconf generator"
+        ./autogen.sh
+      displayName: Configure the project
+    - template: templates/${{ variables.BUILD_TEMPLATE }}
+    - template: templates/publish-build.yml
+      parameters:
         artifactName: 'packages-$(Build.BuildId)-$(Agent.OS)-$(Agent.OSArchitecture)'
         targetPath: $(Build.Repository.LocalPath)/dist
-      condition: always()
+        displayName: Publish packages
 
-- job: Install_with_FreeIPA_packages
+    - script: |
+        set -e
+        mkdir container
+        cp -pr dist container/
+        cp $(PROJECT_TESTS_DOCKERFILES)/$(DOCKER_DOCKERFILE) container/Dockerfile
+        cd container
+        docker build -t project-azure-builder .
+        docker save project-azure-builder | gzip > '$(builddir)/project-azure-builder-container.tar.gz'
+      displayName: Create container image for test
+    - template: templates/publish-build.yml
+      parameters:
+        artifactName: 'image-$(Build.BuildId)-$(Agent.OS)-$(Agent.OSArchitecture)'
+        targetPath: $(Build.Repository.LocalPath)/project-azure-builder-container.tar.gz
+        displayName: Publish container image
+    - template: templates/generate-matrix.yml
+      parameters:
+        definition: 'tests/azure/azure_definitions/gating.yml'
+        displayName: Generate Matrix for Gating tests
+        name: gating_matrix
+    - template: templates/generate-matrix.yml
+      parameters:
+        definition: 'tests/azure/azure_definitions/base.yml'
+        displayName: Generate Matrix for Base tests
+        name: base_matrix
+
+- job: BASE_XMLRPC
+  pool:
+    vmImage: $(VM_IMAGE)
   dependsOn: Build
   condition: succeeded()
-  pool:
-    vmImage: 'Ubuntu-16.04'
-  variables:
-    builddir: /__w/1/s
-  container:
-    image: f30/fedora-toolbox
-    endpoint: fedora-project-registry
+  strategy:
+    matrix: $[ dependencies.Build.outputs['base_matrix.matrix'] ]
   steps:
-    - checkout: none
-    - task: DownloadPipelineArtifact@0
-      displayName: Download pre-built packages
-      inputs:
-        artifactName: 'packages-$(Build.BuildId)-$(Agent.OS)-$(Agent.OSArchitecture)'
-        targetPath: $(Build.Repository.LocalPath)/dist
-    - script: |
-        rm -f $(builddir)/dist/*.src.rpm
-      displayName: Remove source package
-    - script: |
-        sudo rm -rf /var/cache/dnf/*
-        cd $(builddir)
-        sudo dnf makecache || :
-        sudo dnf -y install freeipa-server-dns freeipa-server $(builddir)/dist/*.rpm 
-      displayName: Attempt package installation
+    - template: templates/generate-job-variables.yml
+    - template: templates/test-jobs.yml
 
+- job: GATING
+  pool:
+    vmImage: $(VM_IMAGE)
+  dependsOn: Build
+  condition: succeeded()
+  strategy:
+    matrix: $[ dependencies.Build.outputs['gating_matrix.matrix'] ]
+  timeoutInMinutes: 90
+  steps:
+    - template: templates/generate-job-variables.yml
+    - template: templates/test-jobs.yml

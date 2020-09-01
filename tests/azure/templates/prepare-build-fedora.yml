@@ -1,0 +1,24 @@
+steps:
+- script: |
+    set -e
+    sudo rm -rf /var/cache/dnf/*
+    sudo dnf makecache || :
+    echo "Installing base development environment"
+    sudo dnf install -y \
+        'dnf-command(builddep)' \
+        gdb-minimal \
+        make \
+        autoconf \
+        rpm-build \
+        gettext-devel \
+        automake \
+        libtool \
+        docker \
+        python3-paramiko \
+        python3-pyyaml \
+        /usr/bin/rpcgen 389-ds-base-devel libnsl2-devel \
+        libsss_nss_idmap-devel nspr-devel nss-devel \
+        openldap-devel pam-devel gcc annobin
+    echo "Installing slapi-nis development dependencies"
+    sudo dnf builddep -y --spec slapi-nis.spec --best --allowerasing --setopt=install_weak_deps=False
+  displayName: Prepare build environment

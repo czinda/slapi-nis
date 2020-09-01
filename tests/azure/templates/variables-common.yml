@@ -1,0 +1,14 @@
+variables:
+  CI_RUNNER_LOGS_DIR: logs
+  builddir: /__w/1/s
+  # Provision script: setup_containers.py requires Python3.6+
+  # Ubuntu-16.04 has Python 3.5.2 on board
+  # https://github.com/actions/virtual-environments/blob/master/images/linux/Ubuntu1604-REA    DME.md
+  # Ubuntu-18.04 - 3.6.9
+  # https://github.com/actions/virtual-environments/blob/master/images/linux/Ubuntu1804-REA    DME.md
+  VM_IMAGE: 'Ubuntu-18.04'
+  MAX_CONTAINER_ENVS: 5
+  PROJECT_TESTS_ENV_WORKING_DIR: $(Build.Repository.LocalPath)/ipa_envs
+  PROJECT_TESTS_SCRIPTS: 'tests/azure/scripts'
+  PROJECT_TESTS_DOCKERFILES: $(Build.Repository.LocalPath)/tests/azure/Dockerfiles
+  PROJECT_TESTS_REPO_PATH: '/project'

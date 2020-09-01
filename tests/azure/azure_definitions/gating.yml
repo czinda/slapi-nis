@@ -1,0 +1,23 @@
+vms:
+- vm_jobs:
+  - container_job: InstallMaster
+    tests:
+    - test_integration/test_installation.py::TestInstallMaster
+
+  - container_job: AD_trust_install
+    containers:
+      replicas: 1
+    tests:
+    - test_integration/test_adtrust_install.py
+
+- vm_jobs:
+  - container_job: simple_replication
+    containers:
+      replicas: 1
+    tests:
+    - test_integration/test_simple_replication.py
+
+  - container_job: netgroup
+    tests:
+    - test_integration/test_netgroup.py
+

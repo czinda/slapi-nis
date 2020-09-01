@@ -1,0 +1,28 @@
+steps:
+- script: |
+    set -e
+    echo "Running make target 'srpm'"
+    mkdir -p $(builddir)/{distx/{rpms,srpms},buildx}
+    make -f .copr/Makefile outdir=$(builddir)/buildx SUDO=sudo srpm
+    rpmbuild --rebuild \
+             --define "_topdir $(builddir)/buildx" \
+             --define "_sourcedir $(builddir)/buildx" \
+             --define "_specdir $(builddir)/buildx" \
+             --define "_builddir $(builddir)/buildx" \
+             --define "_srcrpmdir $(builddir)/distx/srpms" \
+             --define "_rpmdir $(builddir)/distx/rpms" \
+            $(builddir)/buildx/*.src.rpm
+    rm -rf $(builddir)/buildx
+  displayName: Build packages
+- script: |
+    set -e
+    mkdir -p $(builddir)/distx/packages{,_debuginfo}
+    find $(builddir)/distx/rpms/ -type f \
+        \( -name "*-debuginfo-*.rpm" -o -name '*-debugsource-*.rpm' \) \
+        -exec mv {} $(builddir)/distx/packages_debuginfo/ \;
+    find $(builddir)/distx/rpms/ -type f \
+        \( -name "*.rpm" \) \
+        -exec mv {} $(builddir)/distx/packages/ \;
+    rm -rf $(builddir)/distx/rpms
+    mv $(builddir)/distx $(builddir)/dist
+  displayName: Move packages into the final location

@@ -1,0 +1,12 @@
+vms:
+- vm_jobs:
+  - container_job: base
+    tests:
+    - test_cmdline
+    - test_install
+    type: base
+
+  - container_job: xmlrpc
+    tests:
+    - test_xmlrpc/test_netgroup_plugin.py
+    type: base
