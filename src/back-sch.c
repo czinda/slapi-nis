@@ -1790,6 +1790,10 @@ backend_search_cb(Slapi_PBlock *pb)
 			}
 		}
 		slapi_ch_free_string(&target);
+		if (cbdata.answer == FALSE) {
+			/* None of the configured trees in the sets matched the target at all, ignore search */
+			return 0;
+		}
 	}
 	cbdata.answer = FALSE;
 #endif
