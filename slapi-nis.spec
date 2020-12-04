@@ -10,8 +10,8 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.56.5
-Release:	3%{?dist}
+Version:	0.56.6
+Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 License:	GPLv2
 URL:		http://pagure.io/slapi-nis/
@@ -81,6 +81,9 @@ make check
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Fri Dec 04 2020 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.6-1
+- New upstream release
+
 * Sat Sep 12 2020 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.5-3
 - Ignore searches which don't match any configured map
 
