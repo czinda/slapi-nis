@@ -1988,6 +1988,11 @@ backend_locate_cb(const char *group, const char *set, bool_t flag,
 		rdn = slapi_rdn_new_sdn(cbdata->target_dn);
 		if (rdn != NULL) {
 			rdnstr = slapi_rdn_get_nrdn(rdn);
+			if (rdnstr == NULL) {
+				/* normalizing RDN failed, break the search */
+				slapi_rdn_free(&rdn);
+				return FALSE;
+			}
 			if (map_match(cbdata->state, group, set, &flag,
 				      strlen(rdnstr), rdnstr,
 				      &ndnlen, &ndn,
