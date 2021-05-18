@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.56.6
+Version:	0.56.7
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 License:	GPLv2
@@ -81,6 +81,10 @@ make check
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Tue May 18 2021 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.7-1
+- new upstream release
+- CVE-2021-3480: invalid bind DN crash
+
 * Fri Dec 04 2020 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.6-1
 - New upstream release
 
