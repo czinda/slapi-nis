@@ -488,6 +488,9 @@ backend_map_config_filter(const char *format,
 		}
 	}
 	ret = malloc(l + 1);
+	if (ret == NULL) {
+		return NULL;
+	}
 	for (i = j = 0; format[i] != '\0'; i++) {
 		if (format[i] == '%') {
 			switch (format[i + 1]) {
