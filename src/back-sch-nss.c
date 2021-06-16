@@ -790,8 +790,8 @@ backend_retrieve_from_nsswitch(struct backend_staged_search *staged,
 
 	if ((staged->type == SCH_NSSWITCH_GROUP) && (NULL != staged->name)) {
 		entries = backend_retrieve_group_entry_from_nsswitch(staged->name, staged->is_id,
-							             staged->container_sdn,
-							             cbdata, &staged->count);
+								     staged->container_sdn,
+								     cbdata, &staged->count);
 		if (entries != NULL) {
 			staged->entries = entries;
 			return TRUE;
@@ -801,8 +801,8 @@ backend_retrieve_from_nsswitch(struct backend_staged_search *staged,
 
 	if ((staged->type == SCH_NSSWITCH_USER) && (NULL != staged->name)) {
 		entries = backend_retrieve_user_entry_from_nsswitch(staged->name, staged->is_id,
-							            staged->container_sdn,
-							            cbdata, &staged->count);
+								    staged->container_sdn,
+								    cbdata, &staged->count);
 		if (entries != NULL) {
 			staged->entries = entries;
 			return TRUE;
