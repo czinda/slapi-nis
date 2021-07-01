@@ -1369,8 +1369,9 @@ backend_search_find_set_dn_cb(const char *group, void *cb_data)
 
 	/* Check the group itself. */
 	group_dn = slapi_sdn_new_dn_byval(group);
-	if (slapi_sdn_scope_test(group_dn, cbdata->target_dn,
-				 cbdata->scope) == 1) {
+	if (backend_should_descend(group_dn,
+				   cbdata->target_dn,
+				   cbdata->scope)) {
 		cbdata->answer = TRUE;
 		slapi_sdn_free(&group_dn);
 		return TRUE;
