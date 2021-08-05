@@ -1793,6 +1793,7 @@ backend_search_cb(Slapi_PBlock *pb)
 		slapi_ch_free_string(&target);
 		if (cbdata.answer == FALSE) {
 			/* None of the configured trees in the sets matched the target at all, ignore search */
+			slapi_sdn_free(&cbdata.target_dn);
 			return 0;
 		}
 	}
