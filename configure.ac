@@ -71,8 +71,13 @@ dirsrv)
 		;;
 	openldap)
 		runtime_modules="nss nspr"
-		LDAP_CFLAGS=
-		LDAP_LIBS="-lldap_r -llber"
+		SAVE_LIBS="$LIBS"
+		LIBS=
+		AC_SEARCH_LIBS([ldap_search], [ldap_r ldap], [], [AC_MSG_ERROR([libldap or libldap_r not found])])
+		AC_SEARCH_LIBS([ber_peek_tag], [lber], [], [AC_MSG_ERROR([liblber not found])])
+		LDAP_LIBS="$LIBS"
+		LDAP_CFLAGS=""
+		LIBS="$SAVE_LIBS"
 		;;
 	*)
 		runtime_modules="nss nspr"
