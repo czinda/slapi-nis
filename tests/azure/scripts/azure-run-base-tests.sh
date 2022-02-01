@@ -101,14 +101,14 @@ if [ "$install_result" -eq 0 ] ; then
     firewalld_cmd --remove-service={freeipa-ldap,freeipa-ldaps,dns}
 fi
 
-echo "Report memory statistics"
-cat /sys/fs/cgroup/memory/memory.memsw.failcnt
-cat /sys/fs/cgroup/memory/memory.memsw.limit_in_bytes
-cat /sys/fs/cgroup/memory/memory.memsw.max_usage_in_bytes
-cat /sys/fs/cgroup/memory/memory.failcnt
-cat /sys/fs/cgroup/memory/memory.max_usage_in_bytes
-cat /sys/fs/cgroup/memory/memory.limit_in_bytes
-cat /proc/sys/vm/swappiness
+echo "Report memory statistics (may fail in containers)"
+cat /sys/fs/cgroup/memory/memory.memsw.failcnt ||:
+cat /sys/fs/cgroup/memory/memory.memsw.limit_in_bytes ||:
+cat /sys/fs/cgroup/memory/memory.memsw.max_usage_in_bytes ||:
+cat /sys/fs/cgroup/memory/memory.failcnt ||:
+cat /sys/fs/cgroup/memory/memory.max_usage_in_bytes ||:
+cat /sys/fs/cgroup/memory/memory.limit_in_bytes ||:
+cat /proc/sys/vm/swappiness ||:
 
 # Final result depends on the exit code of the ipa-run-tests
 test "$tests_result" -eq 0 -a "$install_result" -eq 0
