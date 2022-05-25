@@ -55,5 +55,6 @@ struct plugin_state {
 	void *cached_entries;
 	struct wrapped_rwlock *cached_entries_lock;
 };
-
+struct plugin_state *nis_get_plugin_state();
+struct plugin_state *schema_compat_get_plugin_state();
 #endif

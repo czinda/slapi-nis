@@ -87,11 +87,21 @@ void backend_get_set_config(Slapi_PBlock *pb, struct plugin_state *state,
 void backend_free_set_config(char **bases, char *entry_filter);
 
 /* Check if an entry is a set configuration, and add or remove one. */
-const char *backend_entry_get_set_config_entry_filter(void);
 struct backend_set_config_entry_add_cbdata {
-	struct plugin_state *state;
-	Slapi_PBlock *pb;
+    struct plugin_state *state;
+    Slapi_PBlock *pb;
 };
+/* This structure is used during the refresh tasks*/
+typedef struct _task_data
+{
+    struct plugin_state *state; /* used to provide the plugin state to the refresh thread */
+    char *bind_dn; /* not used ATM */
+    char *filter;  /* it can be set in the task entry
+                    * by default standard plugin filter are used
+                    * NIS_MAP_CONFIGURATION_FILTER or SCH_CONTAINER_CONFIGURATION_FILTER
+                    */
+    char *plugin_log_id; /* used for error log */
+} task_data;
 int backend_set_config_entry_add_cb(Slapi_Entry *e, void *callback_data);
 int backend_set_config_entry_delete_cb(Slapi_Entry *e, void *callback_data);
 

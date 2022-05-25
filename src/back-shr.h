@@ -43,9 +43,10 @@ PRBool backend_shr_write_ignore(Slapi_PBlock *pb);
 
 struct plugin_state;
 
+void backend_shr_refresh_destructor(Slapi_Task *task);
+void backend_shr_refresh_thread(void *arg);
 void backend_shr_free_server_name(struct plugin_state *state, char *master);
-int backend_shr_read_server_name(Slapi_PBlock *pb, struct plugin_state *state,
-				 char **master);
+int backend_shr_read_server_name(Slapi_PBlock *pb, struct plugin_state *state, char **master);
 
 void backend_shr_free_strlist(char **strlist);
 char **backend_shr_dup_strlist_n(char **strlist, int n);
