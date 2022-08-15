@@ -90,4 +90,5 @@ char *backend_shr_get_vattr_filter(struct plugin_state *state,
 bool_t backend_shr_get_vattr_boolean(struct plugin_state *state,
 				     Slapi_Entry *e, const char *attribute,
 				     bool_t default_value);
+const char *backend_entry_get_set_config_entry_filter();
 #endif

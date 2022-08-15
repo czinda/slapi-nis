@@ -842,6 +842,9 @@ backend_shr_refresh_destructor(Slapi_Task *task)
     }
 }
 
+
+extern int slapi_td_set_dn(char *dn);
+
 /*
  * Task thread
 

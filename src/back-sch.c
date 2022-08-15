@@ -2914,12 +2914,10 @@ backend_check_empty(struct plugin_state *state,
 }
 /* Given an entry, return the filter which will match a container entry beneath
  * the plugin's configuration entry. */
-char *
+const char *
 backend_entry_get_set_config_entry_filter(void)
 {
-    char *filter;
-    filter = strdup(SCH_CONTAINER_CONFIGURATION_FILTER);
-    return filter;
+    return SCH_CONTAINER_CONFIGURATION_FILTER;
 }
 /* This task is called when the following entry is added
  *
@@ -2942,7 +2940,7 @@ backend_sch_refresh_task(Slapi_PBlock *pb,
     task_data *mytaskdata = NULL;
     char *bind_dn;
     const char *filter;
-    char *f;
+    const char *f;
 
     *returncode = LDAP_SUCCESS;
 
@@ -2956,7 +2954,7 @@ backend_sch_refresh_task(Slapi_PBlock *pb,
         rv = SLAPI_DSE_CALLBACK_ERROR;
         goto out;
     }
-    if ((filter = slapi_fetch_attr(e, "filter", f)) == NULL) {
+    if ((filter = slapi_fetch_attr(e, "filter", (char *) f)) == NULL) {
         *returncode = LDAP_OBJECT_CLASS_VIOLATION;
         rv = SLAPI_DSE_CALLBACK_ERROR;
         goto out;
