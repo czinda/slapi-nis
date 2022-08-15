@@ -31,7 +31,7 @@ BuildRequires:	libsss_nss_idmap-devel > 1.16.0-5
 BuildRequires:	pam-devel
 %if (0%{?fedora} > 14 && 0%{?fedora} < 28) || (0%{?rhel} > 6 && 0%{?rhel} < 8)
 BuildRequires:	libtirpc-devel
-%else:
+%else
 BuildRequires:  libnsl2-devel
 %endif
 %if 0%{?fedora} > 27
