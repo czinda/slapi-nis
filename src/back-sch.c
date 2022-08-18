@@ -1366,13 +1366,18 @@ backend_search_find_set_dn_cb(const char *group, void *cb_data)
 	if (backend_should_descend(group_dn,
 				   cbdata->target_dn,
 				   cbdata->scope)) {
-		cbdata->answer = TRUE;
+		map_data_foreach_map(cbdata->state, group,
+				     backend_search_find_set_dn_in_group_cb, cb_data);
+		if (cbdata->answer != TRUE) {
+			if (slapi_sdn_compare(group_dn,
+					      cbdata->target_dn) == 0) {
+				cbdata->answer = TRUE;
+			}
+		}
 		slapi_sdn_free(&group_dn);
 		return TRUE;
 	}
 
-	map_data_foreach_map(cbdata->state, group,
-			     backend_search_find_set_dn_in_group_cb, cb_data);
 	slapi_sdn_free(&group_dn);
 	return TRUE;
 }
@@ -1753,43 +1758,20 @@ backend_search_cb(Slapi_PBlock *pb)
 	/* We may have multiple disjoint trees in the sets, search if the target matches any of them
 	 * as in general there don't have to be a single subtree (cn=compat,$SUFFIX) for all trees to easily
 	 * detect the ID view use. Unless the ID view is within the set we control, don't consider the override */
+	target = slapi_ch_strdup(original_target);
+	idview_replace_target_dn(&target, &cbdata.idview);
+	if (cbdata.idview != NULL) {
+		slapi_sdn_free(&cbdata.target_dn);
+		/* Perform another check, now for rewritten DN */
+		cbdata.target_dn = slapi_sdn_new_dn_byval(target);
+	}
 	map_data_foreach_domain(cbdata.state, backend_search_find_set_dn_cb, &cbdata);
 	if (cbdata.answer == FALSE) {
-		target = slapi_ch_strdup(original_target);
-		idview_replace_target_dn(&target, &cbdata.idview);
-		if (cbdata.idview != NULL) {
-			slapi_sdn_free(&cbdata.target_dn);
-			/* Perform another check, now for rewritten DN */
-			cbdata.target_dn = slapi_sdn_new_dn_byval(target);
-			map_data_foreach_domain(cbdata.state, backend_search_find_set_dn_cb, &cbdata);
-
-			/* Rewritten DN might still be outside of our trees */
-			if (cbdata.answer == TRUE) {
-				slapi_log_error(SLAPI_LOG_PLUGIN, cbdata.state->plugin_desc->spd_id,
-						"Use of ID view '%s' is detected, searching from \"%s\" "
-						"for \"%s\" with scope %d%s. Filter may get overridden later.\n",
-						cbdata.idview, target, cbdata.strfilter, cbdata.scope,
-						backend_sch_scope_as_string(cbdata.scope));
-			}
-
-			slapi_sdn_free(&cbdata.target_dn);
-			slapi_ch_free_string(&cbdata.idview);
-
-			if (cbdata.answer == FALSE) {
-				slapi_log_error(SLAPI_LOG_PLUGIN,
-						cbdata.state->plugin_desc->spd_id,
-						"The search base didn't match any of the containers, "
-						"ignoring search\n");
-				slapi_ch_free_string(&target);
-				return 0;
-			}
-		}
-		slapi_ch_free_string(&target);
-		if (cbdata.answer == FALSE) {
-			/* None of the configured trees in the sets matched the target at all, ignore search */
-			slapi_sdn_free(&cbdata.target_dn);
-			return 0;
-		}
+		slapi_log_error(SLAPI_LOG_PLUGIN,
+				cbdata.state->plugin_desc->spd_id,
+				"The search base %s didn't match any of the containers, "
+				"ignoring search\n", target);
+		goto cleanup;
 	}
 	cbdata.answer = FALSE;
 #endif
@@ -1939,10 +1921,9 @@ backend_search_cb(Slapi_PBlock *pb)
 				 cbdata.closest_match, cbdata.text,
 				 cbdata.n_entries, NULL);
 	}
+cleanup:
 	slapi_sdn_free(&cbdata.target_dn);
-	if (cbdata.idview != NULL) {
-		slapi_ch_free_string(&target);
-	}
+	slapi_ch_free_string(&target);
 	slapi_ch_free_string(&cbdata.idview);
 #ifdef USE_IPA_IDVIEWS
 	idview_free_overrides(&cbdata);

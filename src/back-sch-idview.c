@@ -77,7 +77,6 @@ idview_get_overrides(struct backend_search_cbdata *cbdata)
 				     "(objectclass=ipaOverrideAnchor)", NULL, 0,
 				     NULL, NULL, cbdata->state->plugin_identity, 0);
 	slapi_search_internal_pb(pb);
-	slapi_ch_free_string(&dn);
 	slapi_pblock_get(pb, SLAPI_PLUGIN_INTOP_RESULT, &result);
 
 	if (result == 0) {
@@ -86,6 +85,7 @@ idview_get_overrides(struct backend_search_cbdata *cbdata)
 		slapi_pblock_set(pb, SLAPI_PLUGIN_INTOP_SEARCH_ENTRIES, NULL);
 	}
 
+	slapi_ch_free_string(&dn);
 	wrap_dec_call_level();
 	slapi_pblock_destroy(pb);
 }
@@ -426,5 +426,4 @@ idview_replace_filter(struct backend_search_cbdata *cbdata)
 	if (config.name != NULL) {
 		slapi_ch_free_string(&config.name);
 	}
-
 }
