@@ -314,7 +314,7 @@ idview_replace_bval_by_override(const char *bval_usage, const char *attr_name,
 
 	attr_val = slapi_value_new_berval(bval);
 	slapi_log_error(SLAPI_LOG_PLUGIN, cbdata->state->plugin_desc->spd_id,
-			"Searching for an override of the %s %s with %s=%*s from the overrides\n.",
+			"Searching for an override of the %s %s with %s=%*s from the overrides.\n",
 			bval_usage, attr_name, attr_name, (int) bval->bv_len, bval->bv_val);
 
 	/* If filter contains an attribute name which is overridden in the view and filter value
