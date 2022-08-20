@@ -10,7 +10,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.56.7
+Version:	0.60.0
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 License:	GPLv2
@@ -81,6 +81,13 @@ make check
 %{_sbindir}/nisserver-plugin-defs
 
 %changelog
+* Sat Aug 20 2022 Alexander Bokovoy <abokovoy@redhat.com> - 0.60.0-1
+- new upstream release
+- Change license from GPLv2 to GPLv3+ to follow 389-ds licensing
+- Fix ID views integration
+- Fix base scope lookups
+- Bump NIS max dgram size to 8KB by default instead of 1KB
+
 * Tue May 18 2021 Alexander Bokovoy <abokovoy@redhat.com> - 0.56.7-1
 - new upstream release
 - CVE-2021-3480: invalid bind DN crash
