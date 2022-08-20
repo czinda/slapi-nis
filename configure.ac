@@ -450,7 +450,7 @@ AC_ARG_WITH(groups,
 	    groups=[cn=Groups])
 AC_SUBST(groups)
 
-AC_DEFINE(DEFAULT_MAX_DGRAM_SIZE,YPMAXRECORD,[Define to the default maximum datagram reply size.])
+AC_DEFINE(DEFAULT_MAX_DGRAM_SIZE,(8 * 1024),[Define to the default maximum datagram reply size.])
 AC_DEFINE(DEFAULT_MAX_VALUE_SIZE,(256 * 1024),[Define to the default maximum map entry key and value size.])
 AC_DEFINE(DEFAULT_TARGET_REPLY_SIZE,(4 * 1024),[Define to the default target size for a connected reply fragment.])
 AC_DEFINE_UNQUOTED(DEFAULT_IGNORE_SUBTREE,["cn=tasks,cn=config"],[Define to the default subtree to ignore if no value is explicitly configured for the map.])
