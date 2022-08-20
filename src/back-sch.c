@@ -1344,8 +1344,7 @@ backend_search_find_set_dn_in_group_cb(const char *group, const char *set, bool_
 		cbdata->answer = TRUE;
 	}
 
-	if (slapi_sdn_compare(set_data->container_sdn,
-			      cbdata->target_dn) == 0) {
+	if (slapi_sdn_issuffix(cbdata->target_dn, set_data->container_sdn) == 1) {
 		cbdata->answer = TRUE;
 	}
 
@@ -1368,14 +1367,13 @@ backend_search_find_set_dn_cb(const char *group, void *cb_data)
 				   cbdata->scope)) {
 		map_data_foreach_map(cbdata->state, group,
 				     backend_search_find_set_dn_in_group_cb, cb_data);
-		if (cbdata->answer != TRUE) {
-			if (slapi_sdn_compare(group_dn,
-					      cbdata->target_dn) == 0) {
-				cbdata->answer = TRUE;
-			}
+	}
+
+	if (cbdata->answer != TRUE) {
+		if (slapi_sdn_compare(group_dn,
+						cbdata->target_dn) == 0) {
+			cbdata->answer = TRUE;
 		}
-		slapi_sdn_free(&group_dn);
-		return TRUE;
 	}
 
 	slapi_sdn_free(&group_dn);
