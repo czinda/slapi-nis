@@ -18,7 +18,7 @@ steps:
         python3-pyyaml \
         /usr/bin/rpcgen 389-ds-base-devel libnsl2-devel \
         libsss_nss_idmap-devel nspr-devel nss-devel \
-        openldap-devel pam-devel gcc annobin
+        openldap-devel pam-devel gcc
     echo "Installing slapi-nis development dependencies"
     sudo dnf builddep -y --spec slapi-nis.spec --best --allowerasing --setopt=install_weak_deps=False
   displayName: Prepare build environment
