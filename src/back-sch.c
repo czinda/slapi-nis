@@ -1340,7 +1340,7 @@ backend_search_find_set_dn_in_group_cb(const char *group, const char *set, bool_
 
 	if (slapi_sdn_scope_test(cbdata->target_dn,
 				 set_data->container_sdn,
-				 cbdata->scope) != 0) {
+				 LDAP_SCOPE_SUBTREE) != 0) {
 		cbdata->answer = TRUE;
 	} else if ((cbdata->scope == LDAP_SCOPE_SUBTREE) &&
 		   slapi_sdn_scope_test(set_data->container_sdn,
