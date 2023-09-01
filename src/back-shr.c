@@ -2811,6 +2811,18 @@ backend_shr_delete_cb(Slapi_PBlock *pb)
 	if (wrap_get_call_level() > 0) {
 		return 0;
 	}
+        /* especially important to test if we want to prevent frequent
+         * deadlocks when backends are accesses in opposite order.
+         * i.e. "regular" update on domain map+retroCL and retroCL trimming
+         * retroCL+domain map
+         */
+        if (backend_shr_write_ignore(pb)) {
+#if DEBUG_MAP_LOCK
+        slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+                "backend_shr_delete_cb: (%p) operation is not impacting schema compat\n", PR_MyThreadId(), 1);
+#endif
+		return 0;
+	}
 
 	/* Read parameters from the pblock. */
 	slapi_pblock_get(pb, SLAPI_PLUGIN_PRIVATE, &cbdata.state);
