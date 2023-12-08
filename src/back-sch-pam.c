@@ -33,7 +33,7 @@
  * statement from your version and license this file solely under the GPL without
  * exception.
  *
- * Copyright (C) 2005 Red Hat, Inc.
+ * Copyright (C) 2005-2023 Red Hat, Inc.
  * All rights reserved.
  * END COPYRIGHT BLOCK **/
 
@@ -302,7 +302,7 @@ done:
 
 	/* Log the diagnostic information for the administrator. */
 	slapi_log_error(SLAPI_LOG_PLUGIN, state->plugin_desc->spd_id,
-			"%s\n", errmsg);
+			"backend_sch_do_pam_auth - %s\n", errmsg);
 	if (errmsg != NULL) {
 		PR_smprintf_free(errmsg);
 	}
