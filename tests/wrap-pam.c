@@ -161,9 +161,6 @@ pam_start(const char *service_name, const char *user,
 int
 pam_end(pam_handle_t *pamh, int pam_status)
 {
-	if (pamh == NULL) {
-		return PAM_SYSTEM_ERR;
-	}
 	free(pamh->authtok);
 	free(pamh);
 	return PAM_SUCCESS;
@@ -180,9 +177,6 @@ pam_authenticate(pam_handle_t *pamh, int flags)
 	int ret;
 
 	resp = NULL;
-	if (pamh == NULL) {
-		return PAM_SYSTEM_ERR;
-	}
 	if (pamh->authtok == NULL) {
 		return pamh->auth ? pamh->auth : PAM_USER_UNKNOWN;
 	}
@@ -206,8 +200,5 @@ pam_authenticate(pam_handle_t *pamh, int flags)
 int
 pam_acct_mgmt(pam_handle_t *pamh, int flags)
 {
-	if (pamh == NULL) {
-		return PAM_SYSTEM_ERR;
-	}
 	return pamh->acct;
 }

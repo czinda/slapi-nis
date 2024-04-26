@@ -319,7 +319,7 @@ getgrouplist(const char *user, gid_t group, gid_t *groups, int *ngroups)
 {
 	FILE *fp;
 	static int (*next)(const char *, gid_t, gid_t *, int *);
-	static char *buffer;
+	static char buffer[16];
 	static size_t buflen = 16;
 	struct group grp, *grpp;
 	int error, i, count = 0;
