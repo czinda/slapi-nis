@@ -47,7 +47,9 @@
 #include <pthread.h>
 #endif
 
+#ifdef NIS
 #include <rpc/xdr.h>
+#endif
 
 #include "wrap.h"
 

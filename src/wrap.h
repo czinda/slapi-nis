@@ -22,6 +22,15 @@
 #ifndef wrap_h
 #define wrap_h
 
+#ifndef bool_t
+typedef int32_t bool_t;
+#endif
+#ifndef FALSE
+#       define FALSE    (0)
+#endif
+#ifndef TRUE
+#       define TRUE     (1)
+#endif
 struct wrapped_thread;
 struct wrapped_mutex;
 struct wrapped_rwlock;

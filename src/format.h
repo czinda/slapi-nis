@@ -21,6 +21,15 @@
 
 #ifndef format_h
 #define format_h
+
+#ifndef MIN
+#define MIN(a,b) (((a)<(b))?(a):(b))
+#endif
+
+#ifndef MAX
+#define MAX(a,b) (((a)>(b))?(a):(b))
+#endif
+
 struct slapi_entry;
 struct slapi_dn;
 struct plugin_state;

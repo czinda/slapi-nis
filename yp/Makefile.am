@@ -1,6 +1,10 @@
-CLEANFILES = yp.h yp_xdr.c yp_clnt.c
+CLEANFILES =
+DIST_SOURCES = yp.x
 
-all: $(CLEANFILES)
+.PHONY: yp.h
+
+if NIS
+CLEANFILES += yp.h yp_xdr.c yp_clnt.c
 
 yp.h: yp.x
 	$(RM) -f $@
@@ -11,3 +15,6 @@ yp_xdr.c: yp.x
 yp_clnt.c: yp.x
 	$(RM) -f $@
 	$(RPCGEN) -l -o $@ $^
+endif
+
+all: $(CLEANFILES)

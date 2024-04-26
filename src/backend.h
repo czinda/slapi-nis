@@ -21,6 +21,8 @@
 
 #ifndef backend_h
 #define backend_h
+
+#include "wrap.h"
 struct backend_set_data;
 struct plugin_state;
 struct format_inref_attr;

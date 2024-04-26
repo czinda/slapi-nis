@@ -36,11 +36,9 @@
 #include <slapi-plugin.h>
 #endif
 
-#include <rpc/xdr.h>
 #include <prtypes.h>
 /* NSPR private API for thread-local variables */
 #include <private/prpriv.h>
-#include "../yp/yp.h"
 
 #ifdef HAVE_TCPD_H
 #include <tcpd.h>

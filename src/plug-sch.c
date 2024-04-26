@@ -35,8 +35,10 @@
 #include <string.h>
 #include <unistd.h>
 
+#ifdef NIS
 #include <rpc/rpc.h>
 #include "../yp/yp.h"
+#endif
 
 #ifdef HAVE_TCPD_H
 #include <tcpd.h>

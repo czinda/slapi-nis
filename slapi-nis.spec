@@ -1,3 +1,4 @@
+%bcond_with nis
 %if 0%{?fedora} >= 14 || 0%{?rhel} >= 6
 %define ldap_impl openldap
 %else
@@ -11,7 +12,7 @@
 
 Name:		slapi-nis
 Version:	0.60.0
-Release:	1%{?dist}
+Release:	2%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 License:	GPLv2
 URL:		http://pagure.io/slapi-nis/
@@ -29,10 +30,12 @@ BuildRequires:	libsss_nss_idmap-devel > 1.16.0-5
 %define sss_nss_opts %{nil}
 %endif
 BuildRequires:	pam-devel
+%if %{with nis}
 %if (0%{?fedora} > 14 && 0%{?fedora} < 28) || (0%{?rhel} > 6 && 0%{?rhel} < 8)
 BuildRequires:	libtirpc-devel
 %else
 BuildRequires:  libnsl2-devel
+%endif
 %endif
 %if 0%{?fedora} > 27
 ExcludeArch: %{ix86}
@@ -57,8 +60,14 @@ for attributes from multiple entries in the tree.
 
 %build
 autoconf --force
+%if %{with nis}
+WITH_NIS=--enable-nis=yes
+%else
+WITH_NIS=--disable-nis
+%endif
 %configure --disable-static --with-ldap=%{ldap_impl} \
 	--with-nsswitch --with-pam --with-pam-service=system-auth \
+        $WITH_NIS \
 	%{sss_nss_opts} %{betxn_opts}
 sed -i -e 's,%{_libdir}/dirsrv/plugins/,,g' -e 's,.so$,,g' doc/examples/*.ldif
 make %{?_smp_mflags}
@@ -76,11 +85,26 @@ make check
 
 %files
 %doc COPYING NEWS README STATUS doc/*.txt doc/examples/*.ldif doc/ipa
+%if %{with nis}
 %{_mandir}/man1/*
-%{_libdir}/dirsrv/plugins/*.so
 %{_sbindir}/nisserver-plugin-defs
+%endif
+%{_libdir}/dirsrv/plugins/*.so
+
+%triggerin -- 389-ds-base
+instances=$(/usr/sbin/dsctl -l)
+for inst in $instances ; do
+    /usr/sbin/dsconf "$inst" plugin set --enabled off 'NIS Server' 2>/dev/null
+    if test $? -eq 0 ; then
+        /usr/sbin/dsctl "$inst" restart
+    fi
+done
+
 
 %changelog
+* Mon Apr 29 2024 Alexander Bokovoy <abokovoy@redhat.com> - 0.60.0-2
+- Default to disable NIS server
+
 * Sat Aug 20 2022 Alexander Bokovoy <abokovoy@redhat.com> - 0.60.0-1
 - new upstream release
 - Change license from GPLv2 to GPLv3+ to follow 389-ds licensing

@@ -40,7 +40,9 @@
 #include <slapi-plugin.h>
 #endif
 
+#ifdef NIS
 #include "../yp/yp.h"
+#endif
 
 #include "backend.h"
 #include "back-shr.h"

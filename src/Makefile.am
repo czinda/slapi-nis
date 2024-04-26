@@ -15,6 +15,7 @@ if SCHEMA
 plugin_LTLIBRARIES += schemacompat-plugin.la
 endif
 
+if NIS
 sbin_PROGRAMS = nisserver-plugin-defs
 nisserver_plugin_defs_CFLAGS = $(AM_CFLAGS) -DDEFS_NIS_MAIN
 nisserver_plugin_defs_SOURCES = defs-nis.c
@@ -48,6 +49,7 @@ nisserver_plugin_la_SOURCES = \
 	wrap.c \
 	wrap.h
 nisserver_plugin_la_LIBADD = $(LDAP_LIBS) $(RUNTIME_LIBS) $(TIRPC_LIBS) $(LIBWRAP) $(RPC_LIBS) $(LIBPTHREAD) $(CONFIGURED_LINK_FLAGS)
+endif
 
 schemacompat_plugin_la_CFLAGS = $(AM_CFLAGS)
 schemacompat_plugin_la_SOURCES = \
@@ -91,6 +93,7 @@ if USE_IPA_IDVIEWS
 schemacompat_plugin_la_SOURCES += back-sch-idview.c
 endif
 
+if NIS
 noinst_LTLIBRARIES = dummy-nis-plugin.la
 dummy_nis_plugin_la_SOURCES = \
 	disp-nis.c \
@@ -104,3 +107,4 @@ dummy_nis_plugin_la_SOURCES = \
 	portmap.c \
 	portmap.h
 dummy_nis_plugin_la_LIBADD = $(LDAP_LIBS) $(RUNTIME_LIBS) -lnsl -lpthread
+endif

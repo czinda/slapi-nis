@@ -38,9 +38,6 @@
 #include <slapi-plugin.h>
 #endif
 
-#include <rpc/xdr.h>
-#include "../yp/yp.h"
-
 #ifdef HAVE_TCPD_H
 #include <tcpd.h>
 #endif

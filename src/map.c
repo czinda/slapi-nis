@@ -39,15 +39,17 @@
 #include <slapi-plugin.h>
 #endif
 
+#ifdef NIS
 #include <rpc/rpc.h>
+#include "portmap.h"
+#include "disp-nis.h"
+#endif
 
 /* NSPR private API for thread-local variables */
 #include <private/prpriv.h>
 
 #include "backend.h"
-#include "disp-nis.h"
 #include "map.h"
-#include "portmap.h"
 #include "wrap.h"
 #include "back-shr.h"
 
@@ -390,6 +392,7 @@ map_supports_map(struct plugin_state *state,
 	return TRUE;
 }
 
+#ifdef NIS
 /* Query function: return the name of this master. */
 int
 map_master_name(struct plugin_state *state, const char **master)
@@ -414,6 +417,7 @@ map_master_name(struct plugin_state *state, const char **master)
 	slapi_pblock_destroy(pb);
 	return 0;
 }
+#endif
 
 /* Query function: return an indication of the map's age.  Should never
  * decrease. */

@@ -40,7 +40,6 @@
 #include <slapi-plugin.h>
 #endif
 
-#include <rpc/xdr.h>
 #ifdef HAVE_SSS_NSS_IDMAP
 #include <sss_nss_idmap.h>
 #endif

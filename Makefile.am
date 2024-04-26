@@ -1,14 +1,19 @@
-EXTRA_DIST = COPYING NEWS README STATUS slapi-nis.spec doc/*.txt doc/examples/*.ldif.in doc/devel doc/ipa src/nisserver-plugin-defs.1 yp/yp.x
+EXTRA_DIST = COPYING NEWS README STATUS slapi-nis.spec doc/*.txt doc/examples/*.ldif.in doc/devel doc/ipa
 SUBDIRS = yp src tests
 ACLOCAL_AMFLAGS=-I m4
 
-noinst_DATA = $(builddir)/doc/nis-known-maps.txt
+noinst_DATA =
+
+if NIS
+EXTRA_DIST += src/nisserver-plugin-defs.1 yp/yp.x
+noinst_DATA += $(builddir)/doc/nis-known-maps.txt
 $(builddir)/doc/nis-known-maps.txt: src/defs-nis.c $(builddir)/Makefile
 	: > $@
 	echo "This is the list of NIS maps for which compiled-in default search" >> $@
 	echo "filters and key and value format specifiers are currently known:" >> $@
 	echo "" >> $@
 	grep -E '^	{"[^"]+",' $(srcdir)/src/defs-nis.c | awk -F'"' '{print "   ", $$2}' >> $@
+endif
 
 VERSION=@PACKAGE_VERSION@
 RELEASE=0

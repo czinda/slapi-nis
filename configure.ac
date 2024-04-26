@@ -1,4 +1,4 @@
-AC_INIT(slapi-nis,0.60.0)
+AC_INIT([slapi-nis],[0.60.0])
 AC_CONFIG_MACRO_DIR([m4])
 AM_INIT_AUTOMAKE(foreign)
 LT_INIT([disable-static])
@@ -97,7 +97,7 @@ dirsrv)
 			#include <nss.h>
 			])
 	if test x$ac_cv_header_dirsrv_slapi_plugin_h = xno ; then
-		AC_ERROR([<dirsrv/slapi-plugin.h> not found])
+		AC_MSG_ERROR(<dirsrv/slapi-plugin.h> not found)
 	fi
 	dnl We don't actually care about NULL, but the last item in the
 	dnl list has weird things done to its variable name.
@@ -139,7 +139,7 @@ dirsrv)
 	LDAP_LIBS="-lldap -lber"
 	AC_CHECK_HEADERS(slapi-plugin.h)
 	if test x$ac_cv_header_slapi_plugin_h = xno ; then
-		AC_ERROR([<slapi-plugin.h> not found])
+		AC_MSG_ERROR(<slapi-plugin.h> not found)
 	fi
 	thread_api=POSIX
 	thread_lock_api=POSIX
@@ -265,6 +265,21 @@ AC_SUBST(LDAP_CFLAGS)
 AC_SUBST(LDAP_LIBS)
 AC_SUBST(LIBPTHREAD)
 
+AC_ARG_ENABLE(nis,
+	AS_HELP_STRING([--disable-nis],
+		       [disable NIS server build]), [
+			AC_MSG_WARN([NIS server option: $enableval])
+			if test x$enableval = xyes ; then
+			AC_DEFINE(NIS,1,[Build NIS Server plugin])
+			AC_MSG_WARN([NIS Server plugin build is enabled])
+			else
+			AC_MSG_WARN([NIS Server plugin build is disabled])
+			fi
+			], [
+			AC_MSG_WARN([NIS Server plugin build is disabled])
+			    ])
+
+if test "x$enable_nis" = xyes ; then
 AC_ARG_WITH(tirpc,
 	    AS_HELP_STRING([--with-tirpc], [use libtirpc]),
 	    use_tirpc=$withval,
@@ -280,7 +295,7 @@ if test $use_tirpc = yes ; then
 	PKG_CHECK_MODULES(TIRPC,libtirpc)
 fi
 
-PKG_CHECK_MODULES(NSL,libnsl,[use_libnsl=yes],[use_libnsl=no])
+PKG_CHECK_MODULES(NSL,libnsl2,[use_libnsl=yes],[use_libnsl=no])
 if test "$use_libnsl" = yes ; then
 	RPC_CFLAGS="$NSL_CFLAGS"
 	RPC_LIBS="$NSL_LIBS"
@@ -295,6 +310,7 @@ savedlibs="$LIBS"
 LIBS="$LIBS $TIRPC_LIBS $RPC_LIBS"
 AC_CHECK_FUNCS(clnttcp6_create)
 LIBS="$savedlibs"
+
 
 if false ; then
 AC_ARG_WITH(asyncns,
@@ -319,6 +335,7 @@ else
 fi
 AC_SUBST(ASYNCNS_CFLAGS)
 AC_SUBST(ASYNCNS_LIBS)
+fi
 fi
 
 AC_ARG_WITH(nsswitch,
@@ -345,7 +362,7 @@ AC_DEFINE_UNQUOTED(DEFAULT_PAM_SERVICE,"$pamservice",
 
 if test "x$use_nsswitch" = xno ; then
 	if test "x$use_pam" = xyes ; then
-		AC_ERROR([Cannot use PAM without nsswitch enabled])
+		AC_MSG_ERROR(Cannot use PAM without nsswitch enabled)
 	else
 		if test "x$use_pam" = xAUTO ; then
 			use_pam=no
@@ -393,7 +410,7 @@ if test "x$use_nsswitch" != xno ; then
 			PAM_LIBS=-lpam
 			AC_DEFINE(USE_PAM,1,[Use PAM API to authenticate users not found in the LDAP tree])
 		else
-			AC_ERROR([<security/pam_appl.h> not found and it is required for nsswitch-based mode])
+			AC_MSG_ERROR(<security/pam_appl.h> not found and it is required for nsswitch-based mode)
 		fi
 		AC_SUBST(PAM_CFLAGS)
 		AC_SUBST(PAM_LIBS)
@@ -450,12 +467,16 @@ AC_ARG_WITH(groups,
 	    groups=[cn=Groups])
 AC_SUBST(groups)
 
+if test "x$enable_nis" = xyes ; then
 AC_DEFINE(DEFAULT_MAX_DGRAM_SIZE,(8 * 1024),[Define to the default maximum datagram reply size.])
 AC_DEFINE(DEFAULT_MAX_VALUE_SIZE,(256 * 1024),[Define to the default maximum map entry key and value size.])
 AC_DEFINE(DEFAULT_TARGET_REPLY_SIZE,(4 * 1024),[Define to the default target size for a connected reply fragment.])
+fi
+
 AC_DEFINE_UNQUOTED(DEFAULT_IGNORE_SUBTREE,["cn=tasks,cn=config"],[Define to the default subtree to ignore if no value is explicitly configured for the map.])
 
-AM_CONDITIONAL(NIS,true)
+AM_CONDITIONAL(NIS,[test "x$enable_nis" = xyes])
+if test "x$enable_nis" = xyes ; then
 nisbaseattr=nis-base
 AC_DEFINE_UNQUOTED(NIS_MAP_CONFIGURATION_BASE_ATTR,"$nisbaseattr",
 		   [Define to name of the attribute which lists the containers for entries for a given map.])
@@ -492,6 +513,7 @@ AC_DEFINE_UNQUOTED(NIS_MAP_CONFIGURATION_DISALLOWED_CHARS_ATTR,"$disallowedchars
 secureattr=nis-secure
 AC_DEFINE_UNQUOTED(NIS_MAP_CONFIGURATION_SECURE_ATTR,"$secureattr",
 		   [Define to name of the map configuration attribute which determines whether or not the map is treated a 'secure' map.])
+fi
 
 AM_CONDITIONAL(SCHEMA,true)
 groupattr=schema-compat-container-group
@@ -528,6 +550,7 @@ nsswitchminidattr=schema-compat-nsswitch-min-id
 AC_DEFINE_UNQUOTED(SCH_CONTAINER_CONFIGURATION_NSSWITCH_MIN_ID_ATTR,"$nsswitchminidattr",
 		   [Define to name of the attribute which is used to define lower bound of IDs (uid or gid) looked up through nsswitch API. Everything below is not considered belonging to trusted domains.])
 
+if test "x$enable_nis" = xyes ; then
 maxvalue_attr=nis-max-value-size
 AC_DEFINE_UNQUOTED(NIS_PLUGIN_CONFIGURATION_MAXVALUE_ATTR,"$maxvalue_attr",
 		   [Define to the name of the plugin configuration attribute which holds the maximum size for a NIS entry value.])
@@ -567,6 +590,7 @@ AC_PATH_PROG(RPCGEN,[rpcgen],no-rpcgen,[$PATH$PATH_SEPARATOR/usr/sbin$PATH_SEPAR
 if test x$RPCGEN = xno-rpcgen ; then
 	AC_MSG_ERROR([rpcgen needed but not found])
 fi
+fi
 
 if test "$server" = dirsrv ; then
 	AC_PATH_PROG(SLAPD,[ns-slapd],no-slapd,[$PATH$PATH_SEPARATOR/usr/sbin$PATH_SEPARATOR/usr/libexec])
@@ -597,6 +621,7 @@ while true ; do
 		break
 	fi
 done
+if test "x$enable_nis" = xyes ; then
 AC_SUBST(test_nisport)
 NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV="nis_plugin_continue_without_portmap_for_testing_only_no_i_really_mean_that"
 AC_DEFINE_UNQUOTED(NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV,"$NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV",[Define to the environment variable which will override the fail-if-unable-to-use-the-portmapper logic.])
@@ -604,6 +629,7 @@ AC_SUBST(NIS_PLUGIN_CONTINUE_WITHOUT_PORTMAP_ENV)
 NIS_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV="nis_plugin_process_uninteresting_updates_for_testing_only_no_i_really_mean_that"
 AC_DEFINE_UNQUOTED(NIS_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV,"$NIS_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV",[Define to the environment variable which will override the default skip-uninteresting-updates logic for the NIS plugin.])
 AC_SUBST(NIS_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV)
+fi
 SCHEMA_COMPAT_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV="schema_compat_plugin_process_uninteresting_updates_for_testing_only_no_i_really_mean_that"
 AC_DEFINE_UNQUOTED(SCHEMA_COMPAT_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV,"$SCHEMA_COMPAT_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV",[Define to the environment variable which will override the default skip-uninteresting-updates logic for the schema compat plugin.])
 AC_SUBST(SCHEMA_COMPAT_PLUGIN_PROCESS_UNINTERESTING_UPDATES_ENV)
@@ -689,8 +715,10 @@ else
 fi
 AC_SUBST(TEST_PLUGIN_BETXN_ENABLE_OR_NOT)
 
-AC_CONFIG_HEADER(src/config.h)
-AC_OUTPUT(Makefile yp/Makefile src/Makefile
+AC_CONFIG_HEADERS([src/config.h])
+
+AC_CONFIG_FILES([Makefile src/Makefile
+          yp/Makefile src/nisserver-plugin-defs.1
 	  doc/examples/nis-plugin-example.ldif doc/examples/sch-plugin-example.ldif
 	  tests/Makefile tests/clients/Makefile
 	  tests/slapd.sh tests/config/dse.ldif.initial
@@ -698,5 +726,5 @@ AC_OUTPUT(Makefile yp/Makefile src/Makefile
 	  tests/config/dse.ldif.memberof
 	  tests/config/dse.ldif.mep
 	  tests/config/dse.ldif.usn
-	  src/nisserver-plugin-defs.1
-	  tests/test36-schema-nsswitch/wrap_passwd)
+	  tests/test36-schema-nsswitch/wrap_passwd])
+AC_OUTPUT
