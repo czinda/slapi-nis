@@ -11,8 +11,8 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.60.0
-Release:	2%{?dist}
+Version:	0.70.0
+Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 License:	GPLv2
 URL:		http://pagure.io/slapi-nis/
@@ -103,7 +103,8 @@ done
 
 
 %changelog
-* Mon Apr 29 2024 Alexander Bokovoy <abokovoy@redhat.com> - 0.60.0-2
+* Mon Apr 29 2024 Alexander Bokovoy <abokovoy@redhat.com> - 0.70.0-1
+- Bump version to 0.70.0
 - Default to disable NIS server
 
 * Sat Aug 20 2022 Alexander Bokovoy <abokovoy@redhat.com> - 0.60.0-1
