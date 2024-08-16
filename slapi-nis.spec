@@ -84,8 +84,9 @@ make check
 %endif
 
 %files
-%doc COPYING NEWS README STATUS doc/*.txt doc/examples/*.ldif doc/ipa
+%doc COPYING NEWS README STATUS doc/sch-*.txt doc/examples/sch-*.ldif doc/ipa
 %if %{with nis}
+%doc doc/nis-*.txt doc/examples/nis-*.ldif
 %{_mandir}/man1/*
 %{_sbindir}/nisserver-plugin-defs
 %endif
@@ -94,7 +95,7 @@ make check
 %triggerin -- 389-ds-base
 instances=$(/usr/sbin/dsctl -l)
 for inst in $instances ; do
-    /usr/sbin/dsconf "$inst" plugin set --enabled off 'NIS Server' 2>/dev/null
+    /usr/bin/ldapdelete -Y EXTERNAL -H ldapi://%2fvar%2frun%2f${inst}.socket -r "cn=NIS Server,cn=plugins,cn=config"
     if test $? -eq 0 ; then
         /usr/sbin/dsctl "$inst" restart
     fi
