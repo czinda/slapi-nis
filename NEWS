@@ -1,3 +1,4 @@
+0.70.0  * Allow building slapi-nis without NIS server plugin
 0.56.3  * Bug 1694263: On some 'cn=config' updates bepost_op are not called
           that leads to lock leak
 	* Bug 1435663: deadlock between write and search operation in
