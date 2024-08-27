@@ -916,7 +916,7 @@ backend_shr_refresh_thread(void *arg)
 
         /* Schedule the initialization of the maps  */
         slapi_eq_once_rel(backend_shr_data_initialize_thread, cbdata,
-                          slapi_current_rel_time_t() + PR_SecondsToInterval(1));
+                          slapi_current_rel_time_t() + 1);
         PR_Sleep(PR_SecondsToInterval(1));
 
         /* Then wait for its completion */
@@ -975,7 +975,7 @@ backend_shr_startup(struct plugin_state *state,
 	 * but make sure it is called a first thing when event loop is created */
     slapi_eq_once_rel(backend_shr_data_initialize_thread, cbdata,
                       slapi_current_rel_time_t() +
-                      PR_SecondsToInterval(PLUGIN_SCAN_DELAY));
+                      PLUGIN_SCAN_DELAY);
 
 	slapi_log_error(SLAPI_LOG_FATAL,
 			cbdata->state->plugin_desc->spd_id,
