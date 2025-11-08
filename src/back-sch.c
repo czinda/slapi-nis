@@ -326,6 +326,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	slapi_sdn_free(&ret.container_sdn);
 	backend_shr_free_strlist(ret.attribute_format);
 	free(ret.rdn_format);
+	slapi_ch_free_string(&ret.associated_domain);
 }
 
 /* Create and destroy entry-specific data. */

@@ -747,6 +747,7 @@ backend_set_config_read_config(struct plugin_state *state, Slapi_Entry *e,
 	free(ret.common.set);
 	backend_shr_free_strlist(ret.common.bases);
 	backend_shr_free_sdnlist(ret.common.restrict_subtrees);
+	backend_shr_free_sdnlist(ret.common.ignore_subtrees);
 	free(ret.disallowed_chars);
 	free(ret.common.entry_filter);
 	backend_shr_free_strlist(ret.key_formats);
