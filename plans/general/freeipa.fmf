@@ -1,0 +1,33 @@
+summary: Basic test using FreeIPA deployment
+provision:
+  - name: dc.minimal.test
+    role: ipaserver
+    how: artemis
+    image: Fedora
+    user: fedora
+    become: true
+    # in MB
+    memory: 8192
+    # in GB
+    disk: 30
+
+ansible:
+  inventory:
+    layout: inventory.yml
+prepare:
+  - name: Install FreeIPA dependency
+    how: install
+    package:
+      - freeipa-server-dns
+      - freeipa-server
+      - ansible-freeipa
+
+execute:
+  - name: Deploy FreeIPA and check that Schema Compatibility plugin is configured
+    how: tmt
+    script: |
+        ip_addr=$(echo $SSH_CONNECTION|cut -d' ' -f3)
+        echo "$ip_addr dc.minimal.test" | tee /etc/hosts
+        ansible-playbook -c local -i plans/general/inventory.yml plans/general/install-cluster.yml
+        dsconf MINIMAL-TEST plugin show 'Schema Compatibility' | tee /dev/stderr | grep 'pluginEnabled: on'
+

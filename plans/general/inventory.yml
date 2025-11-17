@@ -1,0 +1,35 @@
+minimal:
+  hosts:
+    dc.minimal.test:
+      ipaserver_idstart: 61000
+      ipaserver_idmax: 62000
+      ipaserver_rid_base: 63000
+      ipaserver_secondary_rid_base: 70000
+      ipaserver_hostname: dc.minimal.test
+      ipaadmin_password: Secret123
+      ipadm_password: Secret123
+      ipaserver_realm: MINIMAL.TEST
+      ipaclient_no_ntp: false
+      ipaserver_domain: minimal.test
+      ipaserver_setup_dns: true
+      ipaserver_auto_forwarders: true
+      ipaserver_forward_policy: first
+      ipaserver_no_dnssec_validation: true
+      ipaserver_auto_reverse: true
+      ipaserver_setup_adtrust: true
+      ipaserver_setup_firewalld: false
+      ipaserver_no_host_dns: true
+      ipaserver_netbios_name: DC
+      ipaserver_install_packages: yes
+      ipaclient_mkhomedir: yes
+  children:
+    ipaserver:
+      hosts:
+        dc.minimal.test:
+    t1:
+      hosts:
+        dc.minimal.test:
+    ipa_deployments:
+      children:
+        t1:
+
