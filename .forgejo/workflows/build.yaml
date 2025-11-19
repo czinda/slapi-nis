@@ -18,19 +18,31 @@ jobs:
 
       - name: Prepare COPR config
         run: |
-          set -x
           cat << END > copr.config
           ${{secrets.copr_api_token}}
           END
 
-          wc -l copr.config
-
-          echo "Performing build for @slapi-nis/slapi-nis-ci:pr:${{ forge.run_number }}"
-          ls -la
-
       - name: Run COPR build
         run: |
-          set -x
-          build_name="@slapi-nis/slapi-nis-ci:pr:${{ forge.run_number }}"
-          copr-cli --debug --config ./copr.config build $build_name slapi-nis-*.src.rpm
+          build_name="@slapi-nis/slapi-nis-ci:custom:${{ forge.sha }}"
+          echo "Performing build for ${build_name}"
+          copr-cli --config ./copr.config build $build_name slapi-nis-*.src.rpm
           rm -f copr-config
+
+  test:
+    runs-on: vdali
+    needs: build
+    container:
+      image: fedora:43
+    steps:
+      - name: Install Testing Farm support
+        run: dnf -y -q install testing-farm
+
+      - name: Run FreeIPA test
+        run: |
+          build_name="@slapi-nis/slapi-nis-ci:custom:${{ forge.sha }}"
+          testing-farm request --compose Fedora-43 \
+                               --git-url ${{ forge.server_url }}/${{ forge.repository}} \
+                               --git-ref ${{ forge.base_ref}} --plan /plans/general/freeipa \
+                               --fedora-copr-build "${build_name}"
+                               --hardware memory='>= 8 GB'
