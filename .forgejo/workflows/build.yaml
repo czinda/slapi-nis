@@ -16,10 +16,21 @@ jobs:
       - name: Generate source package
         run:  make -f .copr/Makefile srpm
 
-      - name: Perform COPR build
+      - name: Prepare COPR config
         run: |
+          set -x
           cat << END > copr.config
           ${{secrets.copr_api_token}}
           END
-          copr-cli --config ./copr.config build @slapi-nis/slapi-nis-ci:pr:codeberg:${{forgejo.repository}}:action:${{forgejo.run_number}} slapi-nis-*.src.rpm
+
+          wc -l copr.config
+
+          echo "Performing build for @slapi-nis/slapi-nis-ci:pr:${{ forge.run_number }}"
+          ls -la
+
+      - name: Run COPR build
+        run: |
+          set -x
+          build_name="@slapi-nis/slapi-nis-ci:pr:${{ forge.run_number }}"
+          copr-cli --debug --config ./copr.config build $build_name slapi-nis-*.src.rpm
           rm -f copr-config
