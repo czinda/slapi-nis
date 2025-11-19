@@ -956,7 +956,7 @@ backend_shr_startup(struct plugin_state *state,
 		return;
 	}
 
-	cbdata = (struct backend_shr_data_init_cbdata *) 
+	cbdata = (struct backend_shr_data_init_cbdata *)
 		 slapi_ch_malloc(sizeof(struct backend_shr_data_init_cbdata));
 
 	if (cbdata == NULL) {

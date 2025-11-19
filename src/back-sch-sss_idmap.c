@@ -257,4 +257,3 @@ enum nss_status backend_nss_getgrouplist(struct nss_ops_ctx *nss_context,
     }
     return __convert_sss_nss2nss_status(ret);
 }
-
