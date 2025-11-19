@@ -1,4 +1,4 @@
-VERSION != grep AC_INIT configure.ac|cut -d, -f2|tr -d ")"
+VERSION != grep AC_INIT configure.ac|cut -d, -f2|tr -d "()[]"
 outdir=.
 SUDO=
 
