@@ -18,4 +18,3 @@ objectClass: nsIndex
 cn: memberOf
 nsSystemIndex: false
 nsIndexType: eq
-

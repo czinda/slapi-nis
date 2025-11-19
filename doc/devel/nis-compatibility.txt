@@ -35,7 +35,7 @@ YPPROC_NEXT
   map, however, a client will either "skip over" entries which are
   between instances of that key or may become stuck endlessly traversing
   that same set of entries.
- 
+
   While typical NIS servers have a defined order for entries in maps
   (that order usually being the same as the ordering used in the files
   which were used to generate the maps), a directory server does not

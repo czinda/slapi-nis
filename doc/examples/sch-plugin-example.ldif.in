@@ -57,4 +57,3 @@ schema-compat-entry-rdn: cn=%{uid}
 schema-compat-entry-attribute: objectclass=posixGroup
 schema-compat-entry-attribute: gidNumber=%{uidNumber}
 schema-compat-entry-attribute: memberUid=%{uid}
-

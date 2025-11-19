@@ -64,4 +64,3 @@ objectclass: extensibleObject
 @mapattr@: netid.byname
 @nisbaseattr@: @people@, @mysuffix@
 nis-secure: no
-

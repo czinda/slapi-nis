@@ -207,7 +207,7 @@ mergegroups() {
 	if $mergegroups ; then
 		awk -F: '
 		BEGIN { OFS=":" }
-		{ 
+		{
 			if ((length(NAMES[$3]) == 0) ||
 			    (length(NAMES[$3]) > length($1))) {
 				NAMES[$3] = $1

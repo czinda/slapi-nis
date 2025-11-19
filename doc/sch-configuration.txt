@@ -93,4 +93,3 @@ An pair of example definitions might look like this:
   schema-compat-entry-attribute: memberUid=%{memberUid}
   schema-compat-entry-attribute: memberUid=%deref("member","uid")
   schema-compat-entry-attribute: memberUid=%referred("ou=People","memberOf","uid")
-

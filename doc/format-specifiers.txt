@@ -167,7 +167,7 @@ Here's an example entry:
 And here's how it evaluates out:
 
   %regsub("%{member}","o","%0")          -> bob
-  %regsub("%{member}","o","%1")          -> 
+  %regsub("%{member}","o","%1")          ->
   %regsub("%{member}","^o","%0")         no value
   %regsub("%{member}","^d(.).*","%1")    -> a
   %regsub("%{member}","^(.*)e","t%1y")   -> tdavy
@@ -629,4 +629,3 @@ And here's how an example expression evaluates for ''cn=group'':
 Evaluates ''EXPRESSION'', returning its values if any are produced, sorted by
 binary value.  This is more useful for ensuring consistency than prettiness,
 as the sorting is not case-aware and doesn't recognize numbers.
-
