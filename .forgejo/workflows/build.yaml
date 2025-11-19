@@ -1,0 +1,25 @@
+on: [pull_request_target]
+jobs:
+  build:
+    runs-on: vdali
+    container:
+      image: fedora:43
+    steps:
+      - name: Install required packages for rebuild
+        run: dnf -y install nodejs copr-cli make
+
+      - name: Checkout the source code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Generate source package
+        run:  make -f .copr/Makefile srpm
+
+      - name: Perform COPR build
+        run: |
+          cat << END > copr.config
+          ${{secrets.copr_api_token}}
+          END
+          copr-cli --config ./copr.config build @slapi-nis/slapi-nis-ci:pr:codeberg:${{forgejo.repository}}:action:${{forgejo.run_number}} slapi-nis-*.src.rpm
+          rm -f copr-config
