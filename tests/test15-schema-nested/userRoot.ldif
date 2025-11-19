@@ -196,4 +196,3 @@ memberUsers: cn=Robert Crow,cn=users,cn=accounts,dc=example,dc=com
 memberUsers: cn=Support,cn=groups,cn=accounts,dc=example,dc=com
 nisDomainName: lab.domain.com
 memberOf: cn=ng1,cn=ng,cn=accounts,dc=example,dc=com
-

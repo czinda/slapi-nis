@@ -17,4 +17,3 @@ nsslapd-pluginArg5: owner
 nsslapd-pluginArg6: seeAlso
 nsslapd-plugin-depends-on-type: database
 @TEST_PLUGIN_BETXN_ENABLE_OR_NOT@
-

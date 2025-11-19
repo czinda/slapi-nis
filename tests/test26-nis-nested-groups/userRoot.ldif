@@ -23,4 +23,3 @@ objectClass: extensibleObject
 cn: group2
 uid: group2-fake-uid
 gidNumber: 1003
-

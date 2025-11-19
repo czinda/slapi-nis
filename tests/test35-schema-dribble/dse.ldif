@@ -11,4 +11,3 @@ schema-compat-entry-rdn: cn=%{cn}
 schema-compat-entry-attribute: objectclass=extensibleObject
 schema-compat-entry-attribute: memberUids=%dribble_merge("128",",","%sort(\"%deref_r(\\\"member\\\",\\\"uid\\\")\")")
 schema-compat-entry-attribute: gidNumber=%{gidNumber}
-

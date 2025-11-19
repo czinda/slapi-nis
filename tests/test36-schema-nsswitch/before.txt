@@ -236,7 +236,7 @@ ldap_bind: Invalid credentials (49)
 # LDAPv3
 # base <> with scope baseObject
 # filter: (objectclass=*)
-# requesting: dn: 
+# requesting: dn:
 #
 
 #
@@ -353,4 +353,3 @@ gidnumber: 234567
 gecos: Test User 3
 loginshell: /bin/sh
 homedirectory: /home/testuser2
-

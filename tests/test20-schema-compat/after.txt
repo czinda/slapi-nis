@@ -8,4 +8,3 @@ objectClass: top
 nisNetgroupTriple: (external.example.com,tuser1,example.com)
 nisNetgroupTriple: (-,tuser2,example.com)
 cn: ng1
-

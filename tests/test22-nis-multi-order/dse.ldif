@@ -9,4 +9,3 @@ nis-keys-format: >1<,%{testattra},%{testattrb}
 nis-keys-format: >2<,%{testattra},%{testattrb}
 nis-keys-format: >3<,%{testattra},%{testattrb}
 nis-values-format: %{testattra},%{testattrb},%{testattrc}
-

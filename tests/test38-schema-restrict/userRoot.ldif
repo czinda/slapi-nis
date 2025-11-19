@@ -84,4 +84,3 @@ cn: g2
 description: g2
 member: cn=g1,cn=groups,cn=accounts,dc=example,dc=com
 member: nis-domain=example.com+nis-map=name2mac,cn=NIS Server,cn=plugins,cn=config
-

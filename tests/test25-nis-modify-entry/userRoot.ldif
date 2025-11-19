@@ -22,4 +22,3 @@ objectClass: extensibleObject
 member: uid=user, cn=Accounts, dc=example, dc=com
 uid: group2
 gidNumber: 1003
-

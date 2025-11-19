@@ -13,4 +13,3 @@ memberUid: %g1
 memberUid: tuser2
 memberUid: tuser3
 cn: g2
-

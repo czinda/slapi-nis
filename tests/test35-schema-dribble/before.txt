@@ -17,4 +17,3 @@ memberUids: tuser79,tuser80,tuser81,tuser82,tuser83,tuser84,tuser85,tuser86,tu
  ser87,tuser88,tuser89
 
 dn: ou=group,cn=compat,cn=accounts,dc=example,dc=com
-

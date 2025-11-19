@@ -83,4 +83,3 @@ gidNumber: 2002
 cn: g2
 description: g2
 member: cn=g1,cn=groups,cn=accounts,dc=example,dc=com
-

@@ -10,4 +10,3 @@ schema-compat-search-filter: (objectClass=posixAccount)
 schema-compat-entry-rdn: cn=%{cn}
 schema-compat-entry-attribute: objectclass=extensibleobject
 schema-compat-entry-attribute: uidNumber=%{uidNumber}
-

@@ -72,4 +72,3 @@ cn: g2
 description: g2
 member: cn=g1,cn=groups,cn=accounts,dc=example,dc=com
 member: uid=tuser2,cn=users,cn=accounts,dc=example,dc=com
-

@@ -35,4 +35,3 @@ dn: uid=group2-fake-uid,cn=example,cn=compat2,cn=accounts,dc=example,dc=com
 thingy: -,group2-fake-uid,group2-fake-uid,group2-fake-uid
 thingy: -,group2-alternate-name,group2-fake-uid,group2-fake-uid
 thingy: -,group2,group2,group2-fake-uid
-

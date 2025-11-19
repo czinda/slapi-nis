@@ -13,4 +13,3 @@ nis-domain: example.com
 nis-map: passwd.byuid
 nis-base: cn=Users1, cn=Accounts, dc=example, dc=com
 nis-value-format: %{uid}:%{uidNumber}:%{cn}:%{loginShell}
-

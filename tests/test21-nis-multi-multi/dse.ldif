@@ -11,4 +11,3 @@ objectClass: extensibleObject
 nis-domain: example.com
 nis-map: services.byservicename
 nis-base: cn=ipServices, dc=example, dc=com
-

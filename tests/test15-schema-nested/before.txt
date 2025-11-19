@@ -61,4 +61,3 @@ nisNetgroupTriple: (,support1,lab.domain.com)
 nisNetgroupTriple: (,support2,lab.domain.com)
 nisNetgroupTriple: (,support3,lab.domain.com)
 cn: ng3
-

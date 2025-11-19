@@ -13,4 +13,3 @@ schema-compat-entry-attribute: objectclass=extensibleObject
 schema-compat-entry-attribute: memberUid=%deref_r("member","uid")
 schema-compat-entry-attribute: memberCN=%deref_r("member","nis-map")
 schema-compat-entry-attribute: gidNumber=%{gidNumber}
-

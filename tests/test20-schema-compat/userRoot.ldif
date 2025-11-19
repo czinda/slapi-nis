@@ -485,4 +485,3 @@ objectClass: nestedGroup
 objectClass: ipaUserGroup
 cn: g1
 description: g1
-

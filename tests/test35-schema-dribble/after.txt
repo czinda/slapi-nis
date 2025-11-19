@@ -19,4 +19,3 @@ memberUids: tuser90,tuser91,tuser92,tuser93,tuser94,tuser95,tuser96,tuser97,tu
  ser98,tuser99
 
 dn: ou=group,cn=compat,cn=accounts,dc=example,dc=com
-

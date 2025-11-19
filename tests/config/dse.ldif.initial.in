@@ -118,7 +118,7 @@ nsSNMPContact:
 nsSNMPDescription:
 nsSNMPMasterHost:
 nsSNMPMasterPort:
-aci: (target="ldap:///cn=SNMP,cn=config")(targetattr !="aci")(version 3.0;acl 
+aci: (target="ldap:///cn=SNMP,cn=config")(targetattr !="aci")(version 3.0;acl
  "snmp";allow (read, search, compare)(userdn = "ldap:///anyone");)
 
 dn: cn=tasks,cn=config
@@ -1507,4 +1507,3 @@ objectClass: nsIndex
 cn: uniquemember
 nsSystemIndex: false
 nsIndexType: eq
-

@@ -44,4 +44,3 @@ objectClasses: ( 1.3.6.1.4.1.11.1.3.2.2.1 NAME 'accountPolicy'
   DESC 'Account policy entry'
   SUP top AUXILIARY MAY ( accountInactivityLimit )
   X-ORIGIN 'Account Policy Plugin' )
-

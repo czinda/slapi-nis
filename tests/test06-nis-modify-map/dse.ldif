@@ -15,4 +15,3 @@ nis-map: passwd.byuid
 nis-base: cn=Users1, cn=Accounts, dc=example, dc=com
 nis-base: cn=Users2, cn=Accounts, dc=example, dc=com
 nis-filter: (&(objectClass=posixAccount)(uid=user2*))
-

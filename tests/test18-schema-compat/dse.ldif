@@ -32,4 +32,3 @@ schema-compat-entry-rdn: cn=%{cn}
 schema-compat-entry-attribute: objectclass=posixgroup
 schema-compat-entry-attribute: gidnumber=%{gidnumber}
 schema-compat-entry-attribute: memberUid=%referred("cn=users","memberOf","uid")
-

@@ -34,4 +34,3 @@ nis-base: cn=computers, cn=Accounts, dc=example, dc=com
 nis-filter: objectclass=ieee802device
 nis-keys-format: %mregsub("%{macaddress} %{cn}","(..:..:..:..:..:..) (.*)","%1")
 nis-values-format:  %{macaddress} %{cn}
-

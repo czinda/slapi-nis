@@ -39,4 +39,3 @@ objectClass: posixgroup
 objectclass: groupofnames
 member: cn=group2b,cn=groups,cn=accounts,dc=example,dc=com
 gidNumber: 4002
-

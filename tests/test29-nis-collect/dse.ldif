@@ -18,4 +18,3 @@ nis-base: cn=Groups1, cn=Accounts, dc=example, dc=com
 nis-filter: objectclass=posixgroup
 nis-keys-format: %{cn}
 nis-values-format: %collect("%ifeq(\"cn\",\"group2\",\"is-group2\",\"is-not-group2\")","%ifeq(\"madeup\",\"ismadeup\",\"wow-ifeq-is-so-broken\",\"ifeq-handles-bogus-attrs-correctly\")")
-

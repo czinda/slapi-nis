@@ -34,4 +34,3 @@ schema-compat-entry-attribute: gidnumber=%{gidnumber}
 schema-compat-entry-attribute: memberUid=%{memberUid}
 schema-compat-entry-attribute: memberUid=%deref("member","uid")
 schema-compat-entry-attribute: memberUid=%referred("cn=users","memberOf","uid")
-

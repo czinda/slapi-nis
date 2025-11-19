@@ -17,4 +17,3 @@ nis-base: cn=Users1, cn=Accounts, dc=example, dc=com
 nis-key-format:: AA==
 nis-keys-format: %{uidNumber}
 nis-value-format: %{uid}:%merge(",","%{uidNumber}"):%{gecos:-%{cn:-}}
-

@@ -36,4 +36,3 @@ schema-compat-entry-attribute: userPassword=%{userPassword}
 schema-compat-entry-attribute: gidNumber=%{gidNumber}
 schema-compat-entry-attribute: memberUid=%deref_r("member","uid")
 schema-compat-entry-attribute: memberUid=%{memberUid}
-

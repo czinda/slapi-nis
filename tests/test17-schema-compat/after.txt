@@ -104,4 +104,3 @@ cn: group2c
 dn: cn=groups,cn=compat,cn=accounts,dc=example,dc=com
 objectClass: extensibleObject
 cn: groups
-

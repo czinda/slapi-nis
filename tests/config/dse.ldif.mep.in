@@ -30,4 +30,3 @@ mepMappedAttr: cn: $uid
 mepMappedAttr: gidNumber: $uidNumber
 mepMappedAttr: member: $dn
 mepMappedAttr: description: Automatic user private group for $uid
-

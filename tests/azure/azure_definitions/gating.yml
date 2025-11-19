@@ -20,4 +20,3 @@ vms:
   - container_job: netgroup
     tests:
     - test_integration/test_netgroup.py
-

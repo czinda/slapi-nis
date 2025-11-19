@@ -95,4 +95,3 @@ cn: Groups2
 dn: cn=ipServices, dc=example, dc=com
 objectClass: nsContainer
 cn: ipServices
-

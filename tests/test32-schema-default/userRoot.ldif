@@ -56,4 +56,3 @@ dn: sn=User,cn=users,cn=accounts,dc=example,dc=com
 objectClass: extensibleObject
 sn: User
 description: __no_upg__
-

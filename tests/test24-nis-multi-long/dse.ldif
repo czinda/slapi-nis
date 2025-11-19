@@ -7,4 +7,3 @@ nis-base: cn=Stuff, dc=example, dc=com
 nis-filter: (objectClass=*)
 nis-keys-format: %{testattra},%{testattrb},%{testattrc}
 nis-values-format: %{testattra},%{testattrb}
-

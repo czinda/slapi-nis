@@ -11,4 +11,3 @@ objectClass: extensibleObject
 nis-domain: example.com
 nis-map: passwd.byuid
 nis-base: cn=Users1, cn=Accounts, dc=example, dc=com
-

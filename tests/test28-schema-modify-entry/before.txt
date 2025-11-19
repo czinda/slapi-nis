@@ -10,4 +10,3 @@ memberUid: tuser1
 sequence: 2
 
 dn: ou=group,cn=compat,cn=accounts,dc=example,dc=com
-

@@ -37,4 +37,3 @@ schema-compat-entry-attribute: objectclass=posixGroup
 schema-compat-entry-attribute: objectclass=groupOfNames
 schema-compat-entry-attribute: gidNumber=%{gidNumber}
 schema-compat-entry-attribute: memberUid=@%deref_rf("member","objectclass=posixgroup","cn")
-

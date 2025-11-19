@@ -12,4 +12,3 @@ gidNumber: 1002
 memberUid: %g1
 memberUid: tuser2
 cn: g2
-

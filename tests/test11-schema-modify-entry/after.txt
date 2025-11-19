@@ -8,4 +8,3 @@ dn: uid=user1b,ou=passwd,cn=compat,cn=accounts,dc=example,dc=com
 inetUserHttpURL: http://localhost/
 
 dn: uid=user1c,ou=passwd,cn=compat,cn=accounts,dc=example,dc=com
-

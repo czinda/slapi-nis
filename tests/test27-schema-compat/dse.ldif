@@ -11,4 +11,3 @@ schema-compat-entry-attribute: objectclass=posixGroup
 schema-compat-entry-attribute: gidNumber=%{gidNumber}
 schema-compat-entry-attribute: memberUid=%%%deref_f("member","objectclass=posixgroup","cn")
 schema-compat-entry-attribute: memberUid=%deref_f("member","objectclass=posixaccount","uid")
-

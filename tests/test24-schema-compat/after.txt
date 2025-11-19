@@ -60,4 +60,3 @@ ou: groupmembers
 dn: ou=usermembers,cn=compat,dc=example,dc=com
 objectClass: extensibleObject
 ou: usermembers
-

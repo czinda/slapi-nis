@@ -13,4 +13,3 @@ schema-compat-entry-attribute: uidNumber=%{uidNumber}
 schema-compat-entry-attribute: gidNumber=%{gidNumber}
 schema-compat-entry-attribute: loginShell=%{loginShell}
 schema-compat-entry-attribute: homeDirectory=%{homeDirectory}
-

@@ -40,4 +40,3 @@ nisNetgroupTriple: (-,dev1,lab.domain.com)
 nisNetgroupTriple: (-,dev2,lab.domain.com)
 nisNetgroupTriple: (-,dev3,lab.domain.com)
 cn: ng3
-
