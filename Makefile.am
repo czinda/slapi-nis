@@ -1,11 +1,11 @@
-EXTRA_DIST = COPYING NEWS README STATUS slapi-nis.spec doc/sch-*.txt doc/format-*.txt doc/betxn-notes.txt doc/examples/sch-*.ldif.in doc/devel doc/ipa
+EXTRA_DIST = COPYING NEWS README STATUS slapi-nis.spec doc/sch-*.txt doc/format-*.txt doc/betxn-notes.txt doc/examples/sch-*.ldif.in doc/devel/sch-design.txt doc/devel/todo.txt doc/devel/*.ldif doc/ipa
 SUBDIRS = yp src tests
 ACLOCAL_AMFLAGS=-I m4
 
 noinst_DATA =
 
 if NIS
-EXTRA_DIST += src/nisserver-plugin-defs.1 yp/yp.x doc/nis-*.txt doc/examples/nis-*.ldif.in
+EXTRA_DIST += src/nisserver-plugin-defs.1 yp/yp.x doc/nis-*.txt doc/examples/nis-*.ldif.in doc/devel/ypmaplist.py doc/devel/*nis*
 noinst_DATA += $(builddir)/doc/nis-known-maps.txt
 $(builddir)/doc/nis-known-maps.txt: src/defs-nis.c $(builddir)/Makefile
 	: > $@
