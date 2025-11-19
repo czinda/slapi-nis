@@ -1,0 +1,5 @@
+repos:
+  - repo: https://code.forgejo.org/forgejo/runner
+    rev: v11.3.0
+    hooks:
+      - id: forgejo-runner-validate
