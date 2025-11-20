@@ -40,24 +40,22 @@ jobs:
         info:
           - release: 41
             distro: Fedora
-            lc_distro: fedora
           - release: 42
             distro: Fedora
-            lc_distro: fedora
           - release: 43
             distro: Fedora
-            lc_distro: fedora
-
+    name: Test ${{matrix.info.distro}}-${{matrix.info.release}}
     steps:
       - name: Install Testing Farm support
         run: |
           dnf -y -q copr enable @testing-farm/stable
           dnf -y -q install testing-farm
 
-      - name: Run FreeIPA test on ${{ matrix.info.distro }} ${{ matrix.info.release }}
+      - name: Run FreeIPA test
         run: |
+          lc_distro=$(echo ${{ matrix.info.lc_distro }} | tr '[:upper:]' '[:lower:]')
+          copr_url="https://copr.fedorainfracloud.org/coprs/g/slapi-nis/slapi-nis-ci%3Acustom%3A${{ forge.sha }}/repo/${lc_distro}-${{ matrix.info.release }}/custom.repo"
           export TESTING_FARM_API_TOKEN=${{ secrets.testing_farm_api_token }}
-          copr_url="https://copr.fedorainfracloud.org/coprs/g/slapi-nis/slapi-nis-ci%3Acustom%3A${{ forge.sha }}/repo/${{ matrix.info.lc_distro }}-43/custom.repo"
           testing-farm request --compose ${{ matrix.info.distro }}-${{ matrix.info.release }} \
                                --git-url ${{ forge.server_url }}/${{ forge.repository}} \
                                --git-ref ${{ forge.base_ref}} \
