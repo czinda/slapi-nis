@@ -11,7 +11,7 @@
 %endif
 
 Name:		slapi-nis
-Version:	0.70.0
+Version:	0.70.1
 Release:	1%{?dist}
 Summary:	NIS Server and Schema Compatibility plugins for Directory Server
 License:	GPLv2
