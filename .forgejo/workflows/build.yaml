@@ -53,7 +53,7 @@ jobs:
 
       - name: Run FreeIPA test
         run: |
-          lc_distro=$(echo ${{ matrix.info.lc_distro }} | tr '[:upper:]' '[:lower:]')
+          lc_distro=$(echo ${{ matrix.info.distro }} | tr '[:upper:]' '[:lower:]')
           copr_url="https://copr.fedorainfracloud.org/coprs/g/slapi-nis/slapi-nis-ci%3Acustom%3A${{ forge.sha }}/repo/${lc_distro}-${{ matrix.info.release }}/custom.repo"
           export TESTING_FARM_API_TOKEN=${{ secrets.testing_farm_api_token }}
           testing-farm request --compose ${{ matrix.info.distro }}-${{ matrix.info.release }} \
