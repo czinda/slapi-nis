@@ -33,18 +33,32 @@ jobs:
     runs-on: vdali
     needs: build
     container:
+      # the image to run Testing Farm command line tool
       image: fedora:43
+    strategy:
+      matrix:
+        info:
+          - release: 41
+            distro: Fedora
+            lc_distro: fedora
+          - release: 42
+            distro: Fedora
+            lc_distro: fedora
+          - release: 43
+            distro: Fedora
+            lc_distro: fedora
+
     steps:
       - name: Install Testing Farm support
         run: |
           dnf -y -q copr enable @testing-farm/stable
           dnf -y -q install testing-farm
 
-      - name: Run FreeIPA test on Fedora-43
+      - name: Run FreeIPA test on ${{ matrix.info.distro }} ${{ matrix.info.release }}
         run: |
           export TESTING_FARM_API_TOKEN=${{ secrets.testing_farm_api_token }}
-          copr_url="https://copr.fedorainfracloud.org/coprs/g/slapi-nis/slapi-nis-ci%3Acustom%3A${{ forge.sha }}/repo/fedora-43/custom.repo"
-          testing-farm request --compose Fedora-43 \
+          copr_url="https://copr.fedorainfracloud.org/coprs/g/slapi-nis/slapi-nis-ci%3Acustom%3A${{ forge.sha }}/repo/${{ matrix.info.lc_distro }}-43/custom.repo"
+          testing-farm request --compose ${{ matrix.info.distro }}-${{ matrix.info.release }} \
                                --git-url ${{ forge.server_url }}/${{ forge.repository}} \
                                --git-ref ${{ forge.base_ref}} \
                                --repository-file "$copr_url" \
