@@ -6,7 +6,7 @@ jobs:
       image: fedora:43
     steps:
       - name: Install required packages for rebuild
-        run: dnf -y install nodejs copr-cli make
+        run: dnf -y -q install nodejs copr-cli make
 
       - name: Checkout the source code
         uses: actions/checkout@v4
@@ -36,7 +36,9 @@ jobs:
       image: fedora:43
     steps:
       - name: Install Testing Farm support
-        run: dnf -y -q install testing-farm
+        run: |
+          dnf -y -q copr enable @testing-farm/stable
+          dnf -y -q install testing-farm
 
       - name: Run FreeIPA test
         run: |
