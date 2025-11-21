@@ -14,6 +14,29 @@ provision:
 ansible:
   inventory:
     layout: inventory.yml
+
+adjust:
+    - when: distro == fedora
+      prepare+:
+        - how: shell
+          order: 20
+          script:  dnf config-manager --set-disabled testing-farm-tag-repository
+      because: Don't use Testing Farm tag repository.
+    - when: distro == centos-stream
+      prepare+:
+        - how: shell
+          order: 20
+          script:  dnf config-manager --set-disabled testing-farm-tag-repository
+      because: Don't use Testing Farm tag repository.
+    - when: distro == rhel
+      prepare+:
+        - how: shell
+          order: 20
+          script: |
+            dnf config-manager --set-disabled testing-farm-tag-repository-mainline
+            dnf config-manager --set-disabled testing-farm-tag-repository-z-stream
+      because: Don't use Testing Farm tag repository.
+
 prepare:
   - name: Install FreeIPA dependency
     how: install
