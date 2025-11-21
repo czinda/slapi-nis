@@ -38,13 +38,17 @@ jobs:
     strategy:
       matrix:
         info:
-          - release: 41
-            distro: Fedora
-          - release: 42
-            distro: Fedora
-          - release: 43
-            distro: Fedora
-    name: Test ${{matrix.info.distro}}-${{matrix.info.release}}
+          - compose: Fedora-42
+            copr: fedora-42
+          - compose: Fedora-43
+            copr: fedora-43
+          - compose: Fedora-Rawhide
+            copr: fedora-rawhide
+          - compose: CentOS-Stream-9
+            copr: centos-stream+epel-next-9
+          - compose: CentOS-Stream-10
+            copr: centos-stream-10
+    name: Test ${{matrix.info.compose}}
     steps:
       - name: Install Testing Farm support
         run: |
@@ -53,10 +57,9 @@ jobs:
 
       - name: Run FreeIPA test
         run: |
-          lc_distro=$(echo ${{ matrix.info.distro }} | tr '[:upper:]' '[:lower:]')
-          copr_url="https://copr.fedorainfracloud.org/coprs/g/slapi-nis/slapi-nis-ci%3Acustom%3A${{ forge.sha }}/repo/${lc_distro}-${{ matrix.info.release }}/custom.repo"
+          copr_url="https://copr.fedorainfracloud.org/coprs/g/slapi-nis/slapi-nis-ci%3Acustom%3A${{ forge.sha }}/repo/${{ matrix.info.copr }}"
           export TESTING_FARM_API_TOKEN=${{ secrets.testing_farm_api_token }}
-          testing-farm request --compose ${{ matrix.info.distro }}-${{ matrix.info.release }} \
+          testing-farm request --compose ${{ matrix.info.compose }} \
                                --git-url ${{ forge.server_url }}/${{ forge.repository}} \
                                --git-ref ${{ forge.base_ref}} \
                                --repository-file "$copr_url" \
