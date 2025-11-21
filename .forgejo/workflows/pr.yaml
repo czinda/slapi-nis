@@ -1,0 +1,13 @@
+on: [ pull_request ]
+
+jobs:
+  build:
+    runs-on: vdali
+    uses: ./.forgejo/workflows/build.yaml
+    with:
+      server_url: ${{ forge.server_url }}
+      repository: ${{ forge.repository }}
+      head_ref: ${{ forge.head_ref }}
+      sha: ${{ forge.sha }} 
+      
+

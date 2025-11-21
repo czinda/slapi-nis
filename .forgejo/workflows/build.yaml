@@ -1,4 +1,24 @@
-on: [pull_request]
+on:
+  workflow_call:
+    inputs:
+      server_url:
+        description: URL to git server
+        required: true
+        type: string
+      repository:
+        description: ref to repo to test
+        required: true
+        type: string
+      head_ref:
+        description: ref to branch to test
+        required: true
+        type: string
+      sha:
+        description: committish to test
+        required: true
+        type: string
+
+
 jobs:
   build:
     runs-on: vdali
@@ -24,7 +44,7 @@ jobs:
 
       - name: Run COPR build
         run: |
-          build_name="@slapi-nis/slapi-nis-ci:custom:${{ forge.sha }}"
+          build_name="@slapi-nis/slapi-nis-ci:custom:${{ inputs.sha }}"
           echo "Performing build for ${build_name}"
           copr-cli --config ./copr.config build $build_name slapi-nis-*.src.rpm
           rm -f copr-config
@@ -57,11 +77,11 @@ jobs:
 
       - name: Run FreeIPA test
         run: |
-          copr_url="https://copr.fedorainfracloud.org/coprs/g/slapi-nis/slapi-nis-ci%3Acustom%3A${{ forge.sha }}/repo/${{ matrix.info.copr }}"
+          copr_url="https://copr.fedorainfracloud.org/coprs/g/slapi-nis/slapi-nis-ci%3Acustom%3A${{ inputs.sha }}/repo/${{ matrix.info.copr }}"
           export TESTING_FARM_API_TOKEN=${{ secrets.testing_farm_api_token }}
           testing-farm request --compose ${{ matrix.info.compose }} \
-                               --git-url ${{ forge.server_url }}/${{ forge.repository}} \
-                               --git-ref ${{ forge.head_ref}} \
+                               --git-url ${{ inputs.server_url }}/${{ inputs.repository}} \
+                               --git-ref ${{ inputs.head_ref}} \
                                --repository-file "$copr_url" \
                                --plan /plans/general/freeipa \
                                --hardware memory='>= 8 GB'
