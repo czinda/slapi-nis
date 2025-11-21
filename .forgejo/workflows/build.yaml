@@ -1,4 +1,4 @@
-on: [pull_request_target]
+on: [pull_request]
 jobs:
   build:
     runs-on: vdali
@@ -61,7 +61,7 @@ jobs:
           export TESTING_FARM_API_TOKEN=${{ secrets.testing_farm_api_token }}
           testing-farm request --compose ${{ matrix.info.compose }} \
                                --git-url ${{ forge.server_url }}/${{ forge.repository}} \
-                               --git-ref ${{ forge.base_ref}} \
+                               --git-ref ${{ forge.head_ref}} \
                                --repository-file "$copr_url" \
                                --plan /plans/general/freeipa \
                                --hardware memory='>= 8 GB'
