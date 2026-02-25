@@ -1053,6 +1053,445 @@ test_bulk_total_size(void)
 }
 
 /* =========================================================================
+ * 14. Multi-threaded concurrent access
+ *
+ * A dedicated MT_N_DOMAINS × MT_N_MAPS × MT_N_ENTRIES = 3 600-entry dataset
+ * in the "mt.domain.*" namespace is populated once (test_mt_populate) and
+ * then exercised by sub-tests using real NSPR PRThread threads.
+ *
+ * Locking protocol: every thread follows the same protocol as the real
+ * server – call map_rdlock() before any read, map_wrlock() before any
+ * write, map_unlock() on exit.  The test stubs route those calls to the
+ * underlying PRRWLock so genuine concurrent exclusion is enforced.
+ *
+ * Sub-tests:
+ *   14a  populate     – single-threaded setup, verify sizes
+ *   14b  readers only – 8 concurrent readers, no writers; misses must be 0
+ *   14c  mixed        – 8 readers + 4 update-writers; writers only call
+ *                       set_entry so entry count stays constant; after join
+ *                       misses must still be 0 and sizes must be unchanged
+ *   14d  writer storm – 8 writers race on a narrow entry range mixing set
+ *                       and unset; after join the dataset is restored and
+ *                       sizes are verified
+ *   14e  total size   – grand total across all MT domains / maps
+ * ========================================================================= */
+
+#define MT_N_DOMAINS  4
+#define MT_N_MAPS     6
+#define MT_N_ENTRIES  150
+#define MT_N_READERS  8
+#define MT_N_WRITERS  4
+#define MT_ITERS_R    400   /* lookup iterations per reader thread */
+#define MT_ITERS_W    150   /* write  iterations per writer thread */
+
+/* Key-space generators for the MT namespace. */
+static void mt_domain(char *buf, int d)
+{ snprintf(buf, 32, "mt.domain.%02d", d); }
+
+static void mt_map(char *buf, int m)
+{ snprintf(buf, 32, "mt.map.%02d", m); }
+
+static void mt_key(char *buf, int d, int m, int e)
+{ snprintf(buf, 48, "mt-%02d-%02d-%03d", d, m, e); }
+
+static void mt_id(char *buf, int d, int m, int e)
+{ snprintf(buf, 64, "uid=mt-%02d-%02d-%03d", d, m, e); }
+
+static void mt_val(char *buf, int d, int m, int e)
+{ snprintf(buf, 128, "mt-%02d-%02d-%03d:x:%d:%d:MT:/home/mt:/bin/sh",
+           d, m, e, 3000 + e, 3000 + d); }
+
+/* Writer-stamped value – distinct prefix so it cannot be confused with mt_val */
+static void mt_val_w(char *buf, int tid, int d, int m, int e)
+{ snprintf(buf, 128, "WR%02d:mt-%02d-%02d-%03d:x:%d:%d:/home/mt:/bin/sh",
+           tid, d, m, e, 3000 + e, 3000 + d); }
+
+/* Thread argument structures.
+ * Fields are written only by the owning thread and read only by the main
+ * thread after PR_JoinThread() returns; no extra synchronisation needed. */
+struct rd_args {
+	int tid;
+	int iters;
+	int hits;    /* entries found by map_match  */
+	int misses;  /* entries not found           */
+};
+
+struct wr_args {
+	int tid;
+	int iters;
+	int writes;  /* successful write operations */
+};
+
+/*
+ * Reader thread: each iteration acquires a read lock, calls map_match for
+ * one deterministically chosen entry, then releases the lock.  The entry
+ * coordinates are spread across all domains / maps / entries so that threads
+ * do not all converge on the same internal tree bucket.
+ */
+static void
+mt_reader(void *arg)
+{
+	struct rd_args *a = (struct rd_args *)arg;
+	int i, d, m, e;
+	char domain[32], mapname[32], key[48];
+	bool_t secure, found;
+	unsigned int vlen;
+	const char *value, *id;
+	void *bdata;
+
+	for (i = 0; i < a->iters; i++) {
+		d = (i + a->tid * 13) % MT_N_DOMAINS;
+		m = (i + a->tid *  7) % MT_N_MAPS;
+		e = (i * (a->tid + 1) * 3 + 37) % MT_N_ENTRIES;
+
+		mt_domain(domain, d);
+		mt_map(mapname, m);
+		mt_key(key, d, m, e);
+
+		map_rdlock();
+		found = map_match(STATE, domain, mapname, &secure,
+				  strlen(key), key, &vlen, &value, &id, &bdata);
+		map_unlock();
+
+		if (found) a->hits++;
+		else       a->misses++;
+	}
+}
+
+/*
+ * Updating writer: acquires a write lock, re-inserts one entry with a
+ * thread-stamped value (never calls unset, so the entry count is stable),
+ * then releases the lock.
+ */
+static void
+mt_writer_update(void *arg)
+{
+	struct wr_args *a = (struct wr_args *)arg;
+	int i, d, m, e;
+	char domain[32], mapname[32], key[48], id[64], val[128];
+	char *keys[2], *vals[2];
+
+	for (i = 0; i < a->iters; i++) {
+		d = (i + a->tid * 11) % MT_N_DOMAINS;
+		m = (i + a->tid *  5) % MT_N_MAPS;
+		e = (i * (a->tid + 2) * 7 + 19) % MT_N_ENTRIES;
+
+		mt_domain(domain, d);
+		mt_map(mapname, m);
+		mt_key(key, d, m, e);
+		mt_id(id, d, m, e);
+		mt_val_w(val, a->tid, d, m, e);
+
+		keys[0] = key;  keys[1] = NULL;
+		vals[0] = val;  vals[1] = NULL;
+
+		map_wrlock();
+		map_data_set_entry(STATE, domain, mapname, id,
+				   NULL, keys, NULL, vals, NULL, NULL);
+		map_unlock();
+
+		a->writes++;
+	}
+}
+
+/*
+ * Storm writer: alternates set and unset on a narrow entry range so that
+ * multiple storm writers heavily contend with each other.  After the storm
+ * the caller repopulates any entries that were left unset.
+ */
+static void
+mt_writer_storm(void *arg)
+{
+	struct wr_args *a = (struct wr_args *)arg;
+	int i, d, m, e;
+	char domain[32], mapname[32], key[48], id[64], val[128];
+	char *keys[2], *vals[2];
+	int narrow = MT_N_ENTRIES / 4;  /* concentrate contention */
+
+	for (i = 0; i < a->iters; i++) {
+		d = (a->tid + i) % MT_N_DOMAINS;
+		m = (a->tid * 3 + i) % MT_N_MAPS;
+		e = (i * (a->tid + 1)) % narrow;
+
+		mt_domain(domain, d);
+		mt_map(mapname, m);
+		mt_key(key, d, m, e);
+		mt_id(id, d, m, e);
+		mt_val_w(val, a->tid, d, m, e);
+
+		keys[0] = key;  keys[1] = NULL;
+		vals[0] = val;  vals[1] = NULL;
+
+		map_wrlock();
+		if (i % 3 == 0)
+			map_data_unset_entry(STATE, domain, mapname, id);
+		else
+			map_data_set_entry(STATE, domain, mapname, id,
+					   NULL, keys, NULL, vals, NULL, NULL);
+		map_unlock();
+
+		a->writes++;
+	}
+}
+
+/* Helpers shared by several MT sub-tests ---------------------------------- */
+
+/* Spawn n threads running fn with argument array arg[0..n-1]. */
+static int
+mt_spawn(PRThread **thr, int n,
+	 void (*fn)(void *), void *arg, size_t arg_stride)
+{
+	int i, ok = 1;
+	char *base = (char *)arg;
+	for (i = 0; i < n; i++) {
+		thr[i] = PR_CreateThread(PR_USER_THREAD, fn,
+					 base + i * arg_stride,
+					 PR_PRIORITY_NORMAL, PR_GLOBAL_THREAD,
+					 PR_JOINABLE_THREAD, 0);
+		if (thr[i] == NULL) ok = 0;
+	}
+	return ok;
+}
+
+/* Join n threads, skipping NULL entries (failed creates). */
+static void
+mt_join(PRThread **thr, int n)
+{
+	int i;
+	for (i = 0; i < n; i++)
+		if (thr[i] != NULL) PR_JoinThread(thr[i]);
+}
+
+/* Restore all MT_N_DOMAINS × MT_N_MAPS × MT_N_ENTRIES entries to their
+ * canonical mt_val values.  Used after the writer storm. */
+static void
+mt_restore_all(void)
+{
+	int d, m, e;
+	char domain[32], mapname[32], key[48], id[64], val[128];
+	char *keys[2], *vals[2];
+
+	for (d = 0; d < MT_N_DOMAINS; d++) {
+		mt_domain(domain, d);
+		for (m = 0; m < MT_N_MAPS; m++) {
+			mt_map(mapname, m);
+			for (e = 0; e < MT_N_ENTRIES; e++) {
+				mt_key(key, d, m, e);
+				mt_id(id, d, m, e);
+				mt_val(val, d, m, e);
+				keys[0] = key;  keys[1] = NULL;
+				vals[0] = val;  vals[1] = NULL;
+				map_data_set_entry(STATE, domain, mapname, id,
+						   NULL, keys, NULL, vals,
+						   NULL, NULL);
+			}
+		}
+	}
+}
+
+/* ---- 14a ---------------------------------------------------------------- */
+
+/*
+ * Populate the MT dataset (single-threaded; locking not required).
+ * Verifies per-map sizes immediately.
+ */
+static void
+test_mt_populate(void)
+{
+	int d, m, e;
+	char domain[32], mapname[32], key[48], id[64], val[128];
+	char *keys[2], *vals[2];
+
+	test_begin("mt: populate 4 domains x 6 maps x 150 entries");
+
+	for (d = 0; d < MT_N_DOMAINS; d++) {
+		mt_domain(domain, d);
+		for (m = 0; m < MT_N_MAPS; m++) {
+			mt_map(mapname, m);
+			map_data_set_map(STATE, domain, mapname, FALSE, NULL, NULL);
+			for (e = 0; e < MT_N_ENTRIES; e++) {
+				mt_key(key, d, m, e);
+				mt_id(id, d, m, e);
+				mt_val(val, d, m, e);
+				keys[0] = key;  keys[1] = NULL;
+				vals[0] = val;  vals[1] = NULL;
+				map_data_set_entry(STATE, domain, mapname, id,
+						   NULL, keys, NULL, vals,
+						   NULL, NULL);
+			}
+			EXPECT_EQ(map_data_get_map_size(STATE, domain, mapname),
+				  MT_N_ENTRIES);
+		}
+	}
+	PASS();
+}
+
+/* ---- 14b ---------------------------------------------------------------- */
+
+/*
+ * 8 concurrent reader threads, no writers.
+ * Every lookup must hit (misses == 0) because the dataset is fully populated
+ * and no one modifies it.
+ */
+static void
+test_mt_readers_only(void)
+{
+	PRThread *thr[MT_N_READERS];
+	struct rd_args arg[MT_N_READERS];
+	int i, total_hits, total_misses, ok;
+
+	test_begin("mt: 8 concurrent readers, zero writers");
+
+	for (i = 0; i < MT_N_READERS; i++) {
+		arg[i].tid    = i;
+		arg[i].iters  = MT_ITERS_R;
+		arg[i].hits   = 0;
+		arg[i].misses = 0;
+	}
+	ok = mt_spawn(thr, MT_N_READERS, mt_reader, arg, sizeof(arg[0]));
+	mt_join(thr, MT_N_READERS);
+
+	EXPECT_TRUE(ok); /* all PR_CreateThread calls succeeded */
+
+	total_hits = total_misses = 0;
+	for (i = 0; i < MT_N_READERS; i++) {
+		total_hits   += arg[i].hits;
+		total_misses += arg[i].misses;
+	}
+	EXPECT_EQ(total_misses, 0);
+	EXPECT_EQ(total_hits, MT_N_READERS * MT_ITERS_R);
+	PASS();
+}
+
+/* ---- 14c ---------------------------------------------------------------- */
+
+/*
+ * 8 reader threads + 4 update-writer threads run concurrently.
+ * Writers call map_data_set_entry only (never unset), so:
+ *   • entries are always present → reader miss count must be 0
+ *   • entry count per map must not change
+ */
+static void
+test_mt_mixed(void)
+{
+	PRThread *rthr[MT_N_READERS], *wthr[MT_N_WRITERS];
+	struct rd_args rarg[MT_N_READERS];
+	struct wr_args warg[MT_N_WRITERS];
+	int i, d, m, total_misses, ok;
+	char domain[32], mapname[32];
+
+	test_begin("mt: 8 readers + 4 update-writers concurrently");
+
+	for (i = 0; i < MT_N_READERS; i++) {
+		rarg[i].tid    = i;
+		rarg[i].iters  = MT_ITERS_R;
+		rarg[i].hits   = 0;
+		rarg[i].misses = 0;
+	}
+	for (i = 0; i < MT_N_WRITERS; i++) {
+		warg[i].tid    = i;
+		warg[i].iters  = MT_ITERS_W;
+		warg[i].writes = 0;
+	}
+
+	ok  = mt_spawn(rthr, MT_N_READERS, mt_reader,
+		       rarg, sizeof(rarg[0]));
+	ok &= mt_spawn(wthr, MT_N_WRITERS, mt_writer_update,
+		       warg, sizeof(warg[0]));
+
+	mt_join(rthr, MT_N_READERS);
+	mt_join(wthr, MT_N_WRITERS);
+
+	EXPECT_TRUE(ok);
+
+	/* Writers only call set_entry → no entries removed → no misses. */
+	total_misses = 0;
+	for (i = 0; i < MT_N_READERS; i++)
+		total_misses += rarg[i].misses;
+	EXPECT_EQ(total_misses, 0);
+
+	/* Every map must still hold exactly MT_N_ENTRIES entries. */
+	for (d = 0; d < MT_N_DOMAINS; d++) {
+		mt_domain(domain, d);
+		for (m = 0; m < MT_N_MAPS; m++) {
+			mt_map(mapname, m);
+			EXPECT_EQ(map_data_get_map_size(STATE, domain, mapname),
+				  MT_N_ENTRIES);
+		}
+	}
+	PASS();
+}
+
+/* ---- 14d ---------------------------------------------------------------- */
+
+/*
+ * Writer storm: 8 threads race on a narrow entry range (first quarter of
+ * MT_N_ENTRIES per map), mixing set and unset to maximise write-write
+ * contention.  After all threads join, mt_restore_all() re-inserts any
+ * entries that were left absent, then per-map sizes are verified.
+ */
+static void
+test_mt_writer_storm(void)
+{
+	int n_storm = MT_N_WRITERS * 2;
+	PRThread *wthr[MT_N_WRITERS * 2];
+	struct wr_args warg[MT_N_WRITERS * 2];
+	int i, d, m, ok;
+	char domain[32], mapname[32];
+
+	test_begin("mt: 8-writer storm then verify consistent state");
+
+	for (i = 0; i < n_storm; i++) {
+		warg[i].tid    = i;
+		warg[i].iters  = MT_ITERS_W;
+		warg[i].writes = 0;
+	}
+	ok = mt_spawn(wthr, n_storm, mt_writer_storm, warg, sizeof(warg[0]));
+	mt_join(wthr, n_storm);
+
+	EXPECT_TRUE(ok);
+
+	/* Restore and verify every map. */
+	mt_restore_all();
+	for (d = 0; d < MT_N_DOMAINS; d++) {
+		mt_domain(domain, d);
+		for (m = 0; m < MT_N_MAPS; m++) {
+			mt_map(mapname, m);
+			EXPECT_EQ(map_data_get_map_size(STATE, domain, mapname),
+				  MT_N_ENTRIES);
+		}
+	}
+	PASS();
+}
+
+/* ---- 14e ---------------------------------------------------------------- */
+
+/*
+ * Grand total across all MT domains / maps after the dataset has been
+ * restored by test_mt_writer_storm.
+ */
+static void
+test_mt_total_size(void)
+{
+	int d, m, total, expected;
+	char domain[32], mapname[32];
+
+	test_begin("mt: grand total entry count after all concurrent tests");
+
+	total = 0;
+	for (d = 0; d < MT_N_DOMAINS; d++) {
+		mt_domain(domain, d);
+		for (m = 0; m < MT_N_MAPS; m++) {
+			mt_map(mapname, m);
+			total += map_data_get_map_size(STATE, domain, mapname);
+		}
+	}
+	expected = MT_N_DOMAINS * MT_N_MAPS * MT_N_ENTRIES;
+	EXPECT_EQ(total, expected);
+	PASS();
+}
+
+/* =========================================================================
  * Entry point
  * ========================================================================= */
 
@@ -1148,6 +1587,17 @@ main(void)
 	test_bulk_unset_half();
 	test_bulk_clear();
 	test_bulk_total_size();
+
+	/* 14. Multi-threaded */
+	printf("\n--- Multi-threaded: %d domains x %d maps x %d entries"
+	       ", %d readers, %d writers ---\n",
+	       MT_N_DOMAINS, MT_N_MAPS, MT_N_ENTRIES,
+	       MT_N_READERS, MT_N_WRITERS);
+	test_mt_populate();
+	test_mt_readers_only();
+	test_mt_mixed();
+	test_mt_writer_storm();
+	test_mt_total_size();
 
 	/* Tear down. */
 	map_done(STATE);
