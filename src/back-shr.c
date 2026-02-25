@@ -2582,6 +2582,10 @@ backend_shr_modify_cb(Slapi_PBlock *pb)
 	map_unlock();
 done_with_lock:
 	wrap_dec_call_level();
+	/* real_mods is freed (and set to NULL) on the normal path above.
+	 * Free it here if map_wrlock() failed and the normal path was skipped. */
+	if (cbdata.real_mods != NULL)
+		slapi_mods_free(&cbdata.real_mods);
 	free(cbdata.modlist);
 	return 0;
 }
