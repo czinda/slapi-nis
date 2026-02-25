@@ -194,13 +194,34 @@ map_data_find_map_entry(struct plugin_state *state,
 			unsigned int *key_index)
 {
 	struct map_entry **entry, entry_template;
+	char **key_ptrs;
+	unsigned int *key_lens;
 	unsigned int i;
 	if ((map == NULL) || (map->entries == NULL)) {
 		return NULL;
 	}
+	if (map->n_key_trees == 0) {
+		return NULL;
+	}
+	/* Build search arrays with the single key replicated for each tree
+	 * slot so that entry_template.keys[i] and entry_template.key_len[i]
+	 * are valid for any key_index value the comparator may use.
+	 * The previous code used pointer arithmetic ((char **)&key) - i which
+	 * is undefined behavior as it points outside the object. */
+	key_ptrs = malloc(map->n_key_trees * sizeof(char *));
+	key_lens = malloc(map->n_key_trees * sizeof(unsigned int));
+	if ((key_ptrs == NULL) || (key_lens == NULL)) {
+		free(key_ptrs);
+		free(key_lens);
+		return NULL;
+	}
 	for (i = 0; i < map->n_key_trees; i++) {
-		entry_template.keys = ((char **) &key) - i;
-		entry_template.key_len = (&key_len) - i;
+		key_ptrs[i] = (char *)key;
+		key_lens[i] = key_len;
+	}
+	entry_template.keys = key_ptrs;
+	entry_template.key_len = key_lens;
+	for (i = 0; i < map->n_key_trees; i++) {
 		entry_template.key_index = i;
 		entry = tfind(&entry_template, &map->key_trees[i],
 			      t_compare_entry_by_nth_key);
@@ -208,9 +229,13 @@ map_data_find_map_entry(struct plugin_state *state,
 			if (key_index != NULL) {
 				*key_index = i;
 			}
+			free(key_ptrs);
+			free(key_lens);
 			return *entry;
 		}
 	}
+	free(key_ptrs);
+	free(key_lens);
 	return NULL;
 }
 
