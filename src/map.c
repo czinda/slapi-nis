@@ -920,6 +920,7 @@ map_data_set_map(struct plugin_state *state,
 	struct domain *domain, *domains;
 	struct map *map, *maps;
 	int i;
+	bool_t domain_just_created = FALSE;
 	/* Locate the domain for this map. */
 	domain = NULL;
 	for (i = 0; i < map_data.n_domains; i++) {
@@ -945,6 +946,7 @@ map_data_set_map(struct plugin_state *state,
 				free(map_data.domains);
 				map_data.domains = domains;
 				map_data.n_domains++;
+				domain_just_created = TRUE;
 			} else {
 				free(domains);
 				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
@@ -999,6 +1001,13 @@ map_data_set_map(struct plugin_state *state,
 				free(map->name);
 				free(map->key_trees);
 				free(maps);
+				/* Roll back the just-created empty domain so it is not
+				 * permanently registered in the global singleton. */
+				if (domain_just_created) {
+					free(map_data.domains[map_data.n_domains - 1].name);
+					map_data.domains[map_data.n_domains - 1].name = NULL;
+					map_data.n_domains--;
+				}
 				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 						"map_data_set_map: failed to "
 						"allocate name or key_trees "
@@ -1006,6 +1015,13 @@ map_data_set_map(struct plugin_state *state,
 				return;
 			}
 		} else {
+			/* Roll back the just-created empty domain so it is not
+			 * permanently registered in the global singleton. */
+			if (domain_just_created) {
+				free(map_data.domains[map_data.n_domains - 1].name);
+				map_data.domains[map_data.n_domains - 1].name = NULL;
+				map_data.n_domains--;
+			}
 			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"map_data_set_map: failed to allocate "
 					"map array for \"%s\"\n", map_name);
