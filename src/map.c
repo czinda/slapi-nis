@@ -937,11 +937,17 @@ map_data_set_map(struct plugin_state *state,
 				map_data.n_domains++;
 			} else {
 				free(domains);
-				/* XXX */
+				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+						"map_data_set_map: failed to "
+						"strdup domain name \"%s\"\n",
+						domain_name);
 				return;
 			}
 		} else {
-			/* XXX */
+			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+					"map_data_set_map: failed to allocate "
+					"domain array for \"%s\"\n",
+					domain_name);
 			return;
 		}
 	}
@@ -980,12 +986,19 @@ map_data_set_map(struct plugin_state *state,
 				domain->maps = maps;
 				domain->n_maps++;
 			} else {
+				free(map->name);
+				free(map->key_trees);
 				free(maps);
-				/* XXX */
+				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+						"map_data_set_map: failed to "
+						"allocate name or key_trees "
+						"for map \"%s\"\n", map_name);
 				return;
 			}
 		} else {
-			/* XXX */
+			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+					"map_data_set_map: failed to allocate "
+					"map array for \"%s\"\n", map_name);
 			return;
 		}
 	} else {
