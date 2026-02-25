@@ -1215,6 +1215,29 @@ map_data_set_entry(struct plugin_state *state,
 							   &entry->value_len,
 							   values,
 							   value_lengths);
+				/* Guard against OOM failure in map_data_save_list.
+				 * If the caller supplied keys or values but the
+				 * copy failed, entry->n_keys/n_values comes back 0
+				 * and the entry would be unreachable by key lookup.
+				 * Discard the entry rather than inserting a phantom. */
+				if (((keys != NULL) && (entry->n_keys == 0)) ||
+				    ((values != NULL) && (entry->n_values == 0))) {
+					slapi_log_error(SLAPI_LOG_FATAL,
+							"schema-compat",
+							"map_data_set_entry: "
+							"failed to copy key "
+							"or value list, "
+							"discarding new "
+							"entry\n");
+					map_data_save_list(&entry->keys,
+							   &entry->key_len,
+							   NULL, NULL);
+					map_data_save_list(&entry->values,
+							   &entry->value_len,
+							   NULL, NULL);
+					free(entry);
+					return;
+				}
 				/* The entry ID. */
 				entry->id = strdup(id);
 				if (entry->id == NULL) {
