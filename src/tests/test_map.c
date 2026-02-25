@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <time.h>
 
 /* Our stub header stands in for the real slapi-plugin.h. */
 #include "slapi-plugin.h"
@@ -1462,6 +1463,102 @@ test_mt_writer_storm(void)
 		}
 	}
 	PASS();
+}
+
+/* ---- 14f ---------------------------------------------------------------- */
+
+/*
+ * Time-bounded stress test: runs for MT_STRESS_SECS seconds, mixing random
+ * reads, updates, and unset/restore operations across all MT domains and maps.
+ *
+ * Each worker draws a random operation class on every iteration:
+ *   60 % – read  (map_match)
+ *   25 % – update-write (map_data_set_entry, value stamped with tid)
+ *   15 % – destructive write (map_data_unset_entry then re-set)
+ *
+ * Randomisation uses rand_r() with a per-thread seed so threads never share
+ * PRNG state and no extra synchronisation is required.
+ *
+ * After all threads have joined, mt_restore_all() brings the dataset back to
+ * its canonical state and per-map sizes are verified.
+ */
+
+#define MT_STRESS_SECS     60   /* minimum wall-clock run time */
+#define MT_STRESS_READERS   8
+#define MT_STRESS_WRITERS   4
+
+struct stress_args {
+	int tid;
+	time_t deadline;   /* absolute time_t when the thread must stop */
+	/* counters – written only by the owning thread */
+	long reads;
+	long updates;
+	long destructive;
+	long total;
+};
+
+static void
+mt_stress_worker(void *arg)
+{
+	struct stress_args *a = (struct stress_args *)arg;
+	unsigned int seed = (unsigned int)(a->tid * 6364136223846793005ULL + 1);
+	char domain[32], mapname[32], key[48], id[64], val[128];
+	char *keys[2], *vals[2];
+	int d, m, e, op;
+
+	while (time(NULL) < a->deadline) {
+		/* Pick random coordinates. */
+		d  = (int)(rand_r(&seed) % (unsigned)MT_N_DOMAINS);
+		m  = (int)(rand_r(&seed) % (unsigned)MT_N_MAPS);
+		e  = (int)(rand_r(&seed) % (unsigned)MT_N_ENTRIES);
+		op = (int)(rand_r(&seed) % 100);
+
+		mt_domain(domain, d);
+		mt_map(mapname, m);
+		mt_key(key, d, m, e);
+		mt_id(id, d, m, e);
+
+		if (op < 60) {
+			/* Read path */
+			bool_t secure, found;
+			unsigned int vlen;
+			const char *value, *idp;
+			void *bdata;
+
+			map_rdlock();
+			found = map_match(STATE, domain, mapname, &secure,
+					  strlen(key), key,
+					  &vlen, &value, &idp, &bdata);
+			map_unlock();
+			(void)found;
+			a->reads++;
+		} else if (op < 85) {
+			/* Update-write: entry stays present, count unchanged */
+			mt_val_w(val, a->tid, d, m, e);
+			keys[0] = key;  keys[1] = NULL;
+			vals[0] = val;  vals[1] = NULL;
+
+			map_wrlock();
+			map_data_set_entry(STATE, domain, mapname, id,
+					   NULL, keys, NULL, vals, NULL, NULL);
+			map_unlock();
+			a->updates++;
+		} else {
+			/* Destructive: unset then immediately re-set */
+			mt_val_w(val, a->tid, d, m, e);
+			keys[0] = key;  keys[1] = NULL;
+			vals[0] = val;  vals[1] = NULL;
+
+			map_wrlock();
+			map_data_unset_entry(STATE, domain, mapname, id);
+			map_data_set_entry(STATE, domain, mapname, id,
+					   NULL, keys, NULL, vals, NULL, NULL);
+			map_unlock();
+			a->destructive++;
+		}
+
+		a->total++;
+	}
 }
 
 /* ---- 14e ---------------------------------------------------------------- */
