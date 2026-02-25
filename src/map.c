@@ -1564,15 +1564,29 @@ map_wrlock(void)
 			if (rc) {
 				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 						"map wrlock: fail to unlock plugin lock (%d)\n", rc);
-				goto common;
+				/* Both locks are still held; restore the original count
+				 * (it was bumped above before the unlock attempt). */
+				set_plugin_monitor_count(lock_count);
+				return rc;
 			}
 
-			/* Also release the map data lock held in read before upgrading */
+			/* Also release the map data lock held in read before upgrading.
+			 * NOTE: there is an inherent TOCTOU window between here and the
+			 * re-acquisition below; other writers may modify shared state
+			 * between the two lock-hold periods. */
 			rc = wrap_rwlock_unlock(map_data.lock);
 			if (rc) {
 				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-						"map wrlock: fail to unlock map data lock (%d)\n", rc);
-				goto common;
+						"map wrlock: fail to unlock map data lock (%d); "
+						"plugin lock already released, map_data.lock leaked\n",
+						rc);
+				/* plugin_unlock() already succeeded: plugin lock is gone.
+				 * map_data.lock failed to unlock and is stuck held in read.
+				 * Reset the monitor to FREE so callers do not try to build
+				 * on a count that no longer matches reality. */
+				set_plugin_monitor_status(MAP_RWLOCK_FREE);
+				set_plugin_monitor_count(0);
+				return rc;
 			}
 
 			/* Re-acquire the plugin lock in write */
