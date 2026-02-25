@@ -441,6 +441,16 @@ backend_shr_set_config_free_config(void *cb_data)
 	set_data = cb_data;
 	backend_set_config_free_config(set_data);
 }
+/*
+ * Initialise or repopulate the map for one (group, set) configuration
+ * entry.  The function calls map_data_clear_map() followed by a series
+ * of blocking LDAP searches to repopulate the map.
+ *
+ * LOCKING: the caller MUST hold the write lock (map_wrlock()) for the
+ * entire duration of this call.  map_data_clear_map() leaves the map
+ * empty and visible to readers until the searches complete; without the
+ * write lock a concurrent reader would observe an empty map.
+ */
 int
 backend_shr_set_config_entry_add(struct plugin_state *state,
 				 Slapi_PBlock *parent_pb, Slapi_Entry *e,
@@ -1309,6 +1319,18 @@ struct backend_shr_update_references_cbdata {
 	char *modlist;
 };
 
+/*
+ * Per-map callback invoked by backend_shr_update_references() for every
+ * map registered in the global singleton.  May issue one or more blocking
+ * LDAP searches (slapi_search_internal_callback_pb) to locate entries
+ * that reference the modified entry.
+ *
+ * LOCKING: called while the write lock (map_wrlock()) is held by the
+ * enclosing add/modify/delete callback.  All concurrent readers are
+ * blocked for the full duration of every LDAP search round-trip.  With
+ * deep referencing chains this is the primary source of reader-stall
+ * reports in production; keep the set of ref_attrs as small as possible.
+ */
 static bool_t
 backend_shr_update_references_cb(const char *group, const char *set,
 				 bool_t flag,
