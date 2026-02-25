@@ -1017,7 +1017,9 @@ map_data_unset_entry(struct plugin_state *state,
 	map = map_data_find_map(state, domain_name, map_name);
 	entry = map_data_find_map_entry_id(state, map, id);
 	map_data_unset_map_entry(state, map, entry);
-	map->last_changed = time(NULL);
+	if (map != NULL) {
+		map->last_changed = time(NULL);
+	}
 }
 
 /* Add an entry to a map. */
