@@ -1112,7 +1112,10 @@ map_data_set_entry(struct plugin_state *state,
 			 * with. */
 			key_trees = malloc(sizeof(void *) * n_keys);
 			if (key_trees == NULL) {
-				return; /* XXX */
+				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+						"map_data_set_entry: failed to "
+						"expand key_trees array\n");
+				return;
 			}
 			memcpy(key_trees, map->key_trees,
 			       map->n_key_trees * sizeof(void *));
@@ -1149,10 +1152,18 @@ map_data_set_entry(struct plugin_state *state,
 			/* Replace the ID. */
 			free(entry->id);
 			entry->id = strdup(id);
+			if (entry->id == NULL) {
+				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+						"map_data_set_entry: strdup "
+						"failed for id, removing "
+						"entry\n");
+				map_data_unset_map_entry(state, map, entry);
+				return;
+			}
 			/* Add the ID to the map's ID index. */
 			tsearch(entry, &map->id_tree, t_compare_entry_by_id);
 			/* Add the keys to the map's key index. */
-			for (i = 0; i < n_keys; i++) {
+			for (i = 0; i < entry->n_keys; i++) {
 				entry->key_index = i;
 				tsearch(entry, &map->key_trees[i],
 					t_compare_entry_by_nth_key);
@@ -1204,7 +1215,9 @@ map_data_set_entry(struct plugin_state *state,
 				entry->backend_data = backend_data;
 				entry->free_backend_data = free_backend_data;
 			} else {
-				/* XXX */
+				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+						"map_data_set_entry: failed to "
+						"allocate new map entry\n");
 			}
 		}
 		map->last_changed = time(NULL);
