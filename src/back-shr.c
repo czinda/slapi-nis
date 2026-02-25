@@ -2162,19 +2162,25 @@ backend_shr_modify_entry_cb(const char *group, const char *set, bool_t flag,
 {
 	struct backend_shr_set_data *set_data;
 	struct backend_shr_modify_entry_cbdata *cbdata;
+	bool_t matched_pre, matched_post;
 	int i, j;
 	LDAPMod *mod;
 
 	set_data = backend_data;
 	cbdata = cbdata_ptr;
 
+	/* Evaluate each entry-to-set membership test exactly once so the
+	 * results are consistent across the guard, the skip-uninteresting
+	 * check, and the actual unset/set operations below. */
+	matched_pre  = backend_shr_entry_matches_set(set_data, cbdata->pb,
+						     cbdata->e_pre);
+	matched_post = backend_shr_entry_matches_set(set_data, cbdata->pb,
+						     cbdata->e_post);
+
 	/* If the entry didn't change any attributes which are at all relevant
 	 * to the map, and it both was and is still is in the map, then we
 	 * don't need to recompute anything. */
-	if (!backend_shr_entry_matches_set(set_data, cbdata->pb,
-					   cbdata->e_post) &&
-	    !backend_shr_entry_matches_set(set_data, cbdata->pb,
-					   cbdata->e_pre)) {
+	if (!matched_post && !matched_pre) {
 		/* Give backend a chance to perform other operations on the modify op.
 		 * For example, ID override updates in FreeIPA need to be noted to
 		 * evict AD user/group entries from a map cache while ID overrides
@@ -2209,10 +2215,7 @@ backend_shr_modify_entry_cb(const char *group, const char *set, bool_t flag,
 			}
 		}
 		if (mod == NULL) {
-			if (backend_shr_entry_matches_set(set_data, cbdata->pb,
-							  cbdata->e_pre) ==
-			    backend_shr_entry_matches_set(set_data, cbdata->pb,
-							  cbdata->e_post)) {
+			if (matched_pre == matched_post) {
 				slapi_log_error(SLAPI_LOG_PLUGIN,
 						cbdata->state->plugin_desc->spd_id,
 						"no interesting changes for "
@@ -2250,8 +2253,7 @@ backend_shr_modify_entry_cb(const char *group, const char *set, bool_t flag,
 				backend_shr_get_rel_attr_list(set_data));
 	}
 	/* If the entry used to match the map, remove it. */
-	if (backend_shr_entry_matches_set(set_data, cbdata->pb,
-					  cbdata->e_pre)) {
+	if (matched_pre) {
 		slapi_log_error(SLAPI_LOG_PLUGIN,
 				cbdata->state->plugin_desc->spd_id,
 				"clearing group/set/id "
@@ -2265,8 +2267,7 @@ backend_shr_modify_entry_cb(const char *group, const char *set, bool_t flag,
 				     cbdata->ndn);
 	}
 	/* If the entry now matches the map, add it (or re-add it). */
-	if (backend_shr_entry_matches_set(set_data, cbdata->pb,
-					  cbdata->e_post)) {
+	if (matched_post) {
 		/* Set the entry in the set which corresponds to this entry, or
 		 * remove any that might if this entry doesn't produce a useful
 		 * value. */
