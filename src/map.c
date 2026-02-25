@@ -101,6 +101,11 @@ static struct {
 	struct wrapped_rwlock *lock;
         struct wrapped_rwlock *plugin_lock;
 } map_data;
+/* NOTE: map_data is a global singleton.  The 'state' parameter carried by
+ * internal map_data_* functions is reserved for future multi-instance support
+ * and is not dereferenced by the internal helpers themselves.  Public API
+ * functions pass it through so that the signature can be widened without
+ * breaking callers if per-instance data is ever introduced. */
 
 static void *
 xmemdup(char *region, unsigned int size)
@@ -163,6 +168,7 @@ static struct domain *
 map_data_find_domain(struct plugin_state *state, const char *domain_name)
 {
 	int i;
+	(void)state; /* reserved for future multi-instance support */
 	for (i = 0; i < map_data.n_domains; i++) {
 		if (strcmp(domain_name, map_data.domains[i].name) == 0) {
 			return &map_data.domains[i];
@@ -179,6 +185,7 @@ map_data_find_map(struct plugin_state *state,
 {
 	int i;
 	struct domain *domain;
+	(void)state; /* reserved for future multi-instance support */
 	domain = map_data_find_domain(state, domain_name);
 	if (domain != NULL) {
 		for (i = 0; i < domain->n_maps; i++) {
@@ -201,6 +208,7 @@ map_data_find_map_entry(struct plugin_state *state,
 	char **key_ptrs;
 	unsigned int *key_lens;
 	unsigned int i;
+	(void)state; /* reserved for future multi-instance support */
 	if ((map == NULL) || (map->entries == NULL)) {
 		return NULL;
 	}
@@ -258,6 +266,7 @@ map_data_find_map_entry_id(struct plugin_state *state,
 			   struct map *map, const char *id)
 {
 	struct map_entry **entry, entry_template;
+	(void)state; /* reserved for future multi-instance support */
 	if (map == NULL) {
 		return NULL;
 	}
@@ -790,6 +799,7 @@ map_data_clear_map_map(struct plugin_state *state, struct map *map)
 {
 	struct map_entry *entry, *next;
 	unsigned int i;
+	(void)state; /* reserved for future multi-instance support */
 	/* Clear the entries list. */
 	if (map != NULL) {
 		for (entry = map->entries; entry != NULL; entry = next) {
