@@ -575,6 +575,9 @@ map_first(struct plugin_state *state,
 	if (entry == NULL) {
 		return FALSE;
 	}
+	if ((entry->n_keys == 0) || (entry->n_values == 0)) {
+		return FALSE;
+	}
 	*first_key_len = entry->key_len[0];
 	*first_key = entry->keys[0];
 	*first_value_len = entry->value_len[0];
@@ -610,6 +613,9 @@ map_next(struct plugin_state *state,
 	if (entry == NULL) {
 		return FALSE;
 	}
+	if ((entry->n_keys == 0) || (entry->n_values == 0)) {
+		return FALSE;
+	}
 	last_instance = entry->n_keys - 1;
 	while (last_instance > key_index) {
 		if ((prev_len != entry->key_len[last_instance]) ||
@@ -630,6 +636,9 @@ map_next(struct plugin_state *state,
 		*next_value = entry->values[(key_index + 1) % entry->n_values];
 	} else {
 		if (entry->next == NULL) {
+			return FALSE;
+		}
+		if ((entry->next->n_keys == 0) || (entry->next->n_values == 0)) {
 			return FALSE;
 		}
 		*next_key_len = entry->next->key_len[0];
