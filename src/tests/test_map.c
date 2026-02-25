@@ -1102,6 +1102,17 @@ static void mt_key(char *buf, int d, int m, int e)
 static void mt_id(char *buf, int d, int m, int e)
 { snprintf(buf, 64, "uid=mt-%02d-%02d-%03d", d, m, e); }
 
+/* Extra entry key-space: entries inserted by writers during the stress test.
+ * These are distinct from the canonical [0, MT_N_ENTRIES) range so their
+ * presence cannot accidentally satisfy a canonical-range lookup. */
+#define MT_N_EXTRA  50   /* extra slots per domain×map that writers may create */
+
+static void mt_extra_key(char *buf, int d, int m, int e)
+{ snprintf(buf, 32, "mt-xtra-%02d-%02d-%02d", d, m, e); }
+
+static void mt_extra_id(char *buf, int d, int m, int e)
+{ snprintf(buf, 64, "uid=mt-xtra-%02d-%02d-%02d", d, m, e); }
+
 static void mt_val(char *buf, int d, int m, int e)
 { snprintf(buf, 128, "mt-%02d-%02d-%03d:x:%d:%d:MT:/home/mt:/bin/sh",
            d, m, e, 3000 + e, 3000 + d); }
@@ -1265,6 +1276,27 @@ mt_join(PRThread **thr, int n)
 	int i;
 	for (i = 0; i < n; i++)
 		if (thr[i] != NULL) PR_JoinThread(thr[i]);
+}
+
+/* Remove every entry that stress writers may have inserted in the extra
+ * key-space [0, MT_N_EXTRA).  Calling unset on an absent entry is a
+ * no-op, so it is safe to call this unconditionally. */
+static void
+mt_purge_extra(void)
+{
+	int d, m, e;
+	char domain[32], mapname[32], id[64];
+
+	for (d = 0; d < MT_N_DOMAINS; d++) {
+		mt_domain(domain, d);
+		for (m = 0; m < MT_N_MAPS; m++) {
+			mt_map(mapname, m);
+			for (e = 0; e < MT_N_EXTRA; e++) {
+				mt_extra_id(id, d, m, e);
+				map_data_unset_entry(STATE, domain, mapname, id);
+			}
+		}
+	}
 }
 
 /* Restore all MT_N_DOMAINS × MT_N_MAPS × MT_N_ENTRIES entries to their
