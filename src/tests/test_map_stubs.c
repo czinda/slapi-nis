@@ -202,23 +202,26 @@ wrap_rwlock_unlock(struct wrapped_rwlock *rwlock)
 	return 0;
 }
 
-/* Call-level counter – only used inside DEBUG_MAP_LOCK paths. */
-static int call_level = 0;
+/* Call-level counter – only used inside DEBUG_MAP_LOCK paths, but
+ * declared as a PRInt32 and accessed via NSPR atomics so that it is
+ * race-free if any future caller invokes these functions from a
+ * worker thread (pratom.h is already included). */
+static PRInt32 call_level = 0;
 
 int
 wrap_get_call_level(void)
 {
-	return call_level;
+	return (int)PR_AtomicAdd(&call_level, 0);
 }
 
 int
 wrap_inc_call_level(void)
 {
-	return ++call_level;
+	return (int)PR_AtomicIncrement(&call_level);
 }
 
 int
 wrap_dec_call_level(void)
 {
-	return --call_level;
+	return (int)PR_AtomicDecrement(&call_level);
 }
