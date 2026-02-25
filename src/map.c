@@ -1267,6 +1267,12 @@ map_get_domain_and_map_name(const char *domain, const char *map, bool_t flag,
 	if (this_one != NULL) {
 		this_one->domain = strdup(domain);
 		this_one->map = strdup(map);
+		if ((this_one->domain == NULL) || (this_one->map == NULL)) {
+			free(this_one->domain);
+			free(this_one->map);
+			free(this_one);
+			return FALSE;
+		}
 		names = cbdata;
 		this_one->next = *names;
 		*names = this_one;
