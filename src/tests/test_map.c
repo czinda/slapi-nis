@@ -1505,18 +1505,21 @@ test_mt_writer_storm(void)
 
 /*
  * Time-bounded stress test: runs for MT_STRESS_SECS seconds, mixing random
- * reads, updates, and unset/restore operations across all MT domains and maps.
+ * reads, updates, new-entry inserts, and destructive operations across all
+ * MT domains and maps.
  *
  * Each worker draws a random operation class on every iteration:
- *   60 % – read  (map_match)
- *   25 % – update-write (map_data_set_entry, value stamped with tid)
- *   15 % – destructive write (map_data_unset_entry then re-set)
+ *   55 % – read          (map_match on existing canonical entry)
+ *   20 % – update-write  (map_data_set_entry on existing key, count stable)
+ *   15 % – insert-new    (map_data_set_entry on extra key-space entry)
+ *   10 % – destructive   (map_data_unset_entry then re-set on existing entry)
  *
  * Randomisation uses rand_r() with a per-thread seed so threads never share
  * PRNG state and no extra synchronisation is required.
  *
- * After all threads have joined, mt_restore_all() brings the dataset back to
- * its canonical state and per-map sizes are verified.
+ * After all threads have joined, mt_purge_extra() removes any inserted extra
+ * entries, mt_restore_all() re-instates any canonical entries that were unset
+ * during the destructive operations, and per-map sizes are verified.
  */
 
 #define MT_STRESS_SECS     60   /* minimum wall-clock run time */
@@ -1529,6 +1532,7 @@ struct stress_args {
 	/* counters – written only by the owning thread */
 	long reads;
 	long updates;
+	long inserts;      /* new entries added in the extra key-space */
 	long destructive;
 	long total;
 };
@@ -1539,11 +1543,12 @@ mt_stress_worker(void *arg)
 	struct stress_args *a = (struct stress_args *)arg;
 	unsigned int seed = (unsigned int)(a->tid * 6364136223846793005ULL + 1);
 	char domain[32], mapname[32], key[48], id[64], val[128];
+	char xkey[32], xid[64];   /* extra key-space buffers for insert-new */
 	char *keys[2], *vals[2];
-	int d, m, e, op;
+	int d, m, e, xe, op;
 
 	while (time(NULL) < a->deadline) {
-		/* Pick random coordinates. */
+		/* Pick random coordinates in the canonical entry space. */
 		d  = (int)(rand_r(&seed) % (unsigned)MT_N_DOMAINS);
 		m  = (int)(rand_r(&seed) % (unsigned)MT_N_MAPS);
 		e  = (int)(rand_r(&seed) % (unsigned)MT_N_ENTRIES);
@@ -1551,16 +1556,15 @@ mt_stress_worker(void *arg)
 
 		mt_domain(domain, d);
 		mt_map(mapname, m);
-		mt_key(key, d, m, e);
-		mt_id(id, d, m, e);
 
-		if (op < 60) {
-			/* Read path */
+		if (op < 55) {
+			/* Read: look up a canonical entry (must exist). */
 			bool_t secure, found;
 			unsigned int vlen;
 			const char *value, *idp;
 			void *bdata;
 
+			mt_key(key, d, m, e);
 			map_rdlock();
 			found = map_match(STATE, domain, mapname, &secure,
 					  strlen(key), key,
@@ -1568,8 +1572,11 @@ mt_stress_worker(void *arg)
 			map_unlock();
 			(void)found;
 			a->reads++;
-		} else if (op < 85) {
-			/* Update-write: entry stays present, count unchanged */
+		} else if (op < 75) {
+			/* Update-write: overwrite a canonical entry in-place,
+			 * keeping the entry count stable. */
+			mt_key(key, d, m, e);
+			mt_id(id, d, m, e);
 			mt_val_w(val, a->tid, d, m, e);
 			keys[0] = key;  keys[1] = NULL;
 			vals[0] = val;  vals[1] = NULL;
@@ -1579,8 +1586,27 @@ mt_stress_worker(void *arg)
 					   NULL, keys, NULL, vals, NULL, NULL);
 			map_unlock();
 			a->updates++;
+		} else if (op < 90) {
+			/* Insert-new: add a brand-new entry in the extra
+			 * key-space.  Reflects real-life writers that grow a
+			 * map as new objects arrive from the directory. */
+			xe = (int)(rand_r(&seed) % (unsigned)MT_N_EXTRA);
+			mt_extra_key(xkey, d, m, xe);
+			mt_extra_id(xid, d, m, xe);
+			mt_val_w(val, a->tid, d, m, xe);
+			keys[0] = xkey;  keys[1] = NULL;
+			vals[0] = val;   vals[1] = NULL;
+
+			map_wrlock();
+			map_data_set_entry(STATE, domain, mapname, xid,
+					   NULL, keys, NULL, vals, NULL, NULL);
+			map_unlock();
+			a->inserts++;
 		} else {
-			/* Destructive: unset then immediately re-set */
+			/* Destructive: unset a canonical entry then re-set it,
+			 * maximising write-write contention on hot entries. */
+			mt_key(key, d, m, e);
+			mt_id(id, d, m, e);
 			mt_val_w(val, a->tid, d, m, e);
 			keys[0] = key;  keys[1] = NULL;
 			vals[0] = val;  vals[1] = NULL;
@@ -1608,13 +1634,14 @@ test_mt_stress(void)
 	long total_ops = 0;
 	char domain[32], mapname[32];
 
-	test_begin("mt: 60-second mixed stress (reads/updates/destructive)");
+	test_begin("mt: 60-second mixed stress (reads/updates/inserts/destructive)");
 
 	for (i = 0; i < n_threads; i++) {
 		arg[i].tid         = i;
 		arg[i].deadline    = deadline;
 		arg[i].reads       = 0;
 		arg[i].updates     = 0;
+		arg[i].inserts     = 0;
 		arg[i].destructive = 0;
 		arg[i].total       = 0;
 	}
@@ -1631,7 +1658,9 @@ test_mt_stress(void)
 	for (i = 0; i < n_threads; i++)
 		EXPECT_TRUE(arg[i].total > 0);
 
-	/* Restore canonical state and verify all maps. */
+	/* Remove extra entries inserted by writers, then restore any canonical
+	 * entries that were temporarily unset during destructive operations. */
+	mt_purge_extra();
 	mt_restore_all();
 	for (d = 0; d < MT_N_DOMAINS; d++) {
 		mt_domain(domain, d);
