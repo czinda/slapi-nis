@@ -1652,44 +1652,117 @@ mt_stress_worker(void *arg)
 	}
 }
 
+/*
+ * Rebuild worker: models backend_shr_set_config_entry_add() (Pattern C).
+ *
+ * Each iteration picks a random domain×map, acquires the write lock, calls
+ * map_data_clear_map(), and then re-inserts all MT_N_ENTRIES canonical
+ * entries before releasing the lock.  Readers are therefore blocked for the
+ * entire duration of the repopulation loop, exactly as they are in the real
+ * server when a set-configuration entry is modified.
+ *
+ * Using canonical mt_val values means any entries later verified by
+ * mt_restore_all() that were rebuilt last by this worker will already be
+ * correct; the post-test restore simply handles maps not touched last by a
+ * rebuild worker.
+ */
+#define MT_STRESS_REBUILDERS  2
+
+struct rebuild_args {
+	int tid;
+	time_t deadline;
+	long rebuilds;   /* number of full clear+repopulate cycles completed */
+	long total;
+};
+
+static void
+mt_rebuild_worker(void *arg)
+{
+	struct rebuild_args *a = (struct rebuild_args *)arg;
+	unsigned int seed = (unsigned int)(a->tid * 2862933555777941757ULL + 1);
+	char domain[32], mapname[32], key[48], id[64], val[128];
+	char *keys[2], *vals[2];
+	int d, m, e;
+
+	keys[0] = key;  keys[1] = NULL;
+	vals[0] = val;  vals[1] = NULL;
+
+	while (time(NULL) < a->deadline) {
+		d = (int)(rand_r(&seed) % (unsigned)MT_N_DOMAINS);
+		m = (int)(rand_r(&seed) % (unsigned)MT_N_MAPS);
+
+		mt_domain(domain, d);
+		mt_map(mapname, m);
+
+		/* Hold the write lock across the full clear + repopulate so
+		 * that readers see either the old full map or the newly rebuilt
+		 * full map, never an empty or partially filled intermediate. */
+		map_wrlock();
+		map_data_clear_map(STATE, domain, mapname);
+		for (e = 0; e < MT_N_ENTRIES; e++) {
+			mt_key(key, d, m, e);
+			mt_id(id, d, m, e);
+			mt_val(val, d, m, e);
+			map_data_set_entry(STATE, domain, mapname, id,
+					   NULL, keys, NULL, vals, NULL, NULL);
+		}
+		map_unlock();
+
+		a->rebuilds++;
+		a->total++;
+	}
+}
+
 static void
 test_mt_stress(void)
 {
-	int n_threads = MT_STRESS_READERS + MT_STRESS_WRITERS;
-	PRThread *thr[MT_STRESS_READERS + MT_STRESS_WRITERS];
-	struct stress_args arg[MT_STRESS_READERS + MT_STRESS_WRITERS];
+	int n_stress   = MT_STRESS_READERS + MT_STRESS_WRITERS;
+	int n_rebuild  = MT_STRESS_REBUILDERS;
+	PRThread *sthr[MT_STRESS_READERS + MT_STRESS_WRITERS];
+	PRThread *rthr[MT_STRESS_REBUILDERS];
+	struct stress_args  sarg[MT_STRESS_READERS + MT_STRESS_WRITERS];
+	struct rebuild_args rarg[MT_STRESS_REBUILDERS];
 	time_t deadline = time(NULL) + MT_STRESS_SECS;
 	int i, d, m, ok;
 	long total_ops = 0;
 	char domain[32], mapname[32];
 
-	test_begin("mt: 60-second mixed stress (read/update/insert/delete/destructive)");
+	test_begin("mt: 60-second mixed stress (read/update/insert/delete/destructive+rebuild)");
 
-	for (i = 0; i < n_threads; i++) {
-		arg[i].tid         = i;
-		arg[i].deadline    = deadline;
-		arg[i].reads       = 0;
-		arg[i].updates     = 0;
-		arg[i].inserts     = 0;
-		arg[i].deletes     = 0;
-		arg[i].destructive = 0;
-		arg[i].total       = 0;
+	for (i = 0; i < n_stress; i++) {
+		sarg[i].tid         = i;
+		sarg[i].deadline    = deadline;
+		sarg[i].reads       = 0;
+		sarg[i].updates     = 0;
+		sarg[i].inserts     = 0;
+		sarg[i].deletes     = 0;
+		sarg[i].destructive = 0;
+		sarg[i].total       = 0;
+	}
+	for (i = 0; i < n_rebuild; i++) {
+		rarg[i].tid      = n_stress + i;   /* distinct tid from stress workers */
+		rarg[i].deadline = deadline;
+		rarg[i].rebuilds = 0;
+		rarg[i].total    = 0;
 	}
 
-	ok = mt_spawn(thr, n_threads, mt_stress_worker, arg, sizeof(arg[0]));
-	mt_join(thr, n_threads);
+	ok  = mt_spawn(sthr, n_stress,  mt_stress_worker,  sarg, sizeof(sarg[0]));
+	ok &= mt_spawn(rthr, n_rebuild, mt_rebuild_worker, rarg, sizeof(rarg[0]));
+
+	mt_join(sthr, n_stress);
+	mt_join(rthr, n_rebuild);
 
 	EXPECT_TRUE(ok);
 
-	for (i = 0; i < n_threads; i++)
-		total_ops += arg[i].total;
+	for (i = 0; i < n_stress;  i++) total_ops += sarg[i].total;
+	for (i = 0; i < n_rebuild; i++) total_ops += rarg[i].total;
 
-	/* Every thread must have done at least one operation. */
-	for (i = 0; i < n_threads; i++)
-		EXPECT_TRUE(arg[i].total > 0);
+	/* Every thread must have completed at least one operation. */
+	for (i = 0; i < n_stress;  i++) EXPECT_TRUE(sarg[i].total > 0);
+	for (i = 0; i < n_rebuild; i++) EXPECT_TRUE(rarg[i].total > 0);
 
 	/* Remove extra entries inserted by writers, then restore any canonical
-	 * entries that were temporarily unset during destructive operations. */
+	 * entries absent due to pure-unset or the last rebuild cycle. */
 	mt_purge_extra();
 	mt_restore_all();
 	for (d = 0; d < MT_N_DOMAINS; d++) {
@@ -1701,7 +1774,8 @@ test_mt_stress(void)
 		}
 	}
 
-	printf("  [%ld total ops across %d threads] ", total_ops, n_threads);
+	printf("  [%ld total ops across %d stress + %d rebuild threads] ",
+	       total_ops, n_stress, n_rebuild);
 	PASS();
 }
 
