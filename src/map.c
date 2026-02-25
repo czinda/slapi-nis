@@ -1217,6 +1217,22 @@ map_data_set_entry(struct plugin_state *state,
 							   value_lengths);
 				/* The entry ID. */
 				entry->id = strdup(id);
+				if (entry->id == NULL) {
+					slapi_log_error(SLAPI_LOG_FATAL,
+							"schema-compat",
+							"map_data_set_entry: "
+							"strdup failed for id, "
+							"discarding new "
+							"entry\n");
+					map_data_save_list(&entry->keys,
+							   &entry->key_len,
+							   NULL, NULL);
+					map_data_save_list(&entry->values,
+							   &entry->value_len,
+							   NULL, NULL);
+					free(entry);
+					return;
+				}
 				/* Insert the entry into the map's list. */
 				entry->next = map->entries;
 				if (map->entries != NULL) {
