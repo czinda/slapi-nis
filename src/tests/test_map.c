@@ -1075,10 +1075,20 @@ test_bulk_total_size(void)
  *                       and unset; after join the dataset is restored and
  *                       sizes are verified
  *   14e  total size   – grand total across all MT domains / maps
- *   14f  stress       – 12 threads (8 readers + 4 writers) run randomised
- *                       mixed operations (read/update/destructive) for at
- *                       least MT_STRESS_SECS seconds; after join the dataset
- *                       is restored and sizes are verified
+ *   14f  stress       – threads run randomised mixed operations for at
+ *                       least MT_STRESS_SECS seconds:
+ *                         50 % read        – map_match on canonical entry
+ *                         15 % update      – set_entry on existing key
+ *                         10 % insert-new  – set_entry on extra key-space
+ *                         10 % pure-unset  – unset_entry only, no re-add
+ *                                           (models entries leaving a map
+ *                                           when a directory attribute changes)
+ *                         15 % destructive – unset then re-set same entry
+ *                       plus rebuild workers each holding the write lock
+ *                       across a full clear_map + MT_N_ENTRIES re-inserts
+ *                       (models backend_shr_set_config_entry_add / Pattern C);
+ *                       after join mt_purge_extra + mt_restore_all bring the
+ *                       dataset back to canonical state for size verification
  * ========================================================================= */
 
 #define MT_N_DOMAINS  4
@@ -1505,21 +1515,25 @@ test_mt_writer_storm(void)
 
 /*
  * Time-bounded stress test: runs for MT_STRESS_SECS seconds, mixing random
- * reads, updates, new-entry inserts, and destructive operations across all
- * MT domains and maps.
+ * reads, updates, new-entry inserts, pure deletes, and destructive operations
+ * across all MT domains and maps.
  *
- * Each worker draws a random operation class on every iteration:
- *   55 % – read          (map_match on existing canonical entry)
- *   20 % – update-write  (map_data_set_entry on existing key, count stable)
- *   15 % – insert-new    (map_data_set_entry on extra key-space entry)
- *   10 % – destructive   (map_data_unset_entry then re-set on existing entry)
+ * Each stress worker draws a random operation class on every iteration:
+ *   50 % – read        (map_match on a canonical entry; miss is valid)
+ *   15 % – update      (map_data_set_entry on existing key, count stable)
+ *   10 % – insert-new  (map_data_set_entry on extra key-space entry)
+ *   10 % – pure-unset  (map_data_unset_entry only, no re-add – models an
+ *                        entry leaving the map because a directory attribute
+ *                        changed so it no longer matches the set filter)
+ *   15 % – destructive (map_data_unset_entry then re-set same canonical entry)
  *
  * Randomisation uses rand_r() with a per-thread seed so threads never share
  * PRNG state and no extra synchronisation is required.
  *
  * After all threads have joined, mt_purge_extra() removes any inserted extra
- * entries, mt_restore_all() re-instates any canonical entries that were unset
- * during the destructive operations, and per-map sizes are verified.
+ * entries, mt_restore_all() re-instates any canonical entries that were left
+ * absent by pure-unset or destructive operations, and per-map sizes are
+ * verified.
  */
 
 #define MT_STRESS_SECS     60   /* minimum wall-clock run time */
@@ -1533,6 +1547,7 @@ struct stress_args {
 	long reads;
 	long updates;
 	long inserts;      /* new entries added in the extra key-space */
+	long deletes;      /* canonical entries removed without re-add */
 	long destructive;
 	long total;
 };
@@ -1557,8 +1572,9 @@ mt_stress_worker(void *arg)
 		mt_domain(domain, d);
 		mt_map(mapname, m);
 
-		if (op < 55) {
-			/* Read: look up a canonical entry (must exist). */
+		if (op < 50) {
+			/* Read: look up a canonical entry; a miss is valid if a
+			 * concurrent pure-unset or rebuild removed it. */
 			bool_t secure, found;
 			unsigned int vlen;
 			const char *value, *idp;
@@ -1572,7 +1588,7 @@ mt_stress_worker(void *arg)
 			map_unlock();
 			(void)found;
 			a->reads++;
-		} else if (op < 75) {
+		} else if (op < 65) {
 			/* Update-write: overwrite a canonical entry in-place,
 			 * keeping the entry count stable. */
 			mt_key(key, d, m, e);
@@ -1586,7 +1602,7 @@ mt_stress_worker(void *arg)
 					   NULL, keys, NULL, vals, NULL, NULL);
 			map_unlock();
 			a->updates++;
-		} else if (op < 90) {
+		} else if (op < 75) {
 			/* Insert-new: add a brand-new entry in the extra
 			 * key-space.  Reflects real-life writers that grow a
 			 * map as new objects arrive from the directory. */
@@ -1602,6 +1618,19 @@ mt_stress_worker(void *arg)
 					   NULL, keys, NULL, vals, NULL, NULL);
 			map_unlock();
 			a->inserts++;
+		} else if (op < 85) {
+			/* Pure-unset: remove a canonical entry without
+			 * re-adding it.  Models backend_shr_modify_entry_cb
+			 * when the pre-image matches the set filter but the
+			 * post-image does not (e.g. account disabled, entry
+			 * moved out of the searched subtree). */
+			mt_key(key, d, m, e);
+			mt_id(id, d, m, e);
+
+			map_wrlock();
+			map_data_unset_entry(STATE, domain, mapname, id);
+			map_unlock();
+			a->deletes++;
 		} else {
 			/* Destructive: unset a canonical entry then re-set it,
 			 * maximising write-write contention on hot entries. */
@@ -1634,7 +1663,7 @@ test_mt_stress(void)
 	long total_ops = 0;
 	char domain[32], mapname[32];
 
-	test_begin("mt: 60-second mixed stress (reads/updates/inserts/destructive)");
+	test_begin("mt: 60-second mixed stress (read/update/insert/delete/destructive)");
 
 	for (i = 0; i < n_threads; i++) {
 		arg[i].tid         = i;
@@ -1642,6 +1671,7 @@ test_mt_stress(void)
 		arg[i].reads       = 0;
 		arg[i].updates     = 0;
 		arg[i].inserts     = 0;
+		arg[i].deletes     = 0;
 		arg[i].destructive = 0;
 		arg[i].total       = 0;
 	}
