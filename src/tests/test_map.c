@@ -1290,7 +1290,10 @@ mt_join(PRThread **thr, int n)
 
 /* Remove every entry that stress writers may have inserted in the extra
  * key-space [0, MT_N_EXTRA).  Calling unset on an absent entry is a
- * no-op, so it is safe to call this unconditionally. */
+ * no-op, so it is safe to call this unconditionally.
+ *
+ * PRECONDITION: must be called after all worker threads have joined;
+ * map_data_unset_entry() is called without the write lock. */
 static void
 mt_purge_extra(void)
 {
@@ -1310,7 +1313,10 @@ mt_purge_extra(void)
 }
 
 /* Restore all MT_N_DOMAINS × MT_N_MAPS × MT_N_ENTRIES entries to their
- * canonical mt_val values.  Used after the writer storm. */
+ * canonical mt_val values.  Used after the writer storm.
+ *
+ * PRECONDITION: must be called after all worker threads have joined;
+ * map_data_set_entry() is called without the write lock. */
 static void
 mt_restore_all(void)
 {
@@ -1556,6 +1562,9 @@ static void
 mt_stress_worker(void *arg)
 {
 	struct stress_args *a = (struct stress_args *)arg;
+	/* Seed derived from thread ID via one LCG step.  The cast to
+	 * unsigned int is intentional: we only need a 32-bit seed for
+	 * rand_r() and the truncation spreads the per-thread seeds apart. */
 	unsigned int seed = (unsigned int)(a->tid * 6364136223846793005ULL + 1);
 	char domain[32], mapname[32], key[48], id[64], val[128];
 	char xkey[32], xid[64];   /* extra key-space buffers for insert-new */
@@ -1572,6 +1581,12 @@ mt_stress_worker(void *arg)
 		mt_domain(domain, d);
 		mt_map(mapname, m);
 
+		/* Op distribution (out of 100):
+		 *   [  0, 50) = 50%  read
+		 *   [ 50, 65) = 15%  update-write (canonical entry, in-place)
+		 *   [ 65, 75) = 10%  insert-new   (extra key-space)
+		 *   [ 75, 85) = 10%  pure-unset   (canonical entry, no re-add)
+		 *   [ 85,100) = 15%  destructive  (unset + re-set canonical) */
 		if (op < 50) {
 			/* Read: look up a canonical entry; a miss is valid if a
 			 * concurrent pure-unset or rebuild removed it. */
@@ -1679,11 +1694,17 @@ static void
 mt_rebuild_worker(void *arg)
 {
 	struct rebuild_args *a = (struct rebuild_args *)arg;
+	/* Seed derived from thread ID via one LCG step (intentional
+	 * 64→32 bit truncation; see mt_stress_worker for rationale). */
 	unsigned int seed = (unsigned int)(a->tid * 2862933555777941757ULL + 1);
 	char domain[32], mapname[32], key[48], id[64], val[128];
 	char *keys[2], *vals[2];
 	int d, m, e;
 
+	/* keys[0]/vals[0] point into the on-stack buffers key/val.  They are
+	 * set once here because map_data_set_entry() copies its inputs via
+	 * map_data_save_list()/xmemdup(), so overwriting the buffers each
+	 * iteration is safe. */
 	keys[0] = key;  keys[1] = NULL;
 	vals[0] = val;  vals[1] = NULL;
 
