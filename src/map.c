@@ -24,6 +24,7 @@
 #endif
 
 #include <inttypes.h>
+#include <limits.h>
 #include <sys/types.h>
 #include <search.h>
 #include <stdlib.h>
@@ -102,9 +103,12 @@ static struct {
 } map_data;
 
 static void *
-xmemdup(char *region, int size)
+xmemdup(char *region, unsigned int size)
 {
 	char *ret;
+	if (size == UINT_MAX) {
+		return NULL;
+	}
 	ret = malloc(size + 1);
 	if (ret != NULL) {
 		memcpy(ret, region, size);
@@ -741,9 +745,23 @@ map_data_save_list(char ***saved_list, unsigned int **saved_lengths,
 					length = strlen(list[i]);
 				}
 				save_list[i] = xmemdup(list[i], length);
+				if (save_list[i] == NULL) {
+					unsigned int j;
+					for (j = 0; j < i; j++) {
+						free(save_list[j]);
+					}
+					free(save_list);
+					save_list = NULL;
+					free(save_lengths);
+					save_lengths = NULL;
+					n = 0;
+					break;
+				}
 				save_lengths[i] = length;
 			}
-			save_list[i] = NULL;
+			if (save_list != NULL) {
+				save_list[i] = NULL;
+			}
 		} else {
 			free(save_list);
 			save_list = NULL;
