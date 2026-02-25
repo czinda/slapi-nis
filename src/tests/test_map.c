@@ -1075,6 +1075,10 @@ test_bulk_total_size(void)
  *                       and unset; after join the dataset is restored and
  *                       sizes are verified
  *   14e  total size   – grand total across all MT domains / maps
+ *   14f  stress       – 12 threads (8 readers + 4 writers) run randomised
+ *                       mixed operations (read/update/destructive) for at
+ *                       least MT_STRESS_SECS seconds; after join the dataset
+ *                       is restored and sizes are verified
  * ========================================================================= */
 
 #define MT_N_DOMAINS  4
@@ -1561,6 +1565,55 @@ mt_stress_worker(void *arg)
 	}
 }
 
+static void
+test_mt_stress(void)
+{
+	int n_threads = MT_STRESS_READERS + MT_STRESS_WRITERS;
+	PRThread *thr[MT_STRESS_READERS + MT_STRESS_WRITERS];
+	struct stress_args arg[MT_STRESS_READERS + MT_STRESS_WRITERS];
+	time_t deadline = time(NULL) + MT_STRESS_SECS;
+	int i, d, m, ok;
+	long total_ops = 0;
+	char domain[32], mapname[32];
+
+	test_begin("mt: 60-second mixed stress (reads/updates/destructive)");
+
+	for (i = 0; i < n_threads; i++) {
+		arg[i].tid         = i;
+		arg[i].deadline    = deadline;
+		arg[i].reads       = 0;
+		arg[i].updates     = 0;
+		arg[i].destructive = 0;
+		arg[i].total       = 0;
+	}
+
+	ok = mt_spawn(thr, n_threads, mt_stress_worker, arg, sizeof(arg[0]));
+	mt_join(thr, n_threads);
+
+	EXPECT_TRUE(ok);
+
+	for (i = 0; i < n_threads; i++)
+		total_ops += arg[i].total;
+
+	/* Every thread must have done at least one operation. */
+	for (i = 0; i < n_threads; i++)
+		EXPECT_TRUE(arg[i].total > 0);
+
+	/* Restore canonical state and verify all maps. */
+	mt_restore_all();
+	for (d = 0; d < MT_N_DOMAINS; d++) {
+		mt_domain(domain, d);
+		for (m = 0; m < MT_N_MAPS; m++) {
+			mt_map(mapname, m);
+			EXPECT_EQ(map_data_get_map_size(STATE, domain, mapname),
+				  MT_N_ENTRIES);
+		}
+	}
+
+	printf("  [%ld total ops across %d threads] ", total_ops, n_threads);
+	PASS();
+}
+
 /* ---- 14e ---------------------------------------------------------------- */
 
 /*
@@ -1694,6 +1747,7 @@ main(void)
 	test_mt_readers_only();
 	test_mt_mixed();
 	test_mt_writer_storm();
+	test_mt_stress();
 	test_mt_total_size();
 
 	/* Tear down. */
