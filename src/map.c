@@ -1420,6 +1420,8 @@ map_rdlock(void)
 					"map rdlock: (%"PRIx32") MAP_RWLOCK_FREE -> MAP_RLOCK_HELD: "
 					"fail to read lock plugin lock (%d)\n",
 					PR_MyThreadId(), rc);
+			set_plugin_monitor_status(MAP_RWLOCK_FREE);
+			set_plugin_monitor_count(0);
 			return rc;
 		}
 #if DEBUG_MAP_LOCK
@@ -1609,12 +1611,14 @@ map_unlock(void)
 	}
 
 	if (lock_count == 1) {
+		int rc2;
 		set_plugin_monitor_status(MAP_RWLOCK_FREE);
 		rc = plugin_unlock();
 		if (rc) {
 			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"map unlock: fail to unlock plugin lock (%d)\n", rc);
-			goto common;
+			/* Fall through: always release map_data.lock so it is
+			 * not leaked regardless of plugin_unlock() outcome. */
 		}
 #if DEBUG_MAP_LOCK
 		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
@@ -1624,11 +1628,12 @@ map_unlock(void)
 				(lock_status == MAP_RLOCK_HELD) ? "MAP_RLOCK_HELD" : "MAP_RWLOCK_FREE",
 				0);
 #endif
-		rc = wrap_rwlock_unlock(map_data.lock);
-		if (rc) {
+		rc2 = wrap_rwlock_unlock(map_data.lock);
+		if (rc2) {
 			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-					"map_unlock: fail to unlock map lock (%d)\n", rc);
-			goto common;
+					"map_unlock: fail to unlock map lock (%d)\n", rc2);
+			if (rc == 0)
+				rc = rc2;
 		}
 	}
 	if (lock_count >= 1) {
