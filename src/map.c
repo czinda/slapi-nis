@@ -1247,6 +1247,8 @@ map_init(struct slapi_pblock *pb, struct plugin_state *state)
 	}
         map_data.plugin_lock = wrap_new_rwlock();
 	if (map_data.plugin_lock == NULL) {
+		wrap_free_rwlock(map_data.lock);
+		map_data.lock = NULL;
 		return -1;
 	}
 	return 0;
