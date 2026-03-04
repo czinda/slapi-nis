@@ -78,8 +78,12 @@ slapi_log_error(int level, const char *subsystem, const char *fmt, ...)
 	}
 }
 
-/* map_init passes these through as opaque handles; map.c itself does not
- * dereference them. */
+/* map_init passes pblocks through as opaque handles; map.c itself does not
+ * dereference them.  This stub always returns the address of the same static
+ * struct.  It is safe only as long as slapi_pblock_new() is never called
+ * concurrently: all callers in the test suite run from the main thread only.
+ * If a future MT test causes a worker thread to reach slapi_pblock_new() the
+ * stub must be replaced with a per-call allocation. */
 static struct slapi_pblock dummy_pblock;
 
 Slapi_PBlock *
