@@ -3190,9 +3190,15 @@ backend_shr_write_ignore(Slapi_PBlock *pb)
         return ignore;
     }
 
-    /* Check if the target DN is a subordinates of
-     * on of the ignored containers
-     */
+    /* SLAPI_ORIGINAL_TARGET is used uniformly across add, modify, modrdn,
+     * and delete post-op callbacks rather than per-operation keys
+     * (SLAPI_ADD_TARGET etc.).  For add/modify/delete it is identical to
+     * the specific key.  For modrdn it gives the pre-rename DN, which is
+     * correct: we need to know whether the entry was in a watched container
+     * before the rename so that we can decide whether to ignore the op.
+     * An entry moved into a watched container has a pre-rename DN outside
+     * it, so ignore returns PR_FALSE and the rename is processed; an entry
+     * moved out has a pre-rename DN inside, so ignore returns PR_TRUE. */
     slapi_pblock_get(pb, SLAPI_ORIGINAL_TARGET, &dn);
     target_sdn = slapi_sdn_new_dn_byval(dn);
 
