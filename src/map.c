@@ -1373,19 +1373,31 @@ map_get_domain_and_map_name(const char *domain, const char *map, bool_t flag,
 {
 	struct domain_and_map_name **names, *this_one;
 	this_one = malloc(sizeof(*this_one));
-	if (this_one != NULL) {
-		this_one->domain = strdup(domain);
-		this_one->map = strdup(map);
-		if ((this_one->domain == NULL) || (this_one->map == NULL)) {
-			free(this_one->domain);
-			free(this_one->map);
-			free(this_one);
-			return FALSE;
-		}
-		names = cbdata;
-		this_one->next = *names;
-		*names = this_one;
+	if (this_one == NULL) {
+		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+				"map_done: out of memory collecting map names; "
+				"domain=\"%s\" map=\"%s\" will not be freed\n",
+				domain, map);
+		/* Return TRUE so map_data_foreach_map keeps iterating and the
+		 * remaining maps are still visited for teardown. */
+		return TRUE;
 	}
+	this_one->domain = strdup(domain);
+	this_one->map = strdup(map);
+	if ((this_one->domain == NULL) || (this_one->map == NULL)) {
+		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+				"map_done: out of memory collecting map names; "
+				"domain=\"%s\" map=\"%s\" will not be freed\n",
+				domain, map);
+		free(this_one->domain);
+		free(this_one->map);
+		free(this_one);
+		/* Return TRUE so map_data_foreach_map keeps iterating. */
+		return TRUE;
+	}
+	names = cbdata;
+	this_one->next = *names;
+	*names = this_one;
 	return TRUE;
 }
 void
