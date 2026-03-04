@@ -94,7 +94,12 @@ test_fail(const char *file, int line, const char *expr)
 #define PASS() test_pass(); return
 
 /* Convenience: each test function calls PASS() on success, or the first
- * failing EXPECT_* macro prints FAIL and returns early. */
+ * failing EXPECT_* macro prints FAIL and returns early.
+ *
+ * Counting note: g_tests_run is incremented exactly once per test function,
+ * either by test_fail() on the first failing assertion or by test_pass() at
+ * PASS().  Only the first failing assertion within a test is reported; any
+ * subsequent assertions in that function are never reached. */
 
 /* =========================================================================
  * Shared state
