@@ -441,7 +441,14 @@ map_supports_map(struct plugin_state *state,
 }
 
 #ifdef NIS
-/* Query function: return the name of this master. */
+/* Query function: return the name of this master.
+ *
+ * THREAD SAFETY: map_data.master is a global string updated here without
+ * holding the map lock.  *master is set to point directly into it, so the
+ * pointer becomes dangling as soon as any thread calls map_master_name again
+ * and frees the old allocation.  This function is only safe when called from
+ * a single thread (the NIS server main loop); callers must not retain *master
+ * across subsequent calls to map_master_name. */
 int
 map_master_name(struct plugin_state *state, const char **master)
 {
