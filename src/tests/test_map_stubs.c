@@ -121,7 +121,11 @@ init_map_lock(void)
 static PRUintn monitor_status_key;
 static PRUintn monitor_count_key;
 static int     monitor_keys_init = 0;
-static int     monitor_enabled   = 0;
+/* Accessed as a boolean from map_rdlock/map_wrlock, which are called by
+ * worker threads during MT tests.  Use a PRInt32 + NSPR atomics (same
+ * pattern as call_level) so that a future test that enables the monitor
+ * and then spawns workers does not have a data race on this flag. */
+static PRInt32 monitor_enabled   = 0;
 
 static void
 monitor_tls_free(void *p)
@@ -140,7 +144,7 @@ test_monitor_enable(void)
 		PR_NewThreadPrivateIndex(&monitor_count_key,  monitor_tls_free);
 		monitor_keys_init = 1;
 	}
-	monitor_enabled = 1;
+	PR_AtomicSet(&monitor_enabled, 1);
 	PR_SetThreadPrivate(monitor_status_key, NULL);
 	PR_SetThreadPrivate(monitor_count_key,  NULL);
 }
@@ -156,7 +160,7 @@ test_monitor_disable(void)
 		PR_SetThreadPrivate(monitor_status_key, NULL);
 		PR_SetThreadPrivate(monitor_count_key,  NULL);
 	}
-	monitor_enabled = 0;
+	PR_AtomicSet(&monitor_enabled, 0);
 }
 
 /* Return a pointer to the thread-private int for key, allocating and
@@ -175,13 +179,13 @@ monitor_tls_get(PRUintn key)
 int
 rw_monitor_enabled(void)
 {
-	return monitor_enabled ? MAP_MONITOR_ENABLED : MAP_MONITOR_DISABLED;
+	return PR_AtomicAdd(&monitor_enabled, 0) ? MAP_MONITOR_ENABLED : MAP_MONITOR_DISABLED;
 }
 
 int
 get_plugin_monitor_status(void)
 {
-	if (!monitor_enabled)
+	if (!PR_AtomicAdd(&monitor_enabled, 0))
 		return MAP_RWLOCK_FREE;
 	return *monitor_tls_get(monitor_status_key);
 }
@@ -189,7 +193,7 @@ get_plugin_monitor_status(void)
 void
 set_plugin_monitor_status(int lock_status)
 {
-	if (!monitor_enabled)
+	if (!PR_AtomicAdd(&monitor_enabled, 0))
 		return;
 	*monitor_tls_get(monitor_status_key) = lock_status;
 }
@@ -197,7 +201,7 @@ set_plugin_monitor_status(int lock_status)
 int
 get_plugin_monitor_count(void)
 {
-	if (!monitor_enabled)
+	if (!PR_AtomicAdd(&monitor_enabled, 0))
 		return 0;
 	return *monitor_tls_get(monitor_count_key);
 }
@@ -205,7 +209,7 @@ get_plugin_monitor_count(void)
 void
 set_plugin_monitor_count(int lock_count)
 {
-	if (!monitor_enabled)
+	if (!PR_AtomicAdd(&monitor_enabled, 0))
 		return;
 	*monitor_tls_get(monitor_count_key) = lock_count;
 }
