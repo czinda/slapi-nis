@@ -103,10 +103,13 @@ slapi_pblock_get(Slapi_PBlock *pb, int arg, void *value)
 /* =========================================================================
  * 3. Monitor function stubs  (normally in back-shr.c)
  *
- * Returning MAP_MONITOR_DISABLED from rw_monitor_enabled() causes every
- * code path in map_rdlock / map_wrlock / map_unlock to skip the complex
- * thread-local-state logic and fall straight through to the underlying
- * wrap_rwlock_* calls.
+ * By default rw_monitor_enabled() returns MAP_MONITOR_DISABLED so that
+ * existing tests exercise only the simple PRRWLock code paths.  Call
+ * test_monitor_enable() before a test that needs to exercise the full
+ * thread-local state machine in map_rdlock / map_wrlock / map_unlock,
+ * and test_monitor_disable() afterwards.  The TLS implementation mirrors
+ * back-shr.c: one PRUintn key per logical value (status, count), with
+ * malloc-allocated int cells freed on thread exit or key replacement.
  * ========================================================================= */
 
 void
@@ -115,34 +118,96 @@ init_map_lock(void)
 	/* no-op: the PRRWLock is created by wrap_new_rwlock() */
 }
 
+static PRUintn monitor_status_key;
+static PRUintn monitor_count_key;
+static int     monitor_keys_init = 0;
+static int     monitor_enabled   = 0;
+
+static void
+monitor_tls_free(void *p)
+{
+	free(p);
+}
+
+/* Enable the thread-local monitor.  Resets any TLS state left from a
+ * previous test: PR_SetThreadPrivate calls the destructor on a non-NULL
+ * old value, so this also frees any allocation from the prior run. */
+void
+test_monitor_enable(void)
+{
+	if (!monitor_keys_init) {
+		PR_NewThreadPrivateIndex(&monitor_status_key, monitor_tls_free);
+		PR_NewThreadPrivateIndex(&monitor_count_key,  monitor_tls_free);
+		monitor_keys_init = 1;
+	}
+	monitor_enabled = 1;
+	PR_SetThreadPrivate(monitor_status_key, NULL);
+	PR_SetThreadPrivate(monitor_count_key,  NULL);
+}
+
+void
+test_monitor_disable(void)
+{
+	/* Free any TLS cells still held by this thread.  NSPR does not
+	 * automatically call thread-private destructors when the main thread
+	 * exits via return, so without this the allocations from the last
+	 * monitor test are permanently lost. */
+	if (monitor_keys_init) {
+		PR_SetThreadPrivate(monitor_status_key, NULL);
+		PR_SetThreadPrivate(monitor_count_key,  NULL);
+	}
+	monitor_enabled = 0;
+}
+
+/* Return a pointer to the thread-private int for key, allocating and
+ * zero-initialising it on first access by this thread. */
+static int *
+monitor_tls_get(PRUintn key)
+{
+	int *p = (int *) PR_GetThreadPrivate(key);
+	if (p == NULL) {
+		p = (int *) calloc(1, sizeof(int));
+		PR_SetThreadPrivate(key, (void *) p);
+	}
+	return p;
+}
+
 int
 rw_monitor_enabled(void)
 {
-	return MAP_MONITOR_DISABLED;
+	return monitor_enabled ? MAP_MONITOR_ENABLED : MAP_MONITOR_DISABLED;
 }
 
 int
 get_plugin_monitor_status(void)
 {
-	return MAP_RWLOCK_FREE;
+	if (!monitor_enabled)
+		return MAP_RWLOCK_FREE;
+	return *monitor_tls_get(monitor_status_key);
 }
 
 void
 set_plugin_monitor_status(int lock_status)
 {
-	(void)lock_status;
+	if (!monitor_enabled)
+		return;
+	*monitor_tls_get(monitor_status_key) = lock_status;
 }
 
 int
 get_plugin_monitor_count(void)
 {
-	return 0;
+	if (!monitor_enabled)
+		return 0;
+	return *monitor_tls_get(monitor_count_key);
 }
 
 void
 set_plugin_monitor_count(int lock_count)
 {
-	(void)lock_count;
+	if (!monitor_enabled)
+		return;
+	*monitor_tls_get(monitor_count_key) = lock_count;
 }
 
 /* Declared as an extern global in back-shr.h. */
