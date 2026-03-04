@@ -1644,7 +1644,23 @@ map_wrlock(void)
 				lock_count + 1);
 #endif
 		if (lock_status == MAP_RLOCK_HELD) {
-			/* lock is already acquired in read */
+			/* Upgrading a read lock to a write lock.  This path
+			 * releases both underlying read locks and re-acquires
+			 * them in write mode, bumping the count by 1.  It is
+			 * designed for a nesting depth of exactly 1 (a single
+			 * map_rdlock followed by map_wrlock on the same thread).
+			 * If lock_count > 1 the upgrade count arithmetic is
+			 * wrong: all read locks are released by a single
+			 * wrap_rwlock_unlock but the count ends up at
+			 * lock_count + 1 rather than the correct 2, causing
+			 * premature full unlock on a later map_unlock(). */
+			if (lock_count > 1) {
+				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+						"map wrlock: upgrading with lock_count=%d > 1; "
+						"nested rdlock+wrlock upgrade is not supported "
+						"and will produce mismatched unlock counts\n",
+						lock_count);
+			}
 #if DEBUG_MAP_LOCK
 			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"map wrlock: weird situation map lock is held in read "
