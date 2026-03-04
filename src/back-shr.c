@@ -157,6 +157,8 @@ backend_shr_get_rel_attr_list(struct backend_shr_set_data *data)
 		}
 		data->rel_attrs_list = data->rel_attrs;
 	}
+	/* Always return a non-NULL string; callers may use the result
+	 * directly in slapi_log_error format strings without a NULL guard. */
 	return data->rel_attr_list ? data->rel_attr_list : "";
 }
 
@@ -1456,7 +1458,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 					set_data->set,
 					slapi_entry_get_ndn(cbdata->e),
 					cbdata->modlist ? cbdata->modlist : "",
-					rel_attr_list ? rel_attr_list : "");
+					rel_attr_list);
 			return TRUE;
 		} else {
 			slapi_log_error(SLAPI_LOG_PLUGIN,
@@ -1468,7 +1470,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 					set_data->set,
 					slapi_entry_get_ndn(cbdata->e),
 					cbdata->modlist ? cbdata->modlist : "",
-					rel_attr_list ? rel_attr_list : "");
+					rel_attr_list);
 		}
 	} else {
 		rel_attr_list = backend_shr_get_rel_attr_list(set_data);
@@ -1481,7 +1483,7 @@ backend_shr_update_references_cb(const char *group, const char *set,
 				set_data->set,
 				slapi_entry_get_ndn(cbdata->e),
 				cbdata->modlist ? cbdata->modlist : "",
-				rel_attr_list ? rel_attr_list : "");
+				rel_attr_list);
 	}
 
 	/* For every entry in this set which refers to this entry using
