@@ -1509,10 +1509,6 @@ map_rdlock(void)
 #if DEBUG_MAP_LOCK
 		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 				"map rdlock: current lock_status == MAP_RWLOCK_FREE\n");
-#endif
-		set_plugin_monitor_status(MAP_RLOCK_HELD);
-		set_plugin_monitor_count(1);
-#if DEBUG_MAP_LOCK
 		if (lock_count != 0) {
 			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"map rdlock: (%"PRIx32") ALERT !!!   count was %d -> 1\n",
@@ -1526,8 +1522,6 @@ map_rdlock(void)
 					"map rdlock: (%"PRIx32") MAP_RWLOCK_FREE -> MAP_RLOCK_HELD: "
 					"fail to read lock plugin lock (%d)\n",
 					PR_MyThreadId(), rc);
-			set_plugin_monitor_status(MAP_RWLOCK_FREE);
-			set_plugin_monitor_count(0);
 			return rc;
 		}
 #if DEBUG_MAP_LOCK
@@ -1540,13 +1534,12 @@ map_rdlock(void)
 			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"Fail to acquire map lock in read (%d)\n", rc);
 			plugin_unlock();
-			/* Both locks are now free; reset the monitor so the
-			 * thread-local state does not falsely report
-			 * MAP_RLOCK_HELD after this failed acquisition. */
-			set_plugin_monitor_status(MAP_RWLOCK_FREE);
-			set_plugin_monitor_count(0);
 			return rc;
 		}
+		/* Both locks acquired; update the monitor now that the
+		 * acquisition succeeded (mirrors the map_wrlock pattern). */
+		set_plugin_monitor_status(MAP_RLOCK_HELD);
+		set_plugin_monitor_count(1);
 		return 0;
 	}
 
