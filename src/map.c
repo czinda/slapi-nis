@@ -1673,11 +1673,18 @@ map_unlock(void)
 
 	if (lock_count == 1) {
 		int rc2;
+		/* Set status FREE before releasing the locks so that any
+		 * subsequent rdlock/wrlock by this thread sees a clean slate
+		 * even if one of the releases below fails.  If plugin_unlock()
+		 * fails the plugin lock is permanently leaked; keeping the status
+		 * as FREE is the lesser evil — it lets callers continue using
+		 * the map-data lock rather than deadlocking on a future rdlock. */
 		set_plugin_monitor_status(MAP_RWLOCK_FREE);
 		rc = plugin_unlock();
 		if (rc) {
 			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-					"map unlock: fail to unlock plugin lock (%d)\n", rc);
+					"map unlock: plugin_unlock() failed (%d); "
+					"plugin lock is permanently leaked\n", rc);
 			/* Fall through: always release map_data.lock so it is
 			 * not leaked regardless of plugin_unlock() outcome. */
 		}
