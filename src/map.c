@@ -1499,7 +1499,7 @@ map_rdlock(void)
 #endif
 	if (lock_status == MAP_RWLOCK_UNINIT) {
 		/* This is not initialized used the old way */
-		slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
+		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 				"map rdlock: old way lock_status == MAP_RWLOCK_UNINIT\n");
 		return wrap_rwlock_rdlock(map_data.lock);
 	}
@@ -1507,14 +1507,14 @@ map_rdlock(void)
 	if (lock_status == MAP_RWLOCK_FREE) {
 		/* The plugin lock is free, acquire it */
 #if DEBUG_MAP_LOCK
-		slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
+		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 				"map rdlock: current lock_status == MAP_RWLOCK_FREE\n");
 #endif
 		set_plugin_monitor_status(MAP_RLOCK_HELD);
 		set_plugin_monitor_count(1);
 #if DEBUG_MAP_LOCK
 		if (lock_count != 0) {
-			slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
+			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"map rdlock: (%"PRIx32") ALERT !!!   count was %d -> 1\n",
 					PR_MyThreadId(), lock_count);
 		}
@@ -1522,7 +1522,7 @@ map_rdlock(void)
 		/* Acquire the slapi plugin in read */
 		rc = plugin_rdlock();
 		if (rc) {
-			slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
+			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"map rdlock: (%"PRIx32") MAP_RWLOCK_FREE -> MAP_RLOCK_HELD: "
 					"fail to read lock plugin lock (%d)\n",
 					PR_MyThreadId(), rc);
@@ -1531,13 +1531,13 @@ map_rdlock(void)
 			return rc;
 		}
 #if DEBUG_MAP_LOCK
-		slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
+		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 				"map rdlock: (%"PRIx32") MAP_RWLOCK_FREE -> MAP_RLOCK_HELD  : count=%d\n",
 				PR_MyThreadId(), 1);
 #endif
 		rc = wrap_rwlock_rdlock(map_data.lock);
 		if (rc) {
-			slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
+			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"Fail to acquire map lock in read (%d)\n", rc);
 			plugin_unlock();
 			return rc;
@@ -1546,7 +1546,7 @@ map_rdlock(void)
 	}
 
 #if DEBUG_MAP_LOCK
-	slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
+	slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 			"map rdlock: (%"PRIx32") was already hold %s : count=%d > %d!!!\n",
 			PR_MyThreadId(),
 			(lock_status == MAP_WLOCK_HELD) ? "MAP_WLOCK_HELD" : "MAP_RLOCK_HELD",
@@ -1605,7 +1605,7 @@ map_wrlock(void)
 		/* Acquire the slapi plugin in write */
 		rc = plugin_wrlock();
 		if (rc) {
-			slapi_log_error(SLAPI_LOG_FATAL, "schemacompat",
+			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"map wrlock: (%"PRIx32") MAP_RWLOCK_FREE -> MAP_WLOCK_HELD: "
 					"fail to write lock plugin lock (%d)\n",
 					PR_MyThreadId(), rc);
