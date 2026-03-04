@@ -1059,6 +1059,14 @@ backend_shr_set_config_entry_delete(struct plugin_state *state,
 			backend_set_config_read_config(state, e,
 						       groups[i], sets[j],
 						       &flag, &set_data);
+			if (set_data == NULL) {
+				slapi_log_error(SLAPI_LOG_PLUGIN,
+						state->plugin_desc->spd_id,
+						"incomplete set definition for "
+						"%s/%s, skipping delete\n",
+						groups[i], sets[j]);
+				continue;
+			}
 			slapi_log_error(SLAPI_LOG_PLUGIN,
 					state->plugin_desc->spd_id,
 					"removing set %s in %s\n",
