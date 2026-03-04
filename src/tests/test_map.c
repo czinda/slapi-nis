@@ -1292,8 +1292,9 @@ mt_join(PRThread **thr, int n)
  * key-space [0, MT_N_EXTRA).  Calling unset on an absent entry is a
  * no-op, so it is safe to call this unconditionally.
  *
- * PRECONDITION: must be called after all worker threads have joined;
- * map_data_unset_entry() is called without the write lock. */
+ * PRECONDITION: must be called after all worker threads have joined
+ * with the write lock held by the caller; map_data_unset_entry() does
+ * not acquire the lock itself. */
 static void
 mt_purge_extra(void)
 {
@@ -1315,8 +1316,9 @@ mt_purge_extra(void)
 /* Restore all MT_N_DOMAINS × MT_N_MAPS × MT_N_ENTRIES entries to their
  * canonical mt_val values.  Used after the writer storm.
  *
- * PRECONDITION: must be called after all worker threads have joined;
- * map_data_set_entry() is called without the write lock. */
+ * PRECONDITION: must be called after all worker threads have joined
+ * with the write lock held by the caller; map_data_set_entry() does
+ * not acquire the lock itself. */
 static void
 mt_restore_all(void)
 {
@@ -1504,8 +1506,11 @@ test_mt_writer_storm(void)
 
 	EXPECT_TRUE(ok);
 
-	/* Restore and verify every map. */
+	/* Restore and verify every map.  Write lock required: mt_restore_all
+	 * calls map_data_set_entry without acquiring the lock itself. */
+	map_wrlock();
 	mt_restore_all();
+	map_unlock();
 	for (d = 0; d < MT_N_DOMAINS; d++) {
 		mt_domain(domain, d);
 		for (m = 0; m < MT_N_MAPS; m++) {
@@ -1779,9 +1784,13 @@ test_mt_stress(void)
 	/* Remove extra entries inserted by writers, then restore any canonical
 	 * entries absent due to pure-unset or the last rebuild cycle.
 	 * Always done before any assertions so the map state is clean
-	 * regardless of test outcome (EXPECT_* macros return early). */
+	 * regardless of test outcome (EXPECT_* macros return early).
+	 * Write lock required: mt_purge_extra/mt_restore_all call
+	 * map_data_unset_entry/map_data_set_entry without acquiring it. */
+	map_wrlock();
 	mt_purge_extra();
 	mt_restore_all();
+	map_unlock();
 	for (d = 0; d < MT_N_DOMAINS; d++) {
 		mt_domain(domain, d);
 		for (m = 0; m < MT_N_MAPS; m++) {
