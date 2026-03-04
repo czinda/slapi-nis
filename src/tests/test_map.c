@@ -1955,6 +1955,23 @@ test_monitor_rdlock_upgrade(void)
 	PASS();
 }
 
+/* 15e – spurious double-unlock is detected and returns an error */
+static void
+test_monitor_double_unlock(void)
+{
+	int rc;
+	test_begin("monitor: double-unlock returns error, does not silently succeed");
+	test_monitor_enable();
+	map_wrlock();    /* count → 1 */
+	map_unlock();    /* count → 0; locks released */
+	rc = map_unlock(); /* spurious: no lock held */
+	EXPECT_EQ(rc, -1);
+	EXPECT_EQ(get_plugin_monitor_status(), MAP_RWLOCK_FREE);
+	EXPECT_EQ(get_plugin_monitor_count(),  0);
+	test_monitor_disable();
+	PASS();
+}
+
 /* =========================================================================
  * Entry point
  * ========================================================================= */
@@ -2070,6 +2087,7 @@ main(void)
 	test_monitor_wrlock_unlock();
 	test_monitor_reentrant_wrlock();
 	test_monitor_rdlock_upgrade();
+	test_monitor_double_unlock();
 
 	/* Tear down. */
 	map_done(STATE);
