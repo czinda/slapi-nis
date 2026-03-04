@@ -3064,9 +3064,13 @@ PR_MyThreadId(void)
     PRUint32 myself = PR_GetThreadID(thr);
     return myself;
 }
-PRBool use_lock_status = PR_FALSE;
+/* Written once in init_map_lock() before worker threads start; read from
+ * every thread that calls the monitor functions.  Use PRInt32 + NSPR
+ * atomics so that a store-barrier is implied on the write side and
+ * weakly-ordered CPUs (ARM, POWER) cannot observe stale PR_FALSE. */
+PRInt32 use_lock_status = PR_FALSE;
 static unsigned int thread_plugin_lock_status;
-PRBool use_lock_count = PR_FALSE;
+PRInt32 use_lock_count = PR_FALSE;
 static unsigned int thread_plugin_lock_count;
 /*
  * https://developer.mozilla.org/en-US/docs/Mozilla/Projects/NSPR/Reference/PR_NewThreadPrivateIndex
@@ -3119,10 +3123,10 @@ init_map_lock(void)
     }
 
     if (PR_NewThreadPrivateIndex(&thread_plugin_lock_status, lock_status_free) == PR_SUCCESS) {
-        use_lock_status = PR_TRUE;
+        PR_AtomicSet(&use_lock_status, PR_TRUE);
     }
     if (PR_NewThreadPrivateIndex(&thread_plugin_lock_count, lock_count_free) == PR_SUCCESS) {
-        use_lock_count = PR_TRUE;
+        PR_AtomicSet(&use_lock_count, PR_TRUE);
     }
 
 #if DEBUG_MAP_LOCK
@@ -3167,7 +3171,7 @@ backend_shr_write_ignore(Slapi_PBlock *pb)
 int
 rw_monitor_enabled(void)
 {
-    if (use_lock_status)
+    if (PR_AtomicAdd(&use_lock_status, 0))
         return (int) MAP_MONITOR_ENABLED;
     else
         return (int) MAP_MONITOR_DISABLED;
@@ -3178,7 +3182,7 @@ get_plugin_monitor_status(void)
 {
     int ret;
 
-    if (use_lock_status) {
+    if (PR_AtomicAdd(&use_lock_status, 0)) {
         int *lock_status_p;
         lock_status_p = (int *) PR_GetThreadPrivate(thread_plugin_lock_status);
         if (lock_status_p == NULL) {
@@ -3211,7 +3215,7 @@ set_plugin_monitor_status(int lock_status)
             "(%s) lock_status = %d --> %d (%p)\n", use_lock_status ? "TRUE" : "FALSE", get_plugin_monitor_status(), (int) lock_status, (void *) PR_MyThreadId());
 #endif
 
-    if (use_lock_status) {
+    if (PR_AtomicAdd(&use_lock_status, 0)) {
         int *lock_status_p;
 
         lock_status_p = (int *) PR_GetThreadPrivate(thread_plugin_lock_status);
@@ -3235,7 +3239,7 @@ get_plugin_monitor_count(void)
 {
     int ret;
 
-    if (use_lock_count) {
+    if (PR_AtomicAdd(&use_lock_count, 0)) {
         int *lock_count;
         lock_count = (int *) PR_GetThreadPrivate(thread_plugin_lock_count);
         if (lock_count == NULL) {
@@ -3267,7 +3271,7 @@ set_plugin_monitor_count(int lock_count)
     slapi_log_error(SLAPI_LOG_FATAL, "set_plugin_monitor_count",
             "(%s) lock_count = %d --> %d (%p)\n", use_lock_count ? "TRUE" : "FALSE", get_plugin_monitor_count(), (int) lock_count, (void *) PR_MyThreadId());
 #endif
-    if (use_lock_count) {
+    if (PR_AtomicAdd(&use_lock_count, 0)) {
         int *lock_count_p;
 
         lock_count_p = (int *) PR_GetThreadPrivate(thread_plugin_lock_count);
