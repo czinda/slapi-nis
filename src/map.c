@@ -1540,6 +1540,11 @@ map_rdlock(void)
 			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"Fail to acquire map lock in read (%d)\n", rc);
 			plugin_unlock();
+			/* Both locks are now free; reset the monitor so the
+			 * thread-local state does not falsely report
+			 * MAP_RLOCK_HELD after this failed acquisition. */
+			set_plugin_monitor_status(MAP_RWLOCK_FREE);
+			set_plugin_monitor_count(0);
 			return rc;
 		}
 		return 0;
