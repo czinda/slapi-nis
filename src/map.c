@@ -1622,6 +1622,11 @@ map_wrlock(void)
 				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 						"map wrlock: fail to write lock map data lock (%d)\n", rc);
 				plugin_unlock();
+				/* Both locks are now free; reset monitor to FREE/0 so the
+				 * thread-local state does not report MAP_RLOCK_HELD with a
+				 * stale count after this failed upgrade attempt. */
+				set_plugin_monitor_status(MAP_RWLOCK_FREE);
+				set_plugin_monitor_count(0);
 				goto common;
 			}
 		}
