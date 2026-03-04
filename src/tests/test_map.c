@@ -1329,7 +1329,15 @@ mt_writer_storm(void *arg)
 
 /* Helpers shared by several MT sub-tests ---------------------------------- */
 
-/* Spawn n threads running fn with argument array arg[0..n-1]. */
+/* Spawn n threads running fn with argument array arg[0..n-1].
+ *
+ * Returns 1 if every PR_CreateThread call succeeded, 0 otherwise.  Callers
+ * MUST check the return value with EXPECT_TRUE(ok) BEFORE evaluating
+ * per-thread result counters: a failed spawn leaves the corresponding arg[]
+ * element at its initial (zero) value, which can make aggregation assertions
+ * pass spuriously or fail with a misleading total.  Checking ok first
+ * produces a clear failure message and aborts the test before any aggregation
+ * assertion is reached. */
 static int
 mt_spawn(PRThread **thr, int n,
 	 void (*fn)(void *), void *arg, size_t arg_stride)
@@ -1473,7 +1481,10 @@ test_mt_readers_only(void)
 	ok = mt_spawn(thr, MT_N_READERS, mt_reader, arg, sizeof(arg[0]));
 	mt_join(thr, MT_N_READERS);
 
-	EXPECT_TRUE(ok); /* all PR_CreateThread calls succeeded */
+	/* All spawns succeeded; checked before aggregation so a failed spawn
+	 * does not cause the per-thread total assertions below to pass
+	 * spuriously (an absent thread contributes 0 rather than MT_ITERS_R). */
+	EXPECT_TRUE(ok);
 
 	total_hits = total_misses = 0;
 	for (i = 0; i < MT_N_READERS; i++) {
@@ -1524,6 +1535,7 @@ test_mt_mixed(void)
 	mt_join(rthr, MT_N_READERS);
 	mt_join(wthr, MT_N_WRITERS);
 
+	/* All spawns succeeded; checked before aggregation — see mt_spawn. */
 	EXPECT_TRUE(ok);
 
 	/* Writers only call set_entry → no entries removed → no misses. */
@@ -1571,6 +1583,7 @@ test_mt_writer_storm(void)
 	ok = mt_spawn(wthr, n_storm, mt_writer_storm, warg, sizeof(warg[0]));
 	mt_join(wthr, n_storm);
 
+	/* All spawns succeeded; checked before map-state assertions — see mt_spawn. */
 	EXPECT_TRUE(ok);
 
 	/* Restore and verify every map.  Write lock required: mt_restore_all
