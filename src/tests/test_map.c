@@ -2047,14 +2047,19 @@ main(void)
 		return 1;
 	}
 
-	/* Register the primary domain/map used by most tests. */
+	/* Register the primary domain/map used by most tests.
+	 * NOTE: test_init_done() (section 1) calls map_done() which destroys
+	 * this registration.  test_register_map() (section 2) re-establishes
+	 * DOMAIN/MAP_NAME.  All section 3+ tests that call add_entry() on
+	 * DOMAIN/MAP_NAME depend on test_register_map() having already run;
+	 * reordering sections 1-3 will silently break those tests. */
 	map_data_set_map(STATE, DOMAIN, MAP_NAME, FALSE, NULL, NULL);
 
 	/* 1. Lifecycle */
 	printf("--- Lifecycle ---\n");
 	test_init_done();
 
-	/* 2. Domain / map registration */
+	/* 2. Domain / map registration — must precede section 3 (see above) */
 	printf("\n--- Domain and map registration ---\n");
 	test_supports_nonexistent_domain();
 	test_supports_nonexistent_map();
