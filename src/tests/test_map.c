@@ -412,19 +412,27 @@ test_first_and_next(void)
 	add_entry(DOMAIN, "iter.map", "uid=e2", "key2", "val2");
 	add_entry(DOMAIN, "iter.map", "uid=e3", "key3", "val3");
 
-	/* First entry. */
+	/* Entries are prepended, so the traversal order is the reverse of
+	 * insertion: e3 → e2 → e1. */
+
+	/* First entry: uid=e3 / key3 / val3. */
 	EXPECT_TRUE(map_first(STATE, DOMAIN, "iter.map", &secure,
 			      &klen, &key, &vlen, &value, &id, &key_index));
-	EXPECT_TRUE(key != NULL);
-	EXPECT_TRUE(value != NULL);
+	EXPECT_STREQ(key,   "key3");
+	EXPECT_STREQ(value, "val3");
+	EXPECT_STREQ(id,    "uid=e3");
 
-	/* Walk to next two entries. */
+	/* Second entry: uid=e2 / key2 / val2. */
 	EXPECT_TRUE(map_next(STATE, DOMAIN, "iter.map", &secure,
 			     klen, key, &klen, &nkey, &vlen, &nvalue));
-	EXPECT_TRUE(nkey != NULL);
+	EXPECT_STREQ(nkey,   "key2");
+	EXPECT_STREQ(nvalue, "val2");
 
+	/* Third entry: uid=e1 / key1 / val1. */
 	EXPECT_TRUE(map_next(STATE, DOMAIN, "iter.map", &secure,
 			     klen, nkey, &klen, &key, &vlen, &value));
+	EXPECT_STREQ(key,   "key1");
+	EXPECT_STREQ(value, "val1");
 
 	/* One more step should exhaust the list. */
 	EXPECT_FALSE(map_next(STATE, DOMAIN, "iter.map", &secure,
@@ -442,6 +450,56 @@ test_next_nonexistent_key(void)
 	test_begin("map_next: key not in map returns FALSE");
 	EXPECT_FALSE(map_next(STATE, DOMAIN, MAP_NAME, &secure,
 			      7, "no-such", &klen, &key, &vlen, &value));
+	PASS();
+}
+
+static void
+test_map_next_id(void)
+{
+	bool_t secure;
+	unsigned int klen, vlen;
+	char *key = NULL, *value = NULL;
+	const char *id;
+	int key_index;
+
+	test_begin("map_next_id: walks by linked-list order; advances through multi-key entry");
+
+	/* Use a dedicated map with known insertion order.  Entries are
+	 * prepended so the list is i2mk → i1 after both inserts. */
+	map_data_set_map(STATE, DOMAIN, "id.map", FALSE, NULL, NULL);
+	add_entry(DOMAIN,  "id.map", "uid=i1",   "ikey1", "ival1");
+	add_entry2(DOMAIN, "id.map", "uid=i2mk", "ika",   "ikb", "ivab");
+
+	/* Advance past i2mk key 0: still the same entry, reaches key 1. */
+	EXPECT_TRUE(map_next_id(STATE, DOMAIN, "id.map", &secure,
+				"uid=i2mk", 0,
+				&klen, &key, &vlen, &value,
+				&id, &key_index));
+	EXPECT_STREQ(id,    "uid=i2mk");
+	EXPECT_STREQ(key,   "ikb");
+	EXPECT_EQ(key_index, 1);
+
+	/* Advance past i2mk key 1: crosses entry boundary to i1. */
+	EXPECT_TRUE(map_next_id(STATE, DOMAIN, "id.map", &secure,
+				"uid=i2mk", 1,
+				&klen, &key, &vlen, &value,
+				&id, &key_index));
+	EXPECT_STREQ(id,    "uid=i1");
+	EXPECT_STREQ(key,   "ikey1");
+	EXPECT_STREQ(value, "ival1");
+	EXPECT_EQ(key_index, 0);
+
+	/* Advance past i1 key 0: list is exhausted. */
+	EXPECT_FALSE(map_next_id(STATE, DOMAIN, "id.map", &secure,
+				 "uid=i1", 0,
+				 &klen, &key, &vlen, &value,
+				 &id, &key_index));
+
+	/* Unknown prev_id returns FALSE. */
+	EXPECT_FALSE(map_next_id(STATE, DOMAIN, "id.map", &secure,
+				 "uid=bogus", 0,
+				 &klen, &key, &vlen, &value,
+				 &id, &key_index));
 	PASS();
 }
 
@@ -1551,7 +1609,9 @@ test_mt_writer_storm(void)
  * verified.
  */
 
+#ifndef MT_STRESS_SECS
 #define MT_STRESS_SECS     60   /* minimum wall-clock run time */
+#endif
 #define MT_STRESS_READERS   8
 #define MT_STRESS_WRITERS   4
 
@@ -2022,10 +2082,11 @@ main(void)
 	test_multikey_entry();
 
 	/* 6. Iteration */
-	printf("\n--- Iteration: map_first / map_next ---\n");
+	printf("\n--- Iteration: map_first / map_next / map_next_id ---\n");
 	test_first_on_empty_map();
 	test_first_and_next();
 	test_next_nonexistent_key();
+	test_map_next_id();
 
 	/* 7. Callbacks */
 	printf("\n--- Iteration callbacks ---\n");
