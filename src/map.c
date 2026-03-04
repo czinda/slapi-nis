@@ -1250,6 +1250,10 @@ map_data_set_entry(struct plugin_state *state,
 			entry = malloc(sizeof(*entry));
 			if (entry != NULL) {
 				memset(entry, 0, sizeof(*entry));
+				/* key_index == 0 after memset would look like "template at
+				 * slot 0" to the comparator.  Set it to -1 explicitly to
+				 * mark the entry as "not a template" from the outset. */
+				entry->key_index = -1;
 				/* Keys and values. */
 				entry->n_keys =
 					map_data_save_list(&entry->keys,
