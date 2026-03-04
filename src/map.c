@@ -1557,6 +1557,9 @@ map_wrlock(void)
 					"fail to write lock map lock (%d)\n",
 					PR_MyThreadId(), rc);
 			plugin_unlock();
+			/* Restore count to 0: neither lock is now held and the
+			 * monitor must not reflect an acquisition that failed. */
+			set_plugin_monitor_count(0);
 			goto common;
 		}
 	} else {
