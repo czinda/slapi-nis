@@ -25,8 +25,10 @@
 #include <pratom.h>
 #include <prthread.h>
 #include <prrwlock.h>
-/* PR_GetThreadID lives in the private NSPR API (same as back-shr.c). */
-#include <private/pprthred.h>
+/* PR_GetThreadID lives in the private NSPR API.  Use the same header as
+ * map.c (<private/prpriv.h>) so that distributions that organise private
+ * NSPR headers differently do not need a different path for this file. */
+#include <private/prpriv.h>
 
 /* Pull in the same stub header that map.c sees. */
 #include "slapi-plugin.h"
