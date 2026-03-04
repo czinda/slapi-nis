@@ -1189,9 +1189,15 @@ map_data_set_entry(struct plugin_state *state,
 	map = map_data_find_map(state, domain_name, map_name);
 	if (map != NULL) {
 		if (n_keys > map->n_key_trees) {
-			/* Create enough trees to allow us to index for all of
-			 * these keys, even if it means more than we started
-			 * with. */
+			/* n_key_trees is a high-water mark: it grows when an
+			 * entry with more keys than any previous entry is
+			 * inserted, but is never decremented when such entries
+			 * are removed.  After the last wide entry is deleted the
+			 * extra tree slots remain allocated (as empty tsearch
+			 * roots) until the map itself is freed.  Lookups on
+			 * those empty slots are harmless but cost one tfind call
+			 * per extra slot.  Keeping the high-water mark avoids
+			 * the complexity of tracking per-slot usage counts. */
 			key_trees = malloc(sizeof(void *) * n_keys);
 			if (key_trees == NULL) {
 				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
