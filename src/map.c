@@ -705,6 +705,9 @@ map_next_id(struct plugin_state *state,
 		if (entry->next == NULL) {
 			return FALSE;
 		}
+		if ((entry->next->n_keys == 0) || (entry->next->n_values == 0)) {
+			return FALSE;
+		}
 		*next_key_len = entry->next->key_len[0];
 		*next_key = entry->next->keys[0];
 		*next_value_len = entry->next->value_len[0];
