@@ -1723,6 +1723,16 @@ map_unlock(void)
 		return wrap_rwlock_unlock(map_data.lock);
 	}
 
+	if (lock_count <= 0) {
+		/* Spurious unlock: no lock is held by this thread.  Return an
+		 * error so the caller can detect the protocol violation; do
+		 * not attempt to release any underlying lock. */
+		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+				"map_unlock: called with lock_count=%d; "
+				"no lock is held by this thread\n", lock_count);
+		return -1;
+	}
+
 	if (lock_count == 1) {
 		int rc2;
 		/* Set status FREE before releasing the locks so that any
