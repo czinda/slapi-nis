@@ -821,7 +821,18 @@ backend_shr_data_initialize_thread(time_t when, void *arg)
 				"%s tree scan will start in about %d seconds!\n",
 				cbdata->state->plugin_desc->spd_id, PLUGIN_SCAN_DELAY);
 	}
-        /* Now it is primed let others priming to proceed */
+        /* Re-enable future refresh requests.  Note that the priming
+         * thread (priming_tid) is still running at this point: the flag
+         * is reset here, under priming_mutex, to allow a *subsequent*
+         * scheduled refresh to queue itself.  A concurrent caller that
+         * acquires priming_mutex immediately after this point will find
+         * start_priming_thread == 1, enter the guarded region, overwrite
+         * priming_tid, and spawn a second priming thread that races with
+         * the first.  backend_shr_shutdown stops only priming_tid; if a
+         * race occurs the second thread is leaked.  The assumption is
+         * that refresh requests are separated by enough wall-clock time
+         * that the first thread will have completed before any next
+         * refresh is scheduled. */
         cbdata->state->start_priming_thread = 1;
 
 done:
