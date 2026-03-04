@@ -1386,6 +1386,8 @@ map_done(struct plugin_state *state)
 	map_data_foreach_map(state, NULL, map_get_domain_and_map_name, &names);
 	while (names != NULL) {
 		next = names->next;
+		/* map_data_unset_map reads names->domain and names->map via
+		 * strcmp internally; free them only after the call returns. */
 		map_data_unset_map(state, names->domain, names->map);
 		free(names->domain);
 		free(names->map);
