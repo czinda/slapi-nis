@@ -689,6 +689,7 @@ backend_shr_data_initialize_thread_cb(struct wrapped_thread *t)
 	Slapi_PBlock *pb = NULL;
 	struct backend_set_config_entry_add_cbdata set_cbdata;
 	int result = 0, i = 0;
+	int failed = 0; /* set to 1 if we cannot populate maps, to suppress ready_to_serve */
 	Slapi_Entry **entries = NULL;
 	struct plugin_state *state = NULL;
 
@@ -752,6 +753,7 @@ backend_shr_data_initialize_thread_cb(struct wrapped_thread *t)
 				"failed to search under \"%s\" for "
 				"configuration: failed to acquire a write lock to a map\n",
 				state->plugin_base);
+			failed = 1;
 			goto done_with_lock;
 		}
 		slapi_pblock_get(pb, SLAPI_PLUGIN_INTOP_RESULT, &result);
@@ -780,7 +782,24 @@ done_with_lock:
 		slapi_ch_free((void**)&cbdata);
         }
 
-	PR_AtomicSet(&state->ready_to_serve, 1);
+	if (!failed) {
+		/* Maps were populated (or the search itself failed, which is a
+		 * transient condition rather than a lock failure).  Signal that
+		 * callbacks may now begin using the maps. */
+		PR_AtomicSet(&state->ready_to_serve, 1);
+	}
+
+	/* Re-enable future refresh requests now that this priming thread is
+	 * done.  Resetting start_priming_thread here (inside priming_mutex,
+	 * after ready_to_serve is set) rather than immediately after
+	 * PR_CreateThread ensures the guard stays at 0 for the full lifetime
+	 * of this thread, preventing a concurrent refresh from spawning a
+	 * second priming thread that would race with this one. */
+	if (state->priming_mutex != NULL) {
+		wrap_mutex_lock(state->priming_mutex);
+		state->start_priming_thread = 1;
+		wrap_mutex_unlock(state->priming_mutex);
+	}
         return NULL;
 }
 
@@ -815,25 +834,20 @@ backend_shr_data_initialize_thread(time_t when, void *arg)
 		slapi_log_error(SLAPI_LOG_FATAL,
 				cbdata->state->plugin_desc->spd_id,
 				"unable to create compatibility tree scan thread!\n");
+		/* Thread creation failed; the callback will never run, so
+		 * re-enable refresh requests immediately rather than leaving
+		 * start_priming_thread stuck at 0 forever. */
+		cbdata->state->start_priming_thread = 1;
 	} else {
 		slapi_log_error(SLAPI_LOG_FATAL,
 				cbdata->state->plugin_desc->spd_id,
 				"%s tree scan will start in about %d seconds!\n",
 				cbdata->state->plugin_desc->spd_id, PLUGIN_SCAN_DELAY);
+		/* start_priming_thread remains 0 until the priming thread
+		 * itself resets it after completion (inside priming_mutex).
+		 * This prevents a concurrent refresh from spawning a second
+		 * priming thread while this one is still running. */
 	}
-        /* Re-enable future refresh requests.  Note that the priming
-         * thread (priming_tid) is still running at this point: the flag
-         * is reset here, under priming_mutex, to allow a *subsequent*
-         * scheduled refresh to queue itself.  A concurrent caller that
-         * acquires priming_mutex immediately after this point will find
-         * start_priming_thread == 1, enter the guarded region, overwrite
-         * priming_tid, and spawn a second priming thread that races with
-         * the first.  backend_shr_shutdown stops only priming_tid; if a
-         * race occurs the second thread is leaked.  The assumption is
-         * that refresh requests are separated by enough wall-clock time
-         * that the first thread will have completed before any next
-         * refresh is scheduled. */
-        cbdata->state->start_priming_thread = 1;
 
 done:
         wrap_mutex_unlock(cbdata->state->priming_mutex);
