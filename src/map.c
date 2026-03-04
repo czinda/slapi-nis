@@ -1002,11 +1002,26 @@ map_data_set_map(struct plugin_state *state,
 				free(map->key_trees);
 				free(maps);
 				/* Roll back the just-created empty domain so it is not
-				 * permanently registered in the global singleton. */
+				 * permanently registered in the global singleton.  Also
+				 * shrink the domains array so that repeated OOM failures
+				 * do not cause unbounded growth.  realloc to a smaller
+				 * size either succeeds or leaves the pointer unchanged;
+				 * both outcomes leave map_data.domains valid. */
 				if (domain_just_created) {
+					struct domain *shrunken;
 					free(map_data.domains[map_data.n_domains - 1].name);
 					map_data.domains[map_data.n_domains - 1].name = NULL;
 					map_data.n_domains--;
+					if (map_data.n_domains > 0) {
+						shrunken = realloc(map_data.domains,
+								   sizeof(*shrunken) *
+								   map_data.n_domains);
+						if (shrunken != NULL)
+							map_data.domains = shrunken;
+					} else {
+						free(map_data.domains);
+						map_data.domains = NULL;
+					}
 				}
 				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 						"map_data_set_map: failed to "
@@ -1016,11 +1031,26 @@ map_data_set_map(struct plugin_state *state,
 			}
 		} else {
 			/* Roll back the just-created empty domain so it is not
-			 * permanently registered in the global singleton. */
+			 * permanently registered in the global singleton.  Also
+			 * shrink the domains array so that repeated OOM failures
+			 * do not cause unbounded growth.  realloc to a smaller
+			 * size either succeeds or leaves the pointer unchanged;
+			 * both outcomes leave map_data.domains valid. */
 			if (domain_just_created) {
+				struct domain *shrunken;
 				free(map_data.domains[map_data.n_domains - 1].name);
 				map_data.domains[map_data.n_domains - 1].name = NULL;
 				map_data.n_domains--;
+				if (map_data.n_domains > 0) {
+					shrunken = realloc(map_data.domains,
+							   sizeof(*shrunken) *
+							   map_data.n_domains);
+					if (shrunken != NULL)
+						map_data.domains = shrunken;
+				} else {
+					free(map_data.domains);
+					map_data.domains = NULL;
+				}
 			}
 			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"map_data_set_map: failed to allocate "
