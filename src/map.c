@@ -1712,6 +1712,5 @@ map_unlock(void)
 #endif
 	}
 
-common:
 	return rc;
 }
