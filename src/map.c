@@ -99,7 +99,7 @@ static struct {
 	} *domains;
 	int n_domains;
 	struct wrapped_rwlock *lock;
-        struct wrapped_rwlock *plugin_lock;
+	struct wrapped_rwlock *plugin_lock;
 } map_data;
 /* NOTE: map_data is a global singleton.  The 'state' parameter carried by
  * internal map_data_* functions is reserved for future multi-instance support
@@ -1340,7 +1340,7 @@ map_init(struct slapi_pblock *pb, struct plugin_state *state)
 	if (map_data.lock == NULL) {
 		return -1;
 	}
-        map_data.plugin_lock = wrap_new_rwlock();
+	map_data.plugin_lock = wrap_new_rwlock();
 	if (map_data.plugin_lock == NULL) {
 		wrap_free_rwlock(map_data.lock);
 		map_data.lock = NULL;
@@ -1390,8 +1390,8 @@ map_done(struct plugin_state *state)
 	}
 	wrap_free_rwlock(map_data.lock);
 	map_data.lock = NULL;
-        wrap_free_rwlock(map_data.plugin_lock);
-        map_data.plugin_lock = NULL;
+	wrap_free_rwlock(map_data.plugin_lock);
+	map_data.plugin_lock = NULL;
 }
 
 int
