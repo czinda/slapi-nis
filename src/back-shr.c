@@ -883,7 +883,7 @@ backend_shr_refresh_thread(void *arg)
     slapi_task_begin(task, total_work);
 
     /* Check if refresh is not already running or will start soon */
-    if (td->state->ready_to_serve == 0) {
+    if (PR_AtomicAdd(&td->state->ready_to_serve, 0) == 0) {
         slapi_task_log_notice(task, "Refresh task already running or initial priming not completed yet.");
         slapi_task_log_status(task, "Refresh task already running or initial priming not completed yet.");
         slapi_log_error(SLAPI_LOG_INFO, td->plugin_log_id,
@@ -932,7 +932,7 @@ backend_shr_refresh_thread(void *arg)
         /* Then wait for its completion */
         slapi_task_log_notice(task, "Refresh maps still going on.");
         slapi_task_log_status(task, "Refresh maps still going on.");
-        while (td->state->ready_to_serve == 0) {
+        while (PR_AtomicAdd(&td->state->ready_to_serve, 0) == 0) {
             PR_Sleep(PR_SecondsToInterval(5));
         }
         slapi_task_inc_progress(task);
@@ -2055,7 +2055,7 @@ backend_shr_add_cb(Slapi_PBlock *pb)
 		/* The plugin was not actually started. */
 		return 0;
 	}
-	if (cbdata.state->ready_to_serve == 0) {
+	if (PR_AtomicAdd(&cbdata.state->ready_to_serve, 0) == 0) {
 		/* No data yet, ignore */
 		return 0;
 	}
@@ -2482,7 +2482,7 @@ backend_shr_modify_cb(Slapi_PBlock *pb)
 		/* The plugin was not actually started. */
 		return 0;
 	}
-	if (cbdata.state->ready_to_serve == 0) {
+	if (PR_AtomicAdd(&cbdata.state->ready_to_serve, 0) == 0) {
 		/* No data yet, ignore */
 		return 0;
 	}
@@ -2701,7 +2701,7 @@ backend_shr_modrdn_cb(Slapi_PBlock *pb)
 		/* The plugin was not actually started. */
 		return 0;
 	}
-	if (cbdata.state->ready_to_serve == 0) {
+	if (PR_AtomicAdd(&cbdata.state->ready_to_serve, 0) == 0) {
 		/* No data yet, ignore */
 		return 0;
 	}
@@ -2875,7 +2875,7 @@ backend_shr_delete_cb(Slapi_PBlock *pb)
 		/* The plugin was not actually started. */
 		return 0;
 	}
-	if (cbdata.state->ready_to_serve == 0) {
+	if (PR_AtomicAdd(&cbdata.state->ready_to_serve, 0) == 0) {
 		/* No data yet, ignore */
 		return 0;
 	}
