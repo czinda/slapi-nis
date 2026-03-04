@@ -1820,8 +1820,12 @@ test_mt_stress(void)
 /* ---- 14e ---------------------------------------------------------------- */
 
 /*
- * Grand total across all MT domains / maps after the dataset has been
- * restored by test_mt_writer_storm.
+ * Grand total across all MT domains / maps.
+ *
+ * ORDERING DEPENDENCY: relies on test_mt_stress() having already called
+ * mt_purge_extra() + mt_restore_all() so that every map holds exactly
+ * MT_N_ENTRIES canonical entries.  Do not move this test before
+ * test_mt_stress() in main() without also adding equivalent cleanup here.
  */
 static void
 test_mt_total_size(void)
@@ -2058,7 +2062,7 @@ main(void)
 	test_mt_mixed();
 	test_mt_writer_storm();
 	test_mt_stress();
-	test_mt_total_size();
+	test_mt_total_size(); /* must follow test_mt_stress – see ORDERING DEPENDENCY */
 
 	/* 15. Monitor-enabled locking paths */
 	printf("\n--- Monitor-enabled locking paths ---\n");
