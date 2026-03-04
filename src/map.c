@@ -147,6 +147,16 @@ t_compare_entry_by_nth_key(const void *p1, const void *p2)
 	} else {
 		i = e2->key_index;
 	}
+	/* Exactly one entry must be the search template (key_index >= 0).
+	 * If both have key_index == -1 the resolved index is -1 and the
+	 * subsequent key_len[-1] accesses would be undefined behaviour.
+	 * Log the invariant violation and return 0 to keep the tree safe. */
+	if (i < 0) {
+		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+				"t_compare_entry_by_nth_key: both entries have "
+				"key_index == -1; internal invariant violated\n");
+		return 0;
+	}
 	/* Same length -> straight comparison. */
 	if (e1->key_len[i] == e2->key_len[i]) {
 		return memcmp(e1->keys[i], e2->keys[i], e1->key_len[i]);
