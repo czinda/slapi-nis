@@ -1104,6 +1104,12 @@ backend_shr_get_set_config_entry_cb(Slapi_Entry *e, void *callback_data,
 			     i = slapi_valueset_next_value(values, i, &value)) {
 				cvalue = slapi_value_get_string(value);
 				cbdata->bases[i] = strdup(cvalue);
+				if (cbdata->bases[i] == NULL) {
+					slapi_log_error(SLAPI_LOG_FATAL,
+							cbdata->state->plugin_desc->spd_id,
+							"strdup of base DN \"%s\" failed (OOM)\n",
+							cvalue ? cvalue : "");
+				}
 			}
 			cbdata->bases[count] = NULL;
 		}
