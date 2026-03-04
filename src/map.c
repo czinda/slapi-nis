@@ -842,6 +842,10 @@ map_data_clear_map_map(struct plugin_state *state, struct map *map)
 		map->id_tree = NULL;
 		free(map->key_trees);
 		map->key_trees = NULL;
+		/* n_key_trees == 0 after a clear is intentionally different from
+		 * the initial state after map_data_set_map (which starts at 1).
+		 * map_data_set_entry expands key_trees from zero on the first
+		 * insertion after a clear, so no special case is needed there. */
 		map->n_key_trees = 0;
 	}
 }
