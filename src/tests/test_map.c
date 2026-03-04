@@ -21,6 +21,10 @@
 /* The module under test. */
 #include "../map.h"
 
+/* Monitor constants (MAP_RLOCK_HELD, MAP_WLOCK_HELD, MAP_RWLOCK_FREE, etc.)
+ * and get/set_plugin_monitor_status/count declarations. */
+#include "../back-shr.h"
+
 /* =========================================================================
  * Minimal test framework
  * ========================================================================= */
@@ -1841,6 +1845,113 @@ test_mt_total_size(void)
 }
 
 /* =========================================================================
+ * 15. Monitor-enabled locking paths
+ *
+ * Exercise the thread-local state machine in map_rdlock / map_wrlock /
+ * map_unlock when rw_monitor_enabled() returns MAP_MONITOR_ENABLED.
+ * test_monitor_enable() / test_monitor_disable() are in test_map_stubs.c.
+ *
+ * Each test captures intermediate monitor state into locals, then
+ * releases all locks before asserting so that a failing EXPECT does not
+ * leave locks held and deadlock subsequent tests.
+ * ========================================================================= */
+
+extern void test_monitor_enable(void);
+extern void test_monitor_disable(void);
+
+/* 15a – rdlock → unlock */
+static void
+test_monitor_rdlock_unlock(void)
+{
+	int s1, c1;
+	test_begin("monitor: rdlock then unlock transitions status/count correctly");
+	test_monitor_enable();
+	map_rdlock();
+	s1 = get_plugin_monitor_status();
+	c1 = get_plugin_monitor_count();
+	map_unlock();   /* always release before asserting */
+	EXPECT_EQ(s1, MAP_RLOCK_HELD);
+	EXPECT_EQ(c1, 1);
+	EXPECT_EQ(get_plugin_monitor_status(), MAP_RWLOCK_FREE);
+	EXPECT_EQ(get_plugin_monitor_count(),  0);
+	test_monitor_disable();
+	PASS();
+}
+
+/* 15b – wrlock → unlock */
+static void
+test_monitor_wrlock_unlock(void)
+{
+	int s1, c1;
+	test_begin("monitor: wrlock then unlock transitions status/count correctly");
+	test_monitor_enable();
+	map_wrlock();
+	s1 = get_plugin_monitor_status();
+	c1 = get_plugin_monitor_count();
+	map_unlock();   /* always release before asserting */
+	EXPECT_EQ(s1, MAP_WLOCK_HELD);
+	EXPECT_EQ(c1, 1);
+	EXPECT_EQ(get_plugin_monitor_status(), MAP_RWLOCK_FREE);
+	EXPECT_EQ(get_plugin_monitor_count(),  0);
+	test_monitor_disable();
+	PASS();
+}
+
+/* 15c – re-entrant wrlock: count reaches 2, then drains to 0 */
+static void
+test_monitor_reentrant_wrlock(void)
+{
+	int s2, c2, s_mid, c_mid;
+	test_begin("monitor: re-entrant wrlock increments count; two unlocks restore FREE");
+	test_monitor_enable();
+	map_wrlock();               /* first acquire  – count 0 -> 1 */
+	map_wrlock();               /* re-entrant     – count 1 -> 2 */
+	s2    = get_plugin_monitor_status();
+	c2    = get_plugin_monitor_count();
+	map_unlock();               /* partial release – count 2 -> 1 */
+	s_mid = get_plugin_monitor_status();
+	c_mid = get_plugin_monitor_count();
+	map_unlock();               /* final release   – count 1 -> 0 */
+	EXPECT_EQ(s2,    MAP_WLOCK_HELD);
+	EXPECT_EQ(c2,    2);
+	EXPECT_EQ(s_mid, MAP_WLOCK_HELD);
+	EXPECT_EQ(c_mid, 1);
+	EXPECT_EQ(get_plugin_monitor_status(), MAP_RWLOCK_FREE);
+	EXPECT_EQ(get_plugin_monitor_count(),  0);
+	test_monitor_disable();
+	PASS();
+}
+
+/* 15d – rdlock then wrlock upgrade: releases read, re-acquires write */
+static void
+test_monitor_rdlock_upgrade(void)
+{
+	int s1, c1, s2, c2, s_mid, c_mid;
+	test_begin("monitor: rdlock then wrlock upgrade transitions status/count correctly");
+	test_monitor_enable();
+	map_rdlock();               /* read acquire   – status RLOCK, count 1 */
+	s1    = get_plugin_monitor_status();
+	c1    = get_plugin_monitor_count();
+	map_wrlock();               /* upgrade        – status WLOCK, count 2 */
+	s2    = get_plugin_monitor_status();
+	c2    = get_plugin_monitor_count();
+	map_unlock();               /* partial release – count 2 -> 1 */
+	s_mid = get_plugin_monitor_status();
+	c_mid = get_plugin_monitor_count();
+	map_unlock();               /* final release   – count 1 -> 0 */
+	EXPECT_EQ(s1,    MAP_RLOCK_HELD);
+	EXPECT_EQ(c1,    1);
+	EXPECT_EQ(s2,    MAP_WLOCK_HELD);
+	EXPECT_EQ(c2,    2);
+	EXPECT_EQ(s_mid, MAP_WLOCK_HELD);
+	EXPECT_EQ(c_mid, 1);
+	EXPECT_EQ(get_plugin_monitor_status(), MAP_RWLOCK_FREE);
+	EXPECT_EQ(get_plugin_monitor_count(),  0);
+	test_monitor_disable();
+	PASS();
+}
+
+/* =========================================================================
  * Entry point
  * ========================================================================= */
 
@@ -1948,6 +2059,13 @@ main(void)
 	test_mt_writer_storm();
 	test_mt_stress();
 	test_mt_total_size();
+
+	/* 15. Monitor-enabled locking paths */
+	printf("\n--- Monitor-enabled locking paths ---\n");
+	test_monitor_rdlock_unlock();
+	test_monitor_wrlock_unlock();
+	test_monitor_reentrant_wrlock();
+	test_monitor_rdlock_upgrade();
 
 	/* Tear down. */
 	map_done(STATE);
