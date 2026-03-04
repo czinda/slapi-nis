@@ -2044,7 +2044,7 @@ backend_shr_add_cb(Slapi_PBlock *pb)
     if (backend_shr_write_ignore(pb)) {
 #if DEBUG_MAP_LOCK
         slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-                "backend_shr_add_cb: (%p) operation is not impacting schema compat\n", PR_MyThreadId(), 1);
+                "backend_shr_add_cb: (%p) operation is not impacting schema compat\n", PR_MyThreadId());
 #endif
         return 0;
     }
@@ -2490,7 +2490,7 @@ backend_shr_modify_cb(Slapi_PBlock *pb)
 	if (backend_shr_write_ignore(pb)) {
 #if DEBUG_MAP_LOCK
         slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-                "backend_shr_modify_cb: (%p) operation is not impacting schema compat\n", PR_MyThreadId(), 1);
+                "backend_shr_modify_cb: (%p) operation is not impacting schema compat\n", PR_MyThreadId());
 #endif
 		return 0;
 	}
@@ -2709,7 +2709,7 @@ backend_shr_modrdn_cb(Slapi_PBlock *pb)
 	if (backend_shr_write_ignore(pb)) {
 #if DEBUG_MAP_LOCK
         slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-                "backend_shr_modrdn_cb: (%p) operation is not impacting schema compat\n", PR_MyThreadId(), 1);
+                "backend_shr_modrdn_cb: (%p) operation is not impacting schema compat\n", PR_MyThreadId());
 #endif
 		return 0;
 	}
@@ -2864,7 +2864,7 @@ backend_shr_delete_cb(Slapi_PBlock *pb)
         if (backend_shr_write_ignore(pb)) {
 #if DEBUG_MAP_LOCK
         slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
-                "backend_shr_delete_cb: (%p) operation is not impacting schema compat\n", PR_MyThreadId(), 1);
+                "backend_shr_delete_cb: (%p) operation is not impacting schema compat\n", PR_MyThreadId());
 #endif
 		return 0;
 	}
