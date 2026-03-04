@@ -141,7 +141,13 @@ monitor_tls_free(void *p)
 
 /* Enable the thread-local monitor.  Resets any TLS state left from a
  * previous test: PR_SetThreadPrivate calls the destructor on a non-NULL
- * old value, so this also frees any allocation from the prior run. */
+ * old value, so this also frees any allocation from the prior run.
+ *
+ * MUST be called from the main thread only, before any worker threads are
+ * spawned.  monitor_keys_init is a plain int with no atomic protection; a
+ * concurrent call from a worker thread would race on the check-then-set.
+ * Similarly, test_monitor_disable must be called after all workers have
+ * joined. */
 void
 test_monitor_enable(void)
 {
