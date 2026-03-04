@@ -30,7 +30,7 @@
 #define MAP_WLOCK_HELD    2
 #define MAP_RLOCK_HELD    1
 #define MAP_RWLOCK_FREE   0
-int PR_MyThreadId(void);
+unsigned int PR_MyThreadId(void);
 int  rw_monitor_enabled(void);
 int  get_plugin_monitor_status(void);
 void set_plugin_monitor_status(int lock_status);

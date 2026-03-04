@@ -50,11 +50,11 @@
  * the linker still requires a definition.
  * ========================================================================= */
 
-int
+unsigned int
 PR_MyThreadId(void)
 {
 	PRThread *thr = PR_GetCurrentThread();
-	return (int)PR_GetThreadID(thr);
+	return PR_GetThreadID(thr);
 }
 
 /* =========================================================================

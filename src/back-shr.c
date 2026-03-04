@@ -3074,12 +3074,11 @@ backend_shr_internal_postop_init(Slapi_PBlock *pb, struct plugin_state *state)
 	return 0;
 }
 
-int
+unsigned int
 PR_MyThreadId(void)
 {
     PRThread *thr = PR_GetCurrentThread();
-    PRUint32 myself = PR_GetThreadID(thr);
-    return myself;
+    return (unsigned int)PR_GetThreadID(thr);
 }
 /* Written once in init_map_lock() before worker threads start; read from
  * every thread that calls the monitor functions.  Use PRInt32 + NSPR
