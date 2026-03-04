@@ -921,6 +921,30 @@ map_data_unset_map(struct plugin_state *state,
 	}
 }
 
+/* Roll back the last entry in map_data.domains that was created but failed
+ * to initialise fully.  Only called from map_data_set_map when
+ * domain_just_created is TRUE and an allocation error forces us to remove the
+ * partially-constructed domain.  Shrinks the domains array to avoid
+ * unbounded growth on repeated OOM failures.  realloc to a smaller size
+ * either succeeds or leaves the pointer unchanged; both outcomes are safe. */
+static void
+rollback_new_domain_entry(void)
+{
+	struct domain *shrunken;
+	free(map_data.domains[map_data.n_domains - 1].name);
+	map_data.domains[map_data.n_domains - 1].name = NULL;
+	map_data.n_domains--;
+	if (map_data.n_domains > 0) {
+		shrunken = realloc(map_data.domains,
+				   sizeof(*shrunken) * map_data.n_domains);
+		if (shrunken != NULL)
+			map_data.domains = shrunken;
+	} else {
+		free(map_data.domains);
+		map_data.domains = NULL;
+	}
+}
+
 /* Add a map structure, adding a domain for it if necessary. */
 void
 map_data_set_map(struct plugin_state *state,
@@ -1014,28 +1038,8 @@ map_data_set_map(struct plugin_state *state,
 				free(map->name);
 				free(map->key_trees);
 				free(maps);
-				/* Roll back the just-created empty domain so it is not
-				 * permanently registered in the global singleton.  Also
-				 * shrink the domains array so that repeated OOM failures
-				 * do not cause unbounded growth.  realloc to a smaller
-				 * size either succeeds or leaves the pointer unchanged;
-				 * both outcomes leave map_data.domains valid. */
-				if (domain_just_created) {
-					struct domain *shrunken;
-					free(map_data.domains[map_data.n_domains - 1].name);
-					map_data.domains[map_data.n_domains - 1].name = NULL;
-					map_data.n_domains--;
-					if (map_data.n_domains > 0) {
-						shrunken = realloc(map_data.domains,
-								   sizeof(*shrunken) *
-								   map_data.n_domains);
-						if (shrunken != NULL)
-							map_data.domains = shrunken;
-					} else {
-						free(map_data.domains);
-						map_data.domains = NULL;
-					}
-				}
+				if (domain_just_created)
+					rollback_new_domain_entry();
 				slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 						"map_data_set_map: failed to "
 						"allocate name or key_trees "
@@ -1043,28 +1047,8 @@ map_data_set_map(struct plugin_state *state,
 				return;
 			}
 		} else {
-			/* Roll back the just-created empty domain so it is not
-			 * permanently registered in the global singleton.  Also
-			 * shrink the domains array so that repeated OOM failures
-			 * do not cause unbounded growth.  realloc to a smaller
-			 * size either succeeds or leaves the pointer unchanged;
-			 * both outcomes leave map_data.domains valid. */
-			if (domain_just_created) {
-				struct domain *shrunken;
-				free(map_data.domains[map_data.n_domains - 1].name);
-				map_data.domains[map_data.n_domains - 1].name = NULL;
-				map_data.n_domains--;
-				if (map_data.n_domains > 0) {
-					shrunken = realloc(map_data.domains,
-							   sizeof(*shrunken) *
-							   map_data.n_domains);
-					if (shrunken != NULL)
-						map_data.domains = shrunken;
-				} else {
-					free(map_data.domains);
-					map_data.domains = NULL;
-				}
-			}
+			if (domain_just_created)
+				rollback_new_domain_entry();
 			slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
 					"map_data_set_map: failed to allocate "
 					"map array for \"%s\"\n", map_name);
