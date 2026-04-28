@@ -1,0 +1,13 @@
+[workspace]
+members  = ["crates/slapi-r-plugin", "crates/schema-compat"]
+resolver = "2"
+
+[workspace.package]
+version  = "0.1.0"
+edition  = "2021"
+license  = "GPL-2.0-or-later"
+
+[workspace.dependencies]
+slapi_r_plugin = { path = "crates/slapi-r-plugin" }
+libc   = "0.2"
+pastey = "0.2"

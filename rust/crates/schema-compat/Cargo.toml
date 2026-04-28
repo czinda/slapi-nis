@@ -1,0 +1,16 @@
+[package]
+name        = "schema-compat"
+version.workspace   = true
+edition.workspace   = true
+license.workspace   = true
+description = "389-ds Schema Compatibility plugin"
+
+[lib]
+name       = "schema_compat"
+crate-type = ["cdylib", "lib"]
+doc        = false
+
+[dependencies]
+slapi_r_plugin = { workspace = true }
+libc   = { workspace = true }
+pastey = { workspace = true }

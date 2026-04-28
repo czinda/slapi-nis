@@ -1,0 +1,20 @@
+[package]
+name         = "slapi_r_plugin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors      = ["William Brown <william@blackhats.net.au>"]
+rust-version = "1.70"
+build        = "build.rs"
+
+[features]
+test_log_direct = []
+
+[lib]
+path = "src/lib.rs"
+name = "slapi_r_plugin"
+crate-type = ["staticlib", "lib"]
+
+[dependencies]
+libc  = { workspace = true }
+pastey = "0.2"
