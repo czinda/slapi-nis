@@ -6,7 +6,11 @@
 pub mod backend;
 pub mod backend_shared;
 pub mod format;
+pub mod idview;
 pub mod map;
+pub mod nss;
+pub mod pam;
+pub mod sss_idmap;
 
 use libc::{c_char, c_void};
 use slapi_r_plugin::prelude::*;

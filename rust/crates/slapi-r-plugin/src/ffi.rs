@@ -353,8 +353,54 @@ extern "C" {
         buffer_flags: i32,
     );
 
+    // ── Entry attribute iteration ──────────────────────────────────────────
+
+    /// Iterate to the first attribute on an entry.
+    ///
+    /// Writes the attribute pointer into `*attr` and returns 0 on success,
+    /// -1 when the entry has no attributes.
+    pub fn slapi_entry_first_attr(entry: *const c_void, attr: *mut *mut c_void) -> i32;
+
+    /// Advance to the next attribute.
+    ///
+    /// Writes the next attribute pointer into `*attr` and returns 0 on success,
+    /// -1 when there are no more attributes.
+    pub fn slapi_entry_next_attr(
+        entry: *const c_void,
+        attr: *const c_void,
+        next_attr: *mut *mut c_void,
+    ) -> i32;
+
+    /// Return the type (attribute name) of `attr` as a borrowed C string.
+    ///
+    /// The string is owned by `attr`; do not free.
+    pub fn slapi_attr_get_type(attr: *const c_void, type_: *mut *mut c_char) -> i32;
+
+    /// Return a copy of all values in `attr` as a `Slapi_ValueSet *`.
+    ///
+    /// Caller must free the returned `Slapi_ValueSet *` with
+    /// `slapi_valueset_free`.
+    pub fn slapi_attr_get_valueset(attr: *const c_void, vs: *mut *mut c_void) -> i32;
+
+    /// Delete attribute `type_` from `entry`.
+    ///
+    /// Returns 0 on success.
+    pub fn slapi_entry_attr_delete(entry: *mut c_void, type_: *const c_char) -> i32;
+
+    /// Add all values in `valueset` as values for attribute `type_` in `entry`.
+    ///
+    /// The `valueset` is consumed (freed) by this call.
+    pub fn slapi_entry_add_valueset(
+        entry: *mut c_void,
+        type_: *const c_char,
+        valueset: *mut c_void,
+    ) -> i32;
+
     // ── Value / valueset functions ─────────────────────────────────────────
 
+    pub fn slapi_valueset_new() -> *mut c_void;
+    pub fn slapi_valueset_free(vs: *mut *mut c_void);
+    pub fn slapi_valueset_add_value(vs: *mut c_void, val: *const c_void);
     pub fn slapi_valueset_first_value(vs: *const c_void, v: *mut *mut c_void) -> i32;
     pub fn slapi_value_get_string(v: *const c_void) -> *const c_char;
     /// Returns a `*const struct berval`; use `BerValRef::new()` to wrap.
@@ -363,6 +409,20 @@ extern "C" {
     pub fn slapi_value_new_berval(bv: *const c_void) -> *mut c_void;
     pub fn slapi_value_free(val: *mut *mut c_void);
     pub fn slapi_attr_first_value(attr: *const c_void, val: *mut *const c_void) -> i32;
+    /// Advance to the next value; returns -1 when exhausted.
+    pub fn slapi_attr_next_value(
+        attr: *const c_void,
+        hint: i32,
+        val: *mut *const c_void,
+    ) -> i32;
+    /// Compare two `Slapi_Value *` objects.
+    ///
+    /// Returns 0 if equal (per the attribute's matching rule), non-zero otherwise.
+    pub fn slapi_value_compare(
+        attr: *const c_void,
+        v1: *const c_void,
+        v2: *const c_void,
+    ) -> i32;
 
     // ── Slapi_Mods API ─────────────────────────────────────────────────────
 

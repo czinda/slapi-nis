@@ -82,11 +82,6 @@ extern "C" {
     /// DS copies both the attribute name and the value.
     fn slapi_entry_attr_set_charptr(e: *mut libc::c_void, a: *const c_char, value: *const c_char);
 
-    /// Delete an entire attribute from the entry.
-    ///
-    /// Returns 0 on success; non-zero if the attribute was not present.
-    fn slapi_entry_attr_delete(e: *mut libc::c_void, a: *mut c_char) -> i32;
-
     /// Return non-zero if the attribute has the given string value.
     fn slapi_entry_attr_hasvalue(
         e: *const libc::c_void,
@@ -455,7 +450,7 @@ impl EntryRef {
     /// Panics if the attribute name contains an interior NUL byte.
     pub fn delete_attr(&mut self, a: &str) -> i32 {
         let cname = CString::new(a).expect("invalid attr name");
-        unsafe { slapi_entry_attr_delete(self.raw_e.cast_mut(), cname.as_ptr().cast_mut()) }
+        unsafe { ffi::slapi_entry_attr_delete(self.raw_e.cast_mut(), cname.as_ptr()) }
     }
 
     /// Add a string value to an attribute.
