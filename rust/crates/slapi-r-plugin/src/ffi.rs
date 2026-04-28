@@ -113,6 +113,11 @@ extern "C" {
     pub fn slapi_sdn_get_parent(sdn: *const c_void, parent: *mut c_void);
     pub fn slapi_sdn_isempty(sdn: *const c_void) -> i32;
     pub fn slapi_sdn_issuffix(sdn: *const c_void, suffix: *const c_void) -> i32;
+    /// Test whether `dn` is within `scope` of `base`.
+    ///
+    /// `scope` is one of `LDAP_SCOPE_BASE` (0), `LDAP_SCOPE_ONELEVEL` (1), or
+    /// `LDAP_SCOPE_SUBTREE` (2).  Returns non-zero when the test passes.
+    pub fn slapi_sdn_scope_test(dn: *const c_void, base: *const c_void, scope: i32) -> i32;
     pub fn slapi_sdn_set_rdn(sdn: *mut c_void, rdn: *const c_void);
     pub fn slapi_dn_isroot(dn: *const c_char) -> i32;
 
