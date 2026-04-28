@@ -3,6 +3,7 @@
 #![warn(clippy::pedantic)]
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
+pub mod format;
 pub mod map;
 
 use libc::{c_char, c_void};
