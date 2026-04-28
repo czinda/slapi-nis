@@ -302,6 +302,29 @@ pub fn unset_entry(domain: &str, map: &str, id: &str) {
     });
 }
 
+/// Iterate over every entry stored in `domain/map`, calling `f(id, backend_data)`
+/// for each unique entry ID.
+///
+/// Iteration stops early if `f` returns `false`.  If the domain or map is not
+/// found, the closure is never called and the function returns `true`.
+pub fn for_each_entry<F>(domain: &str, map: &str, mut f: F) -> bool
+where
+    F: FnMut(&str, Option<&(dyn Any + Send + Sync)>) -> bool,
+{
+    with_map(|m| {
+        let Some(ms) = m.domains.get(domain).and_then(|d| d.get(map)) else {
+            return true;
+        };
+        for (id, entry) in &ms.entries {
+            let bd = entry.backend_data.as_deref();
+            if !f(id.as_str(), bd) {
+                return false;
+            }
+        }
+        true
+    })
+}
+
 /// Return the number of entries stored in `domain/map`, or 0 if not found.
 #[must_use]
 pub fn map_size(domain: &str, map: &str) -> usize {

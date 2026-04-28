@@ -112,9 +112,6 @@ extern "C" {
     /// Returns an LDAP result code (0 = success).
     fn slapi_entry_apply_mods(e: *const libc::c_void, mods: *const *const libc::c_void) -> i32;
 
-    /// Replace the SDN on an entry.
-    fn slapi_entry_set_sdn(e: *const libc::c_void, sdn: *const libc::c_void);
-
     /// Return the SDN of an entry as a const pointer (no cast needed).
     ///
     /// The returned pointer is borrowed from the entry and must not be freed.
@@ -528,7 +525,7 @@ impl EntryRef {
     ///
     /// Calls `slapi_entry_set_sdn`.  DS copies the SDN into the entry.
     pub fn set_sdn(&mut self, sdn: &SdnRef) {
-        unsafe { slapi_entry_set_sdn(self.raw_e, sdn.as_ptr()) }
+        unsafe { ffi::slapi_entry_set_sdn(self.raw_e.cast_mut(), sdn.as_ptr()) }
     }
 
     /// Return the raw const SDN pointer for this entry.

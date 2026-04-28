@@ -196,6 +196,53 @@ impl PblockRef {
         self.raw_pb
     }
 
+    /// Return the raw pblock pointer as a mutable pointer.
+    ///
+    /// Needed when calling SLAPI functions that take `*mut c_void` for the
+    /// pblock even though they do not actually mutate it (e.g. `slapi_filter_test`,
+    /// `slapi_send_ldap_search_entry`).
+    ///
+    /// # Safety
+    /// The returned pointer is only valid for the lifetime of this `PblockRef`.
+    #[must_use]
+    pub unsafe fn as_mut_ptr(&self) -> *mut libc::c_void {
+        self.raw_pb.cast_mut()
+    }
+
+    /// Return the raw `SLAPI_SEARCH_FILTER` pointer without creating a lifetime-
+    /// bound [`SlapiFilterRef`].
+    ///
+    /// Returns `null` when the filter slot is unset.  This method is intended
+    /// for backends that need to hold the filter pointer across calls that also
+    /// take `&mut self` on the pblock (which would conflict with the borrow in
+    /// [`get_search_filter_ref`]).
+    ///
+    /// # Safety
+    /// The returned pointer is only valid while the search operation is active.
+    ///
+    /// [`get_search_filter_ref`]: PblockRef::get_search_filter_ref
+    /// [`SlapiFilterRef`]: crate::filter::SlapiFilterRef
+    #[must_use]
+    pub unsafe fn get_search_filter_raw(&self) -> *mut libc::c_void {
+        // addr_of_mut! requires the binding to be mut; the write happens
+        // through the raw pointer (C code), invisible to the Rust borrow checker.
+        let mut ptr: *mut libc::c_void = std::ptr::null_mut();
+        slapi_pblock_get(
+            self.raw_pb,
+            PblockType::SearchFilter as i32,
+            std::ptr::addr_of_mut!(ptr).cast::<libc::c_void>(),
+        );
+        ptr
+    }
+
+    /// Return the `SLAPI_SEARCH_ATTRSONLY` flag from the pblock.
+    ///
+    /// Returns `false` when the slot is unset.
+    #[must_use]
+    pub fn get_search_attrsonly(&mut self) -> bool {
+        self.get_value_i32(PblockType::SearchAttrsOnly).unwrap_or(0) != 0
+    }
+
     // ── private helpers ────────────────────────────────────────────────────
 
     /// Set a pblock slot that holds a `*const *const c_char` (null-terminated

@@ -100,6 +100,71 @@ extern "C" {
     pub fn slapi_entry_dup(entry: *const c_void) -> *mut c_void;
     pub fn slapi_entry_free(entry: *mut c_void);
 
+    // ── Entry lifecycle ───────────────────────────────────────────────────
+
+    /// Allocate a new, empty `Slapi_Entry`.
+    ///
+    /// The caller is responsible for freeing the returned entry with
+    /// `slapi_entry_free`.  Use `slapi_entry_set_sdn` to assign a DN before
+    /// populating the entry.
+    pub fn slapi_entry_alloc() -> *mut c_void;
+
+    /// Set (or replace) the DN of `entry` to the `Slapi_DN` pointed to by `sdn`.
+    ///
+    /// DS copies `sdn`; the caller may free or reuse it after this call.
+    pub fn slapi_entry_set_sdn(entry: *mut c_void, sdn: *const c_void);
+
+    /// Return `1` when the entry already contains values for the attribute(s)
+    /// named in its RDN, `0` otherwise.
+    pub fn slapi_entry_rdn_values_present(e: *const c_void) -> i32;
+
+    /// Ensure that the entry contains an attribute value for each component of
+    /// its RDN.
+    ///
+    /// Returns 0 on success, non-zero on error.
+    pub fn slapi_entry_add_rdn_values(e: *mut c_void) -> i32;
+
+    /// Validate `e` against the directory schema.
+    ///
+    /// Returns 0 when the entry is schema-compliant, non-zero otherwise.
+    /// Pass `NULL` for `pb` to skip access-control checks.
+    pub fn slapi_entry_schema_check(pb: *mut c_void, e: *mut c_void) -> i32;
+
+    /// Serialise `entry` as an LDIF string.
+    ///
+    /// Writes the string length (excluding the NUL terminator) into `*len`.
+    /// The returned pointer is heap-allocated and must be freed with
+    /// `slapi_ch_free` (i.e. cast to `*mut *mut c_void` and call
+    /// `slapi_ch_free`).
+    ///
+    /// Used for the LDIF round-trip that de-duplicates values and expands
+    /// object-class inheritance after entry synthesis.
+    pub fn slapi_entry2str(entry: *const c_void, len: *mut i32) -> *mut c_char;
+
+    /// Parse an LDIF string back into a `Slapi_Entry`.
+    ///
+    /// `flags` is a bitmask of `SLAPI_STR2ENTRY_*` constants:
+    /// - `0x01` `REMOVEDUPVALS` — remove duplicate attribute values
+    /// - `0x02` `ADDRDNVALS`   — add RDN attribute values
+    /// - `0x04` `EXPAND_OBJECTCLASSES` — fill in inherited object classes
+    /// - `0x400` `NOT_WELL_FORMED_LDIF` — tolerate imperfect LDIF
+    ///
+    /// The returned entry is heap-allocated and must be freed with
+    /// `slapi_entry_free`.  Returns `NULL` on parse error.
+    pub fn slapi_str2entry(s: *const c_char, flags: i32) -> *mut c_void;
+
+    /// Merge an array of `Slapi_Value*` into the named attribute of `entry`.
+    ///
+    /// `vals` must be a `NULL`-terminated `Slapi_Value**` array.  DS takes
+    /// ownership of the values; the caller must not free them.
+    ///
+    /// Returns 0 on success, non-zero on error.
+    pub fn slapi_entry_merge_values_sv(
+        entry: *mut c_void,
+        attrtype: *const c_char,
+        vals: *mut *mut c_void,
+    ) -> i32;
+
     // ── SDN (Slapi_DN) functions ───────────────────────────────────────────
 
     pub fn slapi_sdn_get_dn(sdn: *const c_void) -> *const c_char;
@@ -121,6 +186,12 @@ extern "C" {
     pub fn slapi_sdn_set_rdn(sdn: *mut c_void, rdn: *const c_void);
     pub fn slapi_dn_isroot(dn: *const c_char) -> i32;
 
+    /// Append the `Slapi_RDN` `rdn` to `sdn` and return `sdn`.
+    ///
+    /// `sdn` is mutated in place and also returned for convenience.  `rdn` is
+    /// consumed by this call (do not free it separately).
+    pub fn slapi_sdn_add_rdn(sdn: *mut c_void, rdn: *mut c_void) -> *mut c_void;
+
     // ── RDN (Slapi_RDN) functions ──────────────────────────────────────────
 
     pub fn slapi_rdn_new() -> *mut c_void;
@@ -134,10 +205,28 @@ extern "C" {
         value: *mut *const c_char,
     ) -> i32;
 
+    /// Allocate a `Slapi_RDN` and initialise it from the DN string `dn`.
+    pub fn slapi_rdn_new_dn(dn: *const c_char) -> *mut c_void;
+
+    /// Allocate a `Slapi_RDN` and initialise it from the `Slapi_DN` `sdn`.
+    pub fn slapi_rdn_new_sdn(sdn: *const c_void) -> *mut c_void;
+
+    /// Return the normalised RDN string for `rdn`.
+    ///
+    /// The returned pointer is owned by `rdn` and is valid until `rdn` is
+    /// freed or mutated.  Returns `NULL` on error.
+    pub fn slapi_rdn_get_nrdn(rdn: *const c_void) -> *const c_char;
+
     // ── Backend functions ──────────────────────────────────────────────────
 
     pub fn slapi_be_select(sdn: *const c_void) -> *const c_void;
     pub fn slapi_be_getsuffix(be: *const c_void, idx: i32) -> *const c_void;
+
+    /// Return non-zero when a backend exists that could serve the DN `sdn`.
+    ///
+    /// Used by the search hook to decide whether to engage (skip searches
+    /// for DNs that no backend handles).
+    pub fn slapi_be_exist(sdn: *const c_void) -> i32;
     /// Returns the suffix `Slapi_DN*` for the backend that serves `dn` (not owned).
     pub fn slapi_get_suffix_by_dn(dn: *const c_void) -> *const c_void;
 

@@ -385,6 +385,8 @@ pub(crate) enum PblockType {
     SearchScope = 110,
     /// `SLAPI_SEARCH_FILTER` — parsed `Slapi_Filter *` for the search.
     SearchFilter = 114,
+    /// `SLAPI_SEARCH_ATTRSONLY` — non-zero when only attribute types are requested (117).
+    SearchAttrsOnly = 117,
     /// `SLAPI_BACKEND`
     Backend = 130,
     /// `SLAPI_OPERATION` — the raw `Slapi_Operation *` for the current request.
