@@ -44,7 +44,7 @@ export BTESTDIR STATEDIR CONFIGDIR TESTDIR
 # ── Argument parsing ──────────────────────────────────────────────────────────
 
 USERS=200
-GROUPS=40
+NGROUPS=40
 MEMBERS=10
 UPDATE_CLIENTS=4
 SOURCE_READERS=4
@@ -54,7 +54,7 @@ DURATION=30
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --users)           USERS="$2";           shift ;;
-        --groups)          GROUPS="$2";          shift ;;
+        --groups)          NGROUPS="$2";         shift ;;
         --members)         MEMBERS="$2";         shift ;;
         --update-clients)  UPDATE_CLIENTS="$2";  shift ;;
         --source-readers)  SOURCE_READERS="$2";  shift ;;
@@ -323,7 +323,7 @@ startslapd() {
     local slapd_env=(
         "${NIS_PORTMAP_ENV}=1"
         "${NIS_PROCESS_ENV}=0"
-        "${SCHEMA_PROCESS_ENV}=1"
+        "${SCHEMA_PROCESS_ENV}=0"
     )
 
     env "${slapd_env[@]}" \
@@ -357,11 +357,11 @@ trap _cleanup EXIT
 
 # ── Generate LDIF ─────────────────────────────────────────────────────────────
 
-echo "Generating LDIF (users=$USERS, groups=$GROUPS, members=$MEMBERS)..."
+echo "Generating LDIF (users=$USERS, groups=$NGROUPS, members=$MEMBERS)..."
 mkdir -p "$DATADIR"
 python3 "$SCRIPT_DIR/gen_ldif.py" \
     --users   "$USERS" \
-    --groups  "$GROUPS" \
+    --groups  "$NGROUPS" \
     --members "$MEMBERS" \
     --base-dn "dc=example,dc=com" \
     --out-dir "$DATADIR"
@@ -378,7 +378,7 @@ LDAP_ARGS=(-H "ldap://localhost:$PORT" -x -D "cn=Directory Manager" -w "$PW")
 echo "Loading users ($USERS entries)..."
 ldapadd "${LDAP_ARGS[@]}" -f "$DATADIR/users.ldif" -c >/dev/null
 
-echo "Loading groups ($GROUPS entries)..."
+echo "Loading groups ($NGROUPS entries)..."
 ldapadd "${LDAP_ARGS[@]}" -f "$DATADIR/groups.ldif" -c >/dev/null
 
 # Let the memberof plugin settle before adding the schema-compat config.
@@ -410,7 +410,7 @@ start_client() {
         --pw     "$PW" \
         --basedn "dc=example,dc=com" \
         --users  "$USERS" \
-        --groups "$GROUPS" \
+        --groups "$NGROUPS" \
         --out    "$out" &
     CLIENT_PIDS+=($!)
 }
@@ -491,7 +491,7 @@ PYEOF
 echo ""
 echo "=== Benchmark Results ========================================="
 echo "Duration:  ${DURATION} s"
-echo "Dataset:   ${USERS} users  ${GROUPS} groups  ${MEMBERS} members/group"
+echo "Dataset:   ${USERS} users  ${NGROUPS} groups  ${MEMBERS} members/group"
 echo ""
 printf "%-16s  %-7s  %9s  %8s  %8s  %8s  %8s\n" \
     "Mode" "Clients" "Ops" "Ops/sec" "Avg ms" "Min ms" "Max ms"
