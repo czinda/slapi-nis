@@ -321,9 +321,11 @@ pub fn set_entry_from(
             map::unset_entry(&config.group, &config.set, &source_ndn);
             return;
         }
-        // slapi_sdn_add_rdn takes ownership of srdn and frees it; returns sdn.
         let container_dup = ffi::slapi_sdn_dup(container.as_ptr().cast());
         let raw_sdn = ffi::slapi_sdn_add_rdn(container_dup, srdn);
+        // slapi_sdn_add_rdn borrows srdn; caller must free it.
+        let mut srdn_mut = srdn;
+        ffi::slapi_rdn_free(ptr::addr_of_mut!(srdn_mut));
         if raw_sdn.is_null()
             || ffi::slapi_sdn_get_dn(raw_sdn).is_null()
             || ffi::slapi_sdn_get_ndn(raw_sdn).is_null()
@@ -409,11 +411,15 @@ pub fn set_entry_from(
         }
         c_vals.push(ptr::null_mut());
 
-        // SAFETY: slapi_entry_merge_values_sv takes ownership of the values.
+        // SAFETY: slapi_entry_merge_values_sv copies values; caller must free them.
         unsafe {
             ffi::slapi_entry_merge_values_sv(raw_entry, c_attr.as_ptr(), c_vals.as_mut_ptr());
+            for val_ptr in &mut c_vals {
+                if !val_ptr.is_null() {
+                    ffi::slapi_value_free(ptr::addr_of_mut!(*val_ptr));
+                }
+            }
         }
-        // DS consumed the Slapi_Value* objects; do not free them.
     }
 
     // ── 4. Ensure RDN values and schema compliance ─────────────────────────
