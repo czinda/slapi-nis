@@ -1222,9 +1222,14 @@ backend_search_entry_cb(const char *domain, const char *map, bool_t secure,
 }
 
 /* Extract an equality assertion from a filter of the form (attr=value).
- * Returns non-zero if a single equality assertion was found; sets *attr_out
+ * Returns non-zero if a usable equality assertion was found; sets *attr_out
  * and *val_out to the SLAPI-owned strings (do not free them).  Returns 0 if
- * the filter is anything other than a plain equality filter. */
+ * the filter contains no extractable equality assertion.
+ *
+ * Handles bare equality filters and RFC 2307 compound AND filters of the form
+ * (&(objectClass=posixAccount)(uid=X)).  objectClass assertions are skipped
+ * since objectClass is never a map nrdn key; the first non-objectClass
+ * equality sub-filter is returned. */
 static int
 extract_filter_equality(Slapi_Filter *filter, char **attr_out,
 			struct berval **val_out)
@@ -1234,6 +1239,25 @@ extract_filter_equality(Slapi_Filter *filter, char **attr_out,
 		return 0;
 	}
 	filter_type = slapi_filter_get_choice(filter);
+	if (filter_type == LDAP_FILTER_AND) {
+		Slapi_Filter *sub;
+		for (sub = slapi_filter_list_first(filter);
+		     sub != NULL;
+		     sub = slapi_filter_list_next(filter, sub)) {
+			char *a = NULL;
+			struct berval *v = NULL;
+			if (!extract_filter_equality(sub, &a, &v)) {
+				continue;
+			}
+			if (strcasecmp(a, "objectclass") == 0) {
+				continue;
+			}
+			*attr_out = a;
+			*val_out  = v;
+			return 1;
+		}
+		return 0;
+	}
 	if (filter_type != LDAP_FILTER_EQUALITY) {
 		return 0;
 	}
