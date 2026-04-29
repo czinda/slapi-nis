@@ -74,6 +74,13 @@ pub struct PluginIdRef {
     pub raw_pid: *const libc::c_void,
 }
 
+// SAFETY: `raw_pid` is a process-lifetime read-only pointer set once during
+// plugin initialisation and never mutated.  It is safe to reference from any
+// thread after plugin startup.
+unsafe impl Send for PluginIdRef {}
+// SAFETY: same reasoning — the pointed-to memory is immutable after init.
+unsafe impl Sync for PluginIdRef {}
+
 /// Register a new top-level DS plugin with default precedence.
 ///
 /// Calls [`register_plugin_ext_group`] with `group_identity = NULL`, creating
