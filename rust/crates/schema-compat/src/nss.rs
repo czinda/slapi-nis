@@ -2,14 +2,15 @@
 // Allow `&mut ptr` as FFI out-pointer argument; all usages are intentional
 // and inside unsafe blocks.
 #![allow(clippy::borrow_as_ptr)]
-//! `NSSwitch` integration: user and group lookups via `libnss_sss.so.2`.
+//! `NSSwitch` integration: user and group lookups via standard POSIX NSS.
 //!
 //! Ported from `back-sch-nss.c` and `back-sch-nss_sss.c`.
 //!
-//! This module dynamically loads `libnss_sss.so.2` at first use and provides
-//! Rust wrappers around the `_nss_sss_getpwnam_r`, `_nss_sss_getpwuid_r`,
-//! `_nss_sss_getgrnam_r`, and `_nss_sss_getgrgid_r` entry points.  If the
-//! library is not available, all lookup functions return `None`.
+//! This module calls the standard POSIX `getpwnam_r`, `getpwuid_r`,
+//! `getgrnam_r`, and `getgrgid_r` functions from glibc via the `libc` crate.
+//! Using the standard glibc entry points (rather than loading a specific NSS
+//! module via dlopen) allows LD_PRELOAD wrappers to intercept the calls during
+//! testing.
 //!
 //! The public API (`lookup_user`, `lookup_group`, `build_user_entry`,
 //! `build_group_entry`) is used from the `handle_pre_search` hook to augment
@@ -18,116 +19,22 @@
 
 use std::ffi::{CStr, CString};
 use std::ptr;
-use std::sync::OnceLock;
 
 use libc::{c_char, c_int, c_void, gid_t, uid_t};
 
 use slapi_r_plugin::ffi as slapi_ffi;
 
-use crate::format::build_dn;
-
-// ── NSS status codes ──────────────────────────────────────────────────────────
-
-const NSS_STATUS_SUCCESS: c_int = 1;
-const NSS_STATUS_TRYAGAIN: c_int = -2;
-
-// ── NSS function pointer types ────────────────────────────────────────────────
-
-type FnGetpwnam = unsafe extern "C" fn(
-    name: *const c_char,
-    pwd: *mut libc::passwd,
-    buf: *mut c_char,
-    buflen: libc::size_t,
-    result: *mut *mut libc::passwd,
-    errnop: *mut c_int,
-) -> c_int;
-
-type FnGetpwuid = unsafe extern "C" fn(
-    uid: uid_t,
-    pwd: *mut libc::passwd,
-    buf: *mut c_char,
-    buflen: libc::size_t,
-    result: *mut *mut libc::passwd,
-    errnop: *mut c_int,
-) -> c_int;
-
-type FnGetgrnam = unsafe extern "C" fn(
-    name: *const c_char,
-    grp: *mut libc::group,
-    buf: *mut c_char,
-    buflen: libc::size_t,
-    result: *mut *mut libc::group,
-    errnop: *mut c_int,
-) -> c_int;
-
-type FnGetgrgid = unsafe extern "C" fn(
-    gid: gid_t,
-    grp: *mut libc::group,
-    buf: *mut c_char,
-    buflen: libc::size_t,
-    result: *mut *mut libc::group,
-    errnop: *mut c_int,
-) -> c_int;
-
-// ── NssContext ────────────────────────────────────────────────────────────────
-
-/// Loaded `libnss_sss.so.2` handle and resolved function pointers.
-struct NssContext {
-    _lib: *mut c_void, // dlopen handle, kept alive for the process lifetime
-    getpwnam: FnGetpwnam,
-    getpwuid: FnGetpwuid,
-    getgrnam: FnGetgrnam,
-    getgrgid: FnGetgrgid,
-}
-
-// SAFETY: function pointers and the dlopen handle are read-only after init.
-unsafe impl Send for NssContext {}
-unsafe impl Sync for NssContext {}
-
-static NSS_CTX: OnceLock<Option<NssContext>> = OnceLock::new();
-
-fn load_nss_sss() -> Option<NssContext> {
-    let handle = unsafe {
-        libc::dlopen(
-            c"libnss_sss.so.2".as_ptr(),
-            libc::RTLD_NOW | libc::RTLD_LOCAL,
-        )
-    };
-    if handle.is_null() {
-        return None;
-    }
-
-    macro_rules! sym {
-        ($name:literal, $ty:ty) => {{
-            let p = unsafe { libc::dlsym(handle, concat!($name, "\0").as_ptr().cast::<c_char>()) };
-            if p.is_null() {
-                unsafe { libc::dlclose(handle) };
-                return None;
-            }
-            // SAFETY: we verified the symbol is present; the type is correct
-            // per the libnss ABI for glibc NSS modules.
-            unsafe { std::mem::transmute::<*mut c_void, $ty>(p) }
-        }};
-    }
-
-    let getpwnam = sym!("_nss_sss_getpwnam_r", FnGetpwnam);
-    let getpwuid = sym!("_nss_sss_getpwuid_r", FnGetpwuid);
-    let getgrnam = sym!("_nss_sss_getgrnam_r", FnGetgrnam);
-    let getgrgid = sym!("_nss_sss_getgrgid_r", FnGetgrgid);
-
-    Some(NssContext { _lib: handle, getpwnam, getpwuid, getgrnam, getgrgid })
-}
-
-fn get_ctx() -> Option<&'static NssContext> {
-    NSS_CTX.get_or_init(load_nss_sss).as_ref()
-}
+use crate::format::escape_rdn_value;
 
 // ── Buffer management ─────────────────────────────────────────────────────────
 
 const INITIAL_BUF_SIZE: usize = 1024;
 const MAX_BUF_SIZE: usize = 65536;
 
-/// Grow `buf` and retry an NSS call that returned `ERANGE`.
+/// Grow `buf` and retry a POSIX `*_r` call that returned `ERANGE`.
+///
+/// The closure must return the POSIX error code directly (0 = success,
+/// `ERANGE` = buffer too small, any other non-zero = not found / error).
 fn retry_buf<F>(mut f: F) -> Option<Vec<u8>>
 where
     F: FnMut(&mut Vec<u8>) -> c_int,
@@ -135,10 +42,10 @@ where
     let mut buf = vec![0u8; INITIAL_BUF_SIZE];
     loop {
         let rc = f(&mut buf);
-        if rc == NSS_STATUS_SUCCESS {
+        if rc == 0 {
             return Some(buf);
         }
-        if rc != NSS_STATUS_TRYAGAIN || buf.len() >= MAX_BUF_SIZE {
+        if rc != libc::ERANGE || buf.len() >= MAX_BUF_SIZE {
             return None;
         }
         buf.resize(buf.len() * 2, 0);
@@ -147,131 +54,106 @@ where
 
 // ── Low-level lookups ─────────────────────────────────────────────────────────
 
-/// Look up a user by name using `_nss_sss_getpwnam_r`.
+/// Look up a user by name using `getpwnam_r`.
+///
+/// Returns `(passwd, buf)` — the caller must keep `buf` alive while accessing
+/// any pointer fields of `passwd` (they point into the buffer).
 #[must_use]
-pub fn getpwnam(name: &str) -> Option<libc::passwd> {
-    let ctx = get_ctx()?;
+pub fn getpwnam(name: &str) -> Option<(libc::passwd, Vec<u8>)> {
     let Ok(c_name) = CString::new(name) else {
         return None;
     };
 
     let mut pwd = unsafe { std::mem::zeroed::<libc::passwd>() };
     let mut result: *mut libc::passwd = ptr::null_mut();
-    let mut lerrno: c_int = 0;
 
-    retry_buf(|buf| {
-        unsafe {
-            (ctx.getpwnam)(
-                c_name.as_ptr(),
-                &mut pwd,
-                buf.as_mut_ptr().cast::<c_char>(),
-                buf.len(),
-                &mut result,
-                &mut lerrno,
-            )
-        }
+    let buf = retry_buf(|buf| unsafe {
+        libc::getpwnam_r(
+            c_name.as_ptr(),
+            &mut pwd,
+            buf.as_mut_ptr().cast::<c_char>(),
+            buf.len(),
+            &mut result,
+        )
     })?;
 
-    if result.is_null() {
-        None
-    } else {
-        Some(pwd)
-    }
+    if result.is_null() { None } else { Some((pwd, buf)) }
 }
 
-/// Look up a user by UID using `_nss_sss_getpwuid_r`.
+/// Look up a user by UID using `getpwuid_r`.
+///
+/// Returns `(passwd, buf)` — the caller must keep `buf` alive while accessing
+/// any pointer fields of `passwd` (they point into the buffer).
 #[must_use]
-pub fn getpwuid(uid: u32) -> Option<libc::passwd> {
-    let ctx = get_ctx()?;
-
+pub fn getpwuid(uid: u32) -> Option<(libc::passwd, Vec<u8>)> {
     let mut pwd = unsafe { std::mem::zeroed::<libc::passwd>() };
     let mut result: *mut libc::passwd = ptr::null_mut();
-    let mut lerrno: c_int = 0;
 
-    retry_buf(|buf| {
-        unsafe {
-            (ctx.getpwuid)(
-                uid as uid_t,
-                &mut pwd,
-                buf.as_mut_ptr().cast::<c_char>(),
-                buf.len(),
-                &mut result,
-                &mut lerrno,
-            )
-        }
+    let buf = retry_buf(|buf| unsafe {
+        libc::getpwuid_r(
+            uid as uid_t,
+            &mut pwd,
+            buf.as_mut_ptr().cast::<c_char>(),
+            buf.len(),
+            &mut result,
+        )
     })?;
 
-    if result.is_null() {
-        None
-    } else {
-        Some(pwd)
-    }
+    if result.is_null() { None } else { Some((pwd, buf)) }
 }
 
-/// Look up a group by name using `_nss_sss_getgrnam_r`.
+/// Look up a group by name using `getgrnam_r`.
+///
+/// Returns `(group, buf)` — the caller must keep `buf` alive while accessing
+/// any pointer fields of `group` (they point into the buffer).
 #[must_use]
-pub fn getgrnam(name: &str) -> Option<libc::group> {
-    let ctx = get_ctx()?;
+pub fn getgrnam(name: &str) -> Option<(libc::group, Vec<u8>)> {
     let Ok(c_name) = CString::new(name) else {
         return None;
     };
 
     let mut grp = unsafe { std::mem::zeroed::<libc::group>() };
     let mut result: *mut libc::group = ptr::null_mut();
-    let mut lerrno: c_int = 0;
 
-    retry_buf(|buf| {
-        unsafe {
-            (ctx.getgrnam)(
-                c_name.as_ptr(),
-                &mut grp,
-                buf.as_mut_ptr().cast::<c_char>(),
-                buf.len(),
-                &mut result,
-                &mut lerrno,
-            )
-        }
+    let buf = retry_buf(|buf| unsafe {
+        libc::getgrnam_r(
+            c_name.as_ptr(),
+            &mut grp,
+            buf.as_mut_ptr().cast::<c_char>(),
+            buf.len(),
+            &mut result,
+        )
     })?;
 
-    if result.is_null() {
-        None
-    } else {
-        Some(grp)
-    }
+    if result.is_null() { None } else { Some((grp, buf)) }
 }
 
-/// Look up a group by GID using `_nss_sss_getgrgid_r`.
+/// Look up a group by GID using `getgrgid_r`.
+///
+/// Returns `(group, buf)` — the caller must keep `buf` alive while accessing
+/// any pointer fields of `group` (they point into the buffer).
 #[must_use]
-pub fn getgrgid(gid: u32) -> Option<libc::group> {
-    let ctx = get_ctx()?;
-
+pub fn getgrgid(gid: u32) -> Option<(libc::group, Vec<u8>)> {
     let mut grp = unsafe { std::mem::zeroed::<libc::group>() };
     let mut result: *mut libc::group = ptr::null_mut();
-    let mut lerrno: c_int = 0;
 
-    retry_buf(|buf| {
-        unsafe {
-            (ctx.getgrgid)(
-                gid as gid_t,
-                &mut grp,
-                buf.as_mut_ptr().cast::<c_char>(),
-                buf.len(),
-                &mut result,
-                &mut lerrno,
-            )
-        }
+    let buf = retry_buf(|buf| unsafe {
+        libc::getgrgid_r(
+            gid as gid_t,
+            &mut grp,
+            buf.as_mut_ptr().cast::<c_char>(),
+            buf.len(),
+            &mut result,
+        )
     })?;
 
-    if result.is_null() {
-        None
-    } else {
-        Some(grp)
-    }
+    if result.is_null() { None } else { Some((grp, buf)) }
 }
 
 // ── Helper: read a C string pointer (may be null) ─────────────────────────────
 
-unsafe fn cstr_or_empty(ptr: *const c_char) -> &'static str {
+// SAFETY: caller must ensure `ptr` is valid for the lifetime `'a`.
+unsafe fn cstr_or_empty<'a>(ptr: *const c_char) -> &'a str {
     if ptr.is_null() {
         ""
     } else {
@@ -298,8 +180,12 @@ pub fn build_user_entry(
     let pw_name = unsafe { cstr_or_empty(pwd.pw_name) };
     let name_lower = pw_name.to_lowercase();
 
-    // Build the DN: uid=<name>,<container>
-    let dn = build_dn("uid", &name_lower, container_sdn)?;
+    // Build the DN: uid=<name>,<container> with minimal RDN escaping.
+    let dn = if container_sdn.is_empty() {
+        format!("uid={}", escape_rdn_value(&name_lower))
+    } else {
+        format!("uid={},{}", escape_rdn_value(&name_lower), container_sdn)
+    };
     let Ok(c_dn) = CString::new(dn) else {
         return None;
     };
@@ -389,7 +275,12 @@ pub fn build_group_entry(
     let gr_name = unsafe { cstr_or_empty(grp.gr_name) };
     let name_lower = gr_name.to_lowercase();
 
-    let dn = build_dn("cn", &name_lower, container_sdn)?;
+    // Build the DN: cn=<name>,<container> with minimal RDN escaping.
+    let dn = if container_sdn.is_empty() {
+        format!("cn={}", escape_rdn_value(&name_lower))
+    } else {
+        format!("cn={},{}", escape_rdn_value(&name_lower), container_sdn)
+    };
     let Ok(c_dn) = CString::new(dn) else {
         return None;
     };
@@ -470,7 +361,7 @@ pub fn lookup_user(
     container_sdn: &str,
     min_id: u32,
 ) -> Option<*mut c_void> {
-    let pwd = if by_uid {
+    let (pwd, _buf) = if by_uid {
         let uid: u32 = name.parse().ok()?;
         getpwuid(uid)?
     } else {
@@ -482,6 +373,7 @@ pub fn lookup_user(
     }
 
     let original_name = if by_uid { None } else { Some(name) };
+    // SAFETY: `_buf` keeps the buffer alive while `pwd` pointer fields are read.
     build_user_entry(&pwd, container_sdn, original_name)
 }
 
@@ -497,7 +389,7 @@ pub fn lookup_group(
     container_sdn: &str,
     min_id: u32,
 ) -> Option<*mut c_void> {
-    let grp = if by_gid {
+    let (grp, _buf) = if by_gid {
         let gid: u32 = name.parse().ok()?;
         getgrgid(gid)?
     } else {
@@ -508,6 +400,7 @@ pub fn lookup_group(
         return None;
     }
 
+    // SAFETY: `_buf` keeps the buffer alive while `grp` pointer fields are read.
     build_group_entry(&grp, container_sdn)
 }
 
@@ -516,16 +409,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn nss_ctx_init_does_not_panic() {
-        // Just confirm the OnceLock initialization completes without panicking.
-        // The library may or may not be present; we just confirm no panic.
-        let _ = get_ctx();
-    }
-
-    #[test]
     fn getpwnam_unknown_returns_none() {
-        // If libnss_sss.so.2 is not present, get_ctx() returns None and the
-        // function returns None immediately without calling any SLAPI FFI.
         let result = getpwnam("xyzzy_no_such_user_schema_compat_test");
         assert!(result.is_none());
     }
@@ -534,5 +418,21 @@ mod tests {
     fn getgrnam_unknown_returns_none() {
         let result = getgrnam("xyzzy_no_such_group_schema_compat_test");
         assert!(result.is_none());
+    }
+
+    #[test]
+    fn getpwnam_returns_buf_with_entry() {
+        // Any real user lookup (e.g. root) should give a non-null result and
+        // a live buffer: the pw_name pointer must point into the buffer.
+        if let Some((pwd, buf)) = getpwnam("root") {
+            let name_ptr = pwd.pw_name as usize;
+            let buf_start = buf.as_ptr() as usize;
+            let buf_end = buf_start + buf.len();
+            assert!(
+                name_ptr >= buf_start && name_ptr < buf_end,
+                "pw_name does not point into the returned buffer"
+            );
+        }
+        // If root doesn't exist the test is a no-op — still passes.
     }
 }
