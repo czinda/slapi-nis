@@ -134,10 +134,18 @@ unsafe fn extract_equality(filter: *mut libc::c_void) -> Option<(String, String)
     }
     let choice = ffi::slapi_filter_get_choice(filter.cast_const());
     if choice == LDAP_FILTER_AND {
+        // RFC 2307 NSS filters look like (&(objectClass=posixAccount)(uid=X)).
+        // objectClass is never a map nrdn key, so extracting it as the equality
+        // assertion would form a nrdn_candidate that always misses key_trees[0].
+        // Skip objectClass sub-filters and prefer the identifying attribute (uid,
+        // cn, uidNumber, …).  If the AND contains only objectClass equalities,
+        // return None so the caller falls through to the full entry scan.
         let mut sub = ffi::slapi_filter_list_first(filter);
         while !sub.is_null() {
             if let Some(hit) = extract_equality(sub) {
-                return Some(hit);
+                if hit.0 != "objectclass" {
+                    return Some(hit);
+                }
             }
             sub = ffi::slapi_filter_list_next(filter, sub);
         }
