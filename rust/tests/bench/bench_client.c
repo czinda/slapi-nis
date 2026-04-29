@@ -13,9 +13,13 @@
  *
  * Modes:
  *   update-read      60% modify gecos, 30% search source, 10% add+delete transient
- *   read-source      100% search source tree by uid
- *   read-compat      100% search LDAP-backed compat tree by uid
- *   read-nss-compat  100% search NSS-backed compat tree by uid
+ *   read-source      100% search source tree with RFC 2307 posixAccount filter
+ *   read-compat      100% search LDAP-backed compat tree with RFC 2307 filter
+ *   read-nss-compat  100% search NSS-backed compat tree with RFC 2307 filter
+ *
+ * All LDAP searches use compound RFC 2307 filters of the form
+ *   (&(objectClass=posixAccount)(uid=X))
+ * matching what a real NSS LDAP client (nss_ldap, SSSD) would send.
  */
 
 #define _POSIX_C_SOURCE 200809L
@@ -130,7 +134,8 @@ static void run_read_source(LDAP *ld, const char *base_dn,
     while (!g_stop) {
         int idx = rand_idx(n_users);
         char filter[128];
-        snprintf(filter, sizeof(filter), "(uid=benchuser%04d)", idx);
+        snprintf(filter, sizeof(filter),
+                 "(&(objectClass=posixAccount)(uid=benchuser%04d))", idx);
 
         long long t0 = now_ns();
 
@@ -159,7 +164,8 @@ static void run_read_compat(LDAP *ld, const char *base_dn,
     while (!g_stop) {
         int idx = rand_idx(n_users);
         char filter[128];
-        snprintf(filter, sizeof(filter), "(uid=benchuser%04d)", idx);
+        snprintf(filter, sizeof(filter),
+                 "(&(objectClass=posixAccount)(uid=benchuser%04d))", idx);
 
         long long t0 = now_ns();
 
@@ -188,7 +194,8 @@ static void run_read_nss_compat(LDAP *ld, const char *base_dn,
     while (!g_stop) {
         int idx = rand_idx(n_users);
         char filter[128];
-        snprintf(filter, sizeof(filter), "(uid=benchuser%04d)", idx);
+        snprintf(filter, sizeof(filter),
+                 "(&(objectClass=posixAccount)(uid=benchuser%04d))", idx);
 
         long long t0 = now_ns();
 
@@ -302,7 +309,8 @@ static void run_update_read(LDAP *ld, const char *base_dn,
             /* 30 %: search source tree */
             int idx = rand_idx(n_users);
             char filter[128];
-            snprintf(filter, sizeof(filter), "(uid=benchuser%04d)", idx);
+            snprintf(filter, sizeof(filter),
+                     "(&(objectClass=posixAccount)(uid=benchuser%04d))", idx);
 
             LDAPMessage *res = NULL;
             t0 = now_ns();
