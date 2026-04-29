@@ -16,6 +16,8 @@ use slapi_r_plugin::log::{log_error, ErrorLevel};
 
 const PAM_SUCCESS: c_int = 0;
 const PAM_BUF_ERR: c_int = 5;
+const PAM_PERM_DENIED: c_int = 6;
+const PAM_AUTH_ERR: c_int = 7;
 const PAM_USER_UNKNOWN: c_int = 10;
 const PAM_MAXTRIES: c_int = 11;
 const PAM_NEW_AUTHTOK_REQD: c_int = 12;
@@ -28,6 +30,7 @@ const PAM_PROMPT_ECHO_ON: c_int = 2;
 
 const LDAP_SUCCESS: i32 = 0;
 const LDAP_NO_SUCH_OBJECT: i32 = 32;
+const LDAP_CONSTRAINT_VIOLATION: i32 = 19;
 const LDAP_INVALID_CREDENTIALS: i32 = 49;
 const LDAP_UNWILLING_TO_PERFORM: i32 = 53;
 const LDAP_OPERATIONS_ERROR: i32 = 1;
@@ -125,10 +128,11 @@ fn map_pam_error(pam_rc: c_int) -> i32 {
     match pam_rc {
         r if r == PAM_SUCCESS => LDAP_SUCCESS,
         r if r == PAM_USER_UNKNOWN => LDAP_NO_SUCH_OBJECT,
-        r if r == PAM_MAXTRIES || r == PAM_NEW_AUTHTOK_REQD || r == PAM_ACCT_EXPIRED => {
-            LDAP_UNWILLING_TO_PERFORM
-        }
-        _ => LDAP_INVALID_CREDENTIALS,
+        r if r == PAM_AUTH_ERR => LDAP_INVALID_CREDENTIALS,
+        r if r == PAM_MAXTRIES => LDAP_CONSTRAINT_VIOLATION,
+        r if r == PAM_PERM_DENIED => LDAP_UNWILLING_TO_PERFORM,
+        r if r == PAM_NEW_AUTHTOK_REQD || r == PAM_ACCT_EXPIRED => LDAP_INVALID_CREDENTIALS,
+        _ => LDAP_OPERATIONS_ERROR,
     }
 }
 
@@ -217,16 +221,31 @@ mod tests {
 
     #[test]
     fn map_pam_error_maxtries() {
-        assert_eq!(map_pam_error(PAM_MAXTRIES), LDAP_UNWILLING_TO_PERFORM);
+        assert_eq!(map_pam_error(PAM_MAXTRIES), LDAP_CONSTRAINT_VIOLATION);
+    }
+
+    #[test]
+    fn map_pam_error_perm_denied() {
+        assert_eq!(map_pam_error(PAM_PERM_DENIED), LDAP_UNWILLING_TO_PERFORM);
     }
 
     #[test]
     fn map_pam_error_new_authtok() {
-        assert_eq!(map_pam_error(PAM_NEW_AUTHTOK_REQD), LDAP_UNWILLING_TO_PERFORM);
+        assert_eq!(map_pam_error(PAM_NEW_AUTHTOK_REQD), LDAP_INVALID_CREDENTIALS);
+    }
+
+    #[test]
+    fn map_pam_error_acct_expired() {
+        assert_eq!(map_pam_error(PAM_ACCT_EXPIRED), LDAP_INVALID_CREDENTIALS);
     }
 
     #[test]
     fn map_pam_error_other() {
-        assert_eq!(map_pam_error(99), LDAP_INVALID_CREDENTIALS);
+        assert_eq!(map_pam_error(99), LDAP_OPERATIONS_ERROR);
     }
 }
+    #[test]
+    fn map_pam_error_auth_err() {
+        assert_eq!(map_pam_error(PAM_AUTH_ERR), LDAP_INVALID_CREDENTIALS);
+    }
+
