@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -148,6 +149,18 @@ static void run_read_source(LDAP *ld, const char *base_dn,
 
 /* ── Mode: read-compat ───────────────────────────────────────────────────────── */
 
+/*
+ * Pipeline depth: number of outstanding async searches per client process.
+ * Overlapping round-trips hides per-request latency and drives higher
+ * throughput on the compat tree without changing server behaviour.
+ */
+#define COMPAT_PIPELINE 8
+
+typedef struct {
+    int        msgid;
+    long long  t_start;
+} InFlight;
+
 static void run_read_compat(LDAP *ld, const char *base_dn,
                              int n_users, Stats *s)
 {
@@ -155,23 +168,57 @@ static void run_read_compat(LDAP *ld, const char *base_dn,
     snprintf(search_base, sizeof(search_base),
              "cn=users,cn=compat,cn=Accounts,%s", base_dn);
 
-    while (!g_stop) {
-        int idx = rand_idx(n_users);
-        char filter[128];
-        snprintf(filter, sizeof(filter), "(uid=benchuser%04d)", idx);
+    InFlight inflight[COMPAT_PIPELINE];
+    int n_inflight = 0;
+    memset(inflight, 0, sizeof(inflight));
 
-        long long t0 = now_ns();
+    while (!g_stop || n_inflight > 0) {
 
-        LDAPMessage *res = NULL;
-        int rc = ldap_search_ext_s(ld, search_base, LDAP_SCOPE_ONELEVEL,
-                                   filter, NULL, 0,
-                                   NULL, NULL, NULL, 2, &res);
-        long long elapsed = now_ns() - t0;
+        /* Fill the pipeline: send new requests while slots are free. */
+        while (n_inflight < COMPAT_PIPELINE && !g_stop) {
+            int idx = rand_idx(n_users);
+            char filter[128];
+            snprintf(filter, sizeof(filter), "(uid=benchuser%04d)", idx);
 
-        if (rc == LDAP_SUCCESS) {
-            stats_record(s, elapsed);
+            int msgid = 0;
+            int rc = ldap_search_ext(ld, search_base, LDAP_SCOPE_ONELEVEL,
+                                     filter, NULL, 0,
+                                     NULL, NULL, NULL, 2, &msgid);
+            if (rc == LDAP_SUCCESS) {
+                inflight[n_inflight].msgid   = msgid;
+                inflight[n_inflight].t_start = now_ns();
+                n_inflight++;
+            }
         }
-        if (res) ldap_msgfree(res);
+
+        if (n_inflight == 0)
+            break;
+
+        /* Collect one pending message; short timeout so we keep the pipeline full. */
+        struct timeval tv = {0, 5000}; /* 5 ms */
+        LDAPMessage *res = NULL;
+        int rt = ldap_result(ld, LDAP_RES_ANY, LDAP_MSG_ONE, &tv, &res);
+        if (rt < 0)
+            break; /* connection error (server closed) — stop draining */
+        if (rt == 0 || !res)
+            continue;
+
+        int msgid = ldap_msgid(res);
+
+        if (rt == LDAP_RES_SEARCH_RESULT) {
+            /* Final message for this search — record timing and free the slot. */
+            for (int i = 0; i < n_inflight; i++) {
+                if (inflight[i].msgid == msgid) {
+                    long long elapsed = now_ns() - inflight[i].t_start;
+                    stats_record(s, elapsed);
+                    /* Compact: swap with last element. */
+                    inflight[i] = inflight[--n_inflight];
+                    break;
+                }
+            }
+        }
+        /* LDAP_RES_SEARCH_ENTRY: entry data arrives before the result — discard. */
+        ldap_msgfree(res);
     }
 }
 
