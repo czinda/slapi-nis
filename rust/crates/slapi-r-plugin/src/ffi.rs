@@ -195,6 +195,11 @@ extern "C" {
     // ── RDN (Slapi_RDN) functions ──────────────────────────────────────────
 
     pub fn slapi_rdn_new() -> *mut c_void;
+    pub fn slapi_rdn_add(
+        rdn: *mut c_void,
+        type_: *const c_char,
+        val: *const c_char,
+    ) -> i32;
     pub fn slapi_rdn_free(rdn: *mut *mut c_void);
     pub fn slapi_rdn_set_dn(rdn: *mut c_void, dn: *const c_char);
     pub fn slapi_rdn_set_sdn(rdn: *mut c_void, sdn: *const c_void);
@@ -252,6 +257,28 @@ extern "C" {
         urls: *const *const c_void,
     );
 
+    /// Internal 389-ds function that immediately sends the LDAP result PDU to
+    /// the client on the wire.
+    ///
+    /// Unlike the public `slapi_send_ldap_result()` (which stores the result
+    /// in the pblock and relies on the backend to flush it), this function
+    /// sends directly.  Pre-search plugins that return −1 (suppressing the
+    /// backend) **must** use this function so the client receives a response.
+    /// This matches the approach in `back-sch.c` lines 1907-1919.
+    ///
+    /// # Safety
+    ///
+    /// The function is not part of the SLAPI public API but is exported from
+    /// `libslapd.so` and used by the C schema-compat plugin.
+    pub fn send_ldap_result(
+        pb: *mut c_void,
+        err: i32,
+        matched: *const c_char,
+        text: *const c_char,
+        nentries: i32,
+        urls: *const *const c_void,
+    );
+
     /// Send one entry to the LDAP client during a pre-search hook.
     ///
     /// Used by virtual-entry plugins to inject synthesized entries into the
@@ -279,6 +306,28 @@ extern "C" {
         f: *mut c_void,
         verify_access: i32,
     ) -> i32;
+
+    /// Return the filter choice tag (LDAP_FILTER_AND, LDAP_FILTER_EQUALITY, etc.)
+    /// for the given filter node.  Returns -1 on error.
+    pub fn slapi_filter_get_choice(f: *const c_void) -> i32;
+
+    /// For an equality filter (LDAP_FILTER_EQUALITY), extract the attribute
+    /// type string and the assertion berval.  `type_` and `bval` are set to
+    /// point into DS-managed memory; the caller must not free them.
+    /// Returns 0 on success, non-zero on error.
+    pub fn slapi_filter_get_ava(
+        f: *mut c_void,
+        type_: *mut *mut c_char,
+        bval: *mut *mut c_void,
+    ) -> i32;
+
+    /// Return the first sub-filter of an AND/OR compound filter.
+    /// Returns NULL if `f` is not a compound filter or has no children.
+    pub fn slapi_filter_list_first(f: *mut c_void) -> *mut c_void;
+
+    /// Return the sub-filter following `fprev` within the same AND/OR compound
+    /// filter.  Returns NULL when there are no more children.
+    pub fn slapi_filter_list_next(f: *mut c_void, fprev: *mut c_void) -> *mut c_void;
 
     /// Attach a response control to the current LDAP operation result.
     ///
