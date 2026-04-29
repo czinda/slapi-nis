@@ -818,21 +818,21 @@ backend_shr_data_initialize_thread(time_t when, void *arg)
 {
 	struct backend_shr_data_init_cbdata *cbdata = (struct backend_shr_data_init_cbdata *)arg;
 	if (slapi_is_shutting_down()) {
+		slapi_ch_free((void **)&cbdata);
 		return;
 	}
 
         if (cbdata->state->priming_mutex == NULL) {
-		slapi_ch_free((void **)&cbdata);
             /* This mutex is allocated at plugin startup
              * Without this mutex we can not enforce that shutdown wait for priming completion
              * This is better to skip the priming
              */
             slapi_log_error(SLAPI_LOG_FATAL, cbdata->state->plugin_desc->spd_id, "priming_mutex not initialized. Priming fails\n");
+            slapi_ch_free((void **)&cbdata);
             return;
         }
         wrap_mutex_lock(cbdata->state->priming_mutex);
 
-            slapi_ch_free((void **)&cbdata);
         if (!cbdata->state->start_priming_thread) {
             slapi_log_error(SLAPI_LOG_PLUGIN, cbdata->state->plugin_desc->spd_id,
                 "Shutdown occurred before we started or other priming thread is already running\n");
@@ -863,15 +863,15 @@ backend_shr_data_initialize_thread(time_t when, void *arg)
 
 done:
         wrap_mutex_unlock(cbdata->state->priming_mutex);
-}
-
-/* routine that free the structure attached as task data */
-void
 	/* Free cbdata when the thread was not created (ownership stays here).
 	 * When wrap_start_thread succeeded, the callback owns cbdata and frees it. */
 	if (cbdata->state->priming_tid == NULL) {
 		slapi_ch_free((void **)&cbdata);
 	}
+}
+
+/* routine that free the structure attached as task data */
+void
 backend_shr_refresh_destructor(Slapi_Task *task)
 {
     if (task) {
@@ -1350,12 +1350,10 @@ backend_shr_mods_as_string(LDAPMod **mods)
 			if (SLAPI_IS_MOD_ADD(mods[i]->mod_op)) {
 				strcpy(ret + length, "add:");
 				length += 4;
-			}
-			if (SLAPI_IS_MOD_REPLACE(mods[i]->mod_op)) {
+			} else if (SLAPI_IS_MOD_REPLACE(mods[i]->mod_op)) {
 				strcpy(ret + length, "replace:");
 				length += 8;
-			}
-			if (SLAPI_IS_MOD_DELETE(mods[i]->mod_op)) {
+			} else if (SLAPI_IS_MOD_DELETE(mods[i]->mod_op)) {
 				strcpy(ret + length, "delete:");
 				length += 7;
 			}
