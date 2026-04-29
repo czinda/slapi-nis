@@ -184,6 +184,11 @@ pub fn do_pam_auth(username: &str, password: &str) -> i32 {
     };
 
     if rc != PAM_SUCCESS {
+        let _ = log_error(
+            ErrorLevel::Plugin,
+            "schema-compat-pam".to_owned(),
+            format!("pam_start failed for '{username}': rc={rc}"),
+        );
         return map_pam_error(rc);
     }
 
