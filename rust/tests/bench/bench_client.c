@@ -20,12 +20,14 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include <errno.h>
+#include <limits.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 
 #define LDAP_DEPRECATED 0
 #include <ldap.h>
@@ -76,8 +78,8 @@ static void stats_record(Stats *s, long long elapsed_ns)
 
 /* ── LDAP helpers ────────────────────────────────────────────────────────────── */
 
-static LDAP *ldap_connect(const char *host, int port,
-                           const char *binddn, const char *pw)
+static LDAP *bench_ldap_connect(const char *host, int port,
+                                 const char *binddn, const char *pw)
 {
     char url[512];
     snprintf(url, sizeof(url), "ldap://%s:%d", host, port);
@@ -358,7 +360,7 @@ int main(int argc, char **argv)
     signal(SIGTERM, handle_sigterm);
     signal(SIGINT,  handle_sigterm);
 
-    LDAP *ld = ldap_connect(host, port, binddn, pw);
+    LDAP *ld = bench_ldap_connect(host, port, binddn, pw);
     if (!ld) {
         fprintf(stderr, "ERROR: could not connect to ldap://%s:%d\n", host, port);
         return 1;
