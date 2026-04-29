@@ -116,6 +116,48 @@ unsafe fn extract_nss_target(filter: *mut libc::c_void, mode: NsswitchMode) -> O
     None
 }
 
+/// Walk an LDAP filter looking for the first equality assertion suitable for
+/// an O(1) nrdn map lookup.  Descends into AND subfilters (all must match, so
+/// the equality assertion still narrows the candidate to one entry) but NOT into
+/// OR (which can match multiple entries, requiring the full O(n) scan).
+///
+/// Returns `(attr_lowercase, value)`, or `None` when the filter has no usable
+/// equality assertion.
+///
+/// # Safety
+///
+/// `filter` must be a valid non-null `Slapi_Filter *` for the duration of
+/// this call.
+unsafe fn extract_equality(filter: *mut libc::c_void) -> Option<(String, String)> {
+    if filter.is_null() {
+        return None;
+    }
+    let choice = ffi::slapi_filter_get_choice(filter.cast_const());
+    if choice == LDAP_FILTER_AND {
+        let mut sub = ffi::slapi_filter_list_first(filter);
+        while !sub.is_null() {
+            if let Some(hit) = extract_equality(sub) {
+                return Some(hit);
+            }
+            sub = ffi::slapi_filter_list_next(filter, sub);
+        }
+        return None;
+    }
+    if choice != LDAP_FILTER_EQUALITY {
+        return None;
+    }
+    let mut attr_type_ptr: *mut libc::c_char = ptr::null_mut();
+    let mut bval_ptr: *mut libc::c_void = ptr::null_mut();
+    let rc = ffi::slapi_filter_get_ava(filter, &mut attr_type_ptr, &mut bval_ptr);
+    if rc != 0 || attr_type_ptr.is_null() || bval_ptr.is_null() {
+        return None;
+    }
+    let attr = CStr::from_ptr(attr_type_ptr).to_str().ok()?;
+    let bv = slapi_r_plugin::ber::BerValRef::new(bval_ptr.cast_const());
+    let value = bv.to_utf8_string()?;
+    Some((attr.to_ascii_lowercase(), value))
+}
+
 // ─── Synthesized entry ────────────────────────────────────────────────────────
 
 /// A synthesized virtual entry stored as `backend_data` in the map cache.
@@ -721,54 +763,136 @@ pub fn handle_pre_search(
         // Walk synthesized entries for this set (back-sch.c:1300).
         let check_access = i32::from(config.check_access);
         let n_sent_before_set = n_sent;
-        map::for_each_entry(&config.group, &config.set, |_id, bd| {
-            let Some(synth) = bd.and_then(|b| b.downcast_ref::<SynthEntry>()) else {
-                return true;
-            };
-            let raw_e = synth.raw_entry();
-            let entry_sdn = unsafe { ffi::slapi_entry_get_sdn(raw_e) };
 
-            // Unconditional exact-match check (back-sch.c:1163).
-            if unsafe { ffi::slapi_sdn_compare(entry_sdn, target_ptr) } == 0 {
-                matched_exact = true;
+        // Fast path: if the filter contains an equality assertion that maps
+        // directly onto the nrdn key stored in key_trees[0], skip the O(n)
+        // full scan and look up the single candidate entry in O(1).
+        //
+        // We only do this for equality and AND(equality) filters — OR filters
+        // can match multiple entries and must fall through to for_each_entry.
+        //
+        // The filter_test below still validates the full filter, so there are
+        // no false positives even when the equality attribute is not the RDN
+        // attribute (those lookups simply miss, and we fall back to the scan).
+        let mut fast_path_taken = false;
+        if let Some((attr_lc, val)) = unsafe { extract_equality(filter_raw) } {
+            let nrdn_candidate = format!("{}={}", attr_lc, val);
+            // Run the closure under the map read-lock; slapi_entry_dup is called
+            // inside to obtain an owned copy before the lock is released.
+            let lookup = map::with_entry_by_key0(
+                &config.group,
+                &config.set,
+                nrdn_candidate.as_bytes(),
+                |bd| {
+                    let synth = bd.and_then(|b| b.downcast_ref::<SynthEntry>())?;
+                    let raw_e = synth.raw_entry();
+                    let entry_sdn = unsafe { ffi::slapi_entry_get_sdn(raw_e) };
+                    let is_exact =
+                        unsafe { ffi::slapi_sdn_compare(entry_sdn, target_ptr) } == 0;
+                    let in_scope =
+                        unsafe { ffi::slapi_sdn_scope_test(entry_sdn, target_ptr, scope_i32) }
+                            != 0;
+                    let (entry_copy, ndn_for_closest) = if in_scope {
+                        (unsafe { ffi::slapi_entry_dup(raw_e.cast_const()) }, None)
+                    } else {
+                        let ndn = if unsafe {
+                            ffi::slapi_sdn_issuffix(target_ptr, entry_sdn)
+                        } != 0
+                        {
+                            unsafe { ndn_from_sdn(entry_sdn) }
+                        } else {
+                            None
+                        };
+                        (ptr::null_mut(), ndn)
+                    };
+                    Some((entry_copy, is_exact, in_scope, ndn_for_closest))
+                },
+            );
+            if let Some(Some((entry_copy, is_exact, in_scope, ndn_for_closest))) = lookup {
+                fast_path_taken = true;
+                if is_exact {
+                    matched_exact = true;
+                }
+                if in_scope {
+                    if !entry_copy.is_null() {
+                        if unsafe {
+                            ffi::slapi_filter_test(
+                                pb.as_mut_ptr(),
+                                entry_copy,
+                                filter_raw,
+                                check_access,
+                            )
+                        } == 0
+                        {
+                            unsafe {
+                                ffi::slapi_send_ldap_search_entry(
+                                    pb.as_mut_ptr(),
+                                    entry_copy,
+                                    ptr::null(),
+                                    attrs_raw.cast(),
+                                    i32::from(attrsonly),
+                                );
+                            }
+                            n_sent += 1;
+                        }
+                        unsafe { ffi::slapi_entry_free(entry_copy) };
+                    }
+                } else if !matched_exact && closest_match.is_none() {
+                    closest_match = ndn_for_closest;
+                }
             }
+        }
 
-            // Scope test; if out of scope, update closest_match when target
-            // is below this entry (back-sch.c:1168-1176, always overwrites).
-            if unsafe { ffi::slapi_sdn_scope_test(entry_sdn, target_ptr, scope_i32) } == 0 {
-                if !matched_exact
-                    && unsafe { ffi::slapi_sdn_issuffix(target_ptr, entry_sdn) } != 0
+        if !fast_path_taken {
+            map::for_each_entry(&config.group, &config.set, |_id, bd| {
+                let Some(synth) = bd.and_then(|b| b.downcast_ref::<SynthEntry>()) else {
+                    return true;
+                };
+                let raw_e = synth.raw_entry();
+                let entry_sdn = unsafe { ffi::slapi_entry_get_sdn(raw_e) };
+
+                // Unconditional exact-match check (back-sch.c:1163).
+                if unsafe { ffi::slapi_sdn_compare(entry_sdn, target_ptr) } == 0 {
+                    matched_exact = true;
+                }
+
+                // Scope test; if out of scope, update closest_match when target
+                // is below this entry (back-sch.c:1168-1176, always overwrites).
+                if unsafe { ffi::slapi_sdn_scope_test(entry_sdn, target_ptr, scope_i32) } == 0 {
+                    if !matched_exact
+                        && unsafe { ffi::slapi_sdn_issuffix(target_ptr, entry_sdn) } != 0
+                    {
+                        closest_match = unsafe { ndn_from_sdn(entry_sdn) };
+                    }
+                    return true;
+                }
+
+                // Duplicate before filter test and send: slapi_filter_test may cache
+                // virtual attributes into the entry struct, which would be a data race
+                // if multiple reader threads share the same SynthEntry raw pointer.
+                let entry_copy = unsafe { ffi::slapi_entry_dup(raw_e.cast_const()) };
+                if entry_copy.is_null() {
+                    return true;
+                }
+                if unsafe {
+                    ffi::slapi_filter_test(pb.as_mut_ptr(), entry_copy, filter_raw, check_access)
+                } == 0
                 {
-                    closest_match = unsafe { ndn_from_sdn(entry_sdn) };
+                    unsafe {
+                        ffi::slapi_send_ldap_search_entry(
+                            pb.as_mut_ptr(),
+                            entry_copy,
+                            ptr::null(),
+                            attrs_raw.cast(),
+                            i32::from(attrsonly),
+                        );
+                    }
+                    n_sent += 1;
                 }
-                return true;
-            }
-
-            // Duplicate before filter test and send: slapi_filter_test may cache
-            // virtual attributes into the entry struct, which would be a data race
-            // if multiple reader threads share the same SynthEntry raw pointer.
-            let entry_copy = unsafe { ffi::slapi_entry_dup(raw_e.cast_const()) };
-            if entry_copy.is_null() {
-                return true;
-            }
-            if unsafe {
-                ffi::slapi_filter_test(pb.as_mut_ptr(), entry_copy, filter_raw, check_access)
-            } == 0
-            {
-                unsafe {
-                    ffi::slapi_send_ldap_search_entry(
-                        pb.as_mut_ptr(),
-                        entry_copy,
-                        ptr::null(),
-                        attrs_raw.cast(),
-                        i32::from(attrsonly),
-                    );
-                }
-                n_sent += 1;
-            }
-            unsafe { ffi::slapi_entry_free(entry_copy) };
-            true
-        });
+                unsafe { ffi::slapi_entry_free(entry_copy) };
+                true
+            });
+        }
 
         // When no map-cache entries matched and the config uses NSSwitch,
         // analyze the filter for a uid/uidNumber/cn/gidNumber equality assertion

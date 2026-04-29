@@ -302,6 +302,24 @@ pub fn unset_entry(domain: &str, map: &str, id: &str) {
     });
 }
 
+/// Invoke `f` with the `backend_data` of the entry whose first key (key-index 0)
+/// matches `key` in `domain/map`.
+///
+/// Returns `None` when the key is absent from the map; otherwise returns
+/// `Some(f(backend_data))`.  `f` is called while the map read-lock is held —
+/// it may read map data freely but must not attempt to acquire the write lock.
+pub fn with_entry_by_key0<F, R>(domain: &str, map: &str, key: &[u8], f: F) -> Option<R>
+where
+    F: FnOnce(Option<&(dyn Any + Send + Sync)>) -> R,
+{
+    with_map(|m| {
+        let ms = m.domains.get(domain)?.get(map)?;
+        let id = ms.key_trees.first()?.get(key)?;
+        let entry = ms.entries.get(id)?;
+        Some(f(entry.backend_data.as_deref()))
+    })
+}
+
 /// Iterate over every entry stored in `domain/map`, calling `f(id, backend_data)`
 /// for each unique entry ID.
 ///
