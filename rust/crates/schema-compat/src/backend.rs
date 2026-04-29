@@ -155,7 +155,7 @@ unsafe fn extract_equality(filter: *mut libc::c_void) -> Option<(String, String)
     let attr = CStr::from_ptr(attr_type_ptr).to_str().ok()?;
     let bv = slapi_r_plugin::ber::BerValRef::new(bval_ptr.cast_const());
     let value = bv.to_utf8_string()?;
-    Some((attr.to_ascii_lowercase(), value))
+    Some((attr.to_ascii_lowercase(), value.to_ascii_lowercase()))
 }
 
 // ─── Synthesized entry ────────────────────────────────────────────────────────
@@ -775,6 +775,12 @@ pub fn handle_pre_search(
         // no false positives even when the equality attribute is not the RDN
         // attribute (those lookups simply miss, and we fall back to the scan).
         let mut fast_path_taken = false;
+        // Set to true when we attempted an equality fast-path lookup and the key
+        // was definitively absent from the map.  Used below to skip the O(N)
+        // for_each_entry scan for NSS compat trees: the NSS path handles the miss
+        // correctly regardless of whether cached entries exist, so the full scan
+        // would waste time and hold the map read-lock longer than necessary.
+        let mut eq_key_absent = false;
         if let Some((attr_lc, val)) = unsafe { extract_equality(filter_raw) } {
             let nrdn_candidate = format!("{}={}", attr_lc, val);
             // Run the closure under the map read-lock; slapi_entry_dup is called
@@ -808,42 +814,58 @@ pub fn handle_pre_search(
                     Some((entry_copy, is_exact, in_scope, ndn_for_closest))
                 },
             );
-            if let Some(Some((entry_copy, is_exact, in_scope, ndn_for_closest))) = lookup {
-                fast_path_taken = true;
-                if is_exact {
-                    matched_exact = true;
+            match lookup {
+                None => {
+                    // Key definitively absent from map — no cached entry has this nrdn.
+                    eq_key_absent = true;
                 }
-                if in_scope {
-                    if !entry_copy.is_null() {
-                        if unsafe {
-                            ffi::slapi_filter_test(
-                                pb.as_mut_ptr(),
-                                entry_copy,
-                                filter_raw,
-                                check_access,
-                            )
-                        } == 0
-                        {
-                            unsafe {
-                                ffi::slapi_send_ldap_search_entry(
+                Some(None) => {
+                    // Key present but backend_data downcast failed; fall through to scan.
+                }
+                Some(Some((entry_copy, is_exact, in_scope, ndn_for_closest))) => {
+                    fast_path_taken = true;
+                    if is_exact {
+                        matched_exact = true;
+                    }
+                    if in_scope {
+                        if !entry_copy.is_null() {
+                            if unsafe {
+                                ffi::slapi_filter_test(
                                     pb.as_mut_ptr(),
                                     entry_copy,
-                                    ptr::null(),
-                                    attrs_raw.cast(),
-                                    i32::from(attrsonly),
-                                );
+                                    filter_raw,
+                                    check_access,
+                                )
+                            } == 0
+                            {
+                                unsafe {
+                                    ffi::slapi_send_ldap_search_entry(
+                                        pb.as_mut_ptr(),
+                                        entry_copy,
+                                        ptr::null(),
+                                        attrs_raw.cast(),
+                                        i32::from(attrsonly),
+                                    );
+                                }
+                                n_sent += 1;
                             }
-                            n_sent += 1;
+                            unsafe { ffi::slapi_entry_free(entry_copy) };
                         }
-                        unsafe { ffi::slapi_entry_free(entry_copy) };
+                    } else if !matched_exact && closest_match.is_none() {
+                        closest_match = ndn_for_closest;
                     }
-                } else if !matched_exact && closest_match.is_none() {
-                    closest_match = ndn_for_closest;
                 }
             }
         }
 
-        if !fast_path_taken {
+        // Skip the full O(N) scan when:
+        //   - the fast path already handled the request, OR
+        //   - we tried an equality fast-path, confirmed the key is absent, AND this
+        //     is an NSS compat tree — the NSS fallback below handles all lookup types
+        //     (by uid name, uid number, etc.) so the scan cannot produce a better result.
+        //     For non-NSS trees we still scan, since the filter may match on a non-key-0
+        //     attribute that would not appear in key_trees[0].
+        if !fast_path_taken && !(eq_key_absent && config.nsswitch != NsswitchMode::None) {
             map::for_each_entry(&config.group, &config.set, |_id, bd| {
                 let Some(synth) = bd.and_then(|b| b.downcast_ref::<SynthEntry>()) else {
                     return true;
