@@ -59,9 +59,11 @@ fn init_idmap() -> Option<IdmapHandle> {
         let sym = libc::dlsym(handle, c"sss_nss_getsidbyid".as_ptr());
         if sym.is_null() {
             libc::dlclose(handle);
+    // Cast through `*const ()` before transmuting to a fn pointer — the POSIX-correct
+    // two-step that avoids UB on architectures where data and fn pointers differ in size.
             return None;
         }
-        std::mem::transmute::<*mut c_void, FnGetSidById>(sym)
+        std::mem::transmute::<*const (), FnGetSidById>(sym.cast::<()>())
     };
 
     let get_orig_by_name = unsafe {
@@ -69,7 +71,7 @@ fn init_idmap() -> Option<IdmapHandle> {
         if sym.is_null() {
             None
         } else {
-            Some(std::mem::transmute::<*mut c_void, FnGetOrigByName>(sym))
+            Some(std::mem::transmute::<*const (), FnGetOrigByName>(sym.cast::<()>()))
         }
     };
 
