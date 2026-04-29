@@ -265,8 +265,8 @@ backend_shr_add_strlist(char ***strlist, const char *value)
 		p += (strlen(value) + 1);
 		ret[i] = NULL;
 		backend_shr_free_strlist(*strlist);
+		*strlist = ret;
 	}
-	*strlist = ret;
 }
 
 /* Set or unset the entry using information in the callback data. */
