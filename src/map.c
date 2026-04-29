@@ -221,6 +221,7 @@ map_data_find_map_entry(struct plugin_state *state,
 	char **key_ptrs;
 	unsigned int *key_lens;
 	unsigned int i;
+	memset(&entry_template, 0, sizeof(entry_template));
 	(void)state; /* reserved for future multi-instance support */
 	if ((map == NULL) || (map->entries == NULL)) {
 		return NULL;
