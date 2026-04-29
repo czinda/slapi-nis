@@ -83,6 +83,14 @@ pub enum PluginError {
     InvalidConfiguration = 1013,
 }
 
+impl std::fmt::Display for PluginError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{self:?}")
+    }
+}
+
+impl std::error::Error for PluginError {}
+
 /// LDAP result codes returned by internal search and modify operations.
 ///
 /// DS returns integer result codes; this enum covers the subset that the
