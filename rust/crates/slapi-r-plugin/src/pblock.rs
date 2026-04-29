@@ -243,6 +243,21 @@ impl PblockRef {
         self.get_value_i32(PblockType::SearchAttrsOnly).unwrap_or(0) != 0
     }
 
+    /// Return the raw `char **` attribute list from `SLAPI_SEARCH_ATTRS` (116).
+    ///
+    /// The returned pointer is valid for the lifetime of the pblock.  NULL means
+    /// "return all attributes" (the default when no attribute list was requested).
+    #[must_use]
+    pub unsafe fn get_search_attrs_raw(&self) -> *mut *mut libc::c_char {
+        let mut ptr: *mut *mut libc::c_char = std::ptr::null_mut();
+        slapi_pblock_get(
+            self.raw_pb,
+            116, // SLAPI_SEARCH_ATTRS
+            std::ptr::addr_of_mut!(ptr).cast::<libc::c_void>(),
+        );
+        ptr
+    }
+
     // ── private helpers ────────────────────────────────────────────────────
 
     /// Set a pblock slot that holds a `*const *const c_char` (null-terminated
