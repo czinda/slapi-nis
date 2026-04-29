@@ -25,11 +25,15 @@ struct SssNssKv {
 type FnGetSidById = unsafe extern "C" fn(id: c_uint, sid: *mut *mut c_char) -> c_int;
 type FnGetOrigByName =
     unsafe extern "C" fn(name: *const c_char, kv_list: *mut *mut c_void) -> c_int;
+type FnFreeKv = unsafe extern "C" fn(kv_list: *mut c_void);
 
 struct IdmapHandle {
     _lib: *mut c_void, // dlopen handle — kept alive for the lifetime of the process
     get_sid_by_id: FnGetSidById,
     get_orig_by_name: Option<FnGetOrigByName>,
+    /// `sss_nss_free_kv` frees both the key/value strings and the array itself.
+    /// Falls back to `libc::free` (array only) when the symbol is absent.
+    free_kv: Option<FnFreeKv>,
 }
 
 // SAFETY: the dlopen handle and function pointers are read-only after init.
@@ -55,12 +59,12 @@ fn init_idmap() -> Option<IdmapHandle> {
     }
 
     // SAFETY: we just opened the library; the handle is valid.
+    // Cast through `*const ()` before transmuting to a fn pointer — the POSIX-correct
+    // two-step that avoids UB on architectures where data and fn pointers differ in size.
     let get_sid_by_id = unsafe {
         let sym = libc::dlsym(handle, c"sss_nss_getsidbyid".as_ptr());
         if sym.is_null() {
             libc::dlclose(handle);
-    // Cast through `*const ()` before transmuting to a fn pointer — the POSIX-correct
-    // two-step that avoids UB on architectures where data and fn pointers differ in size.
             return None;
         }
         std::mem::transmute::<*const (), FnGetSidById>(sym.cast::<()>())
@@ -75,7 +79,16 @@ fn init_idmap() -> Option<IdmapHandle> {
         }
     };
 
-    Some(IdmapHandle { _lib: handle, get_sid_by_id, get_orig_by_name })
+    let free_kv = unsafe {
+        let sym = libc::dlsym(handle, c"sss_nss_free_kv".as_ptr());
+        if sym.is_null() {
+            None
+        } else {
+            Some(std::mem::transmute::<*const (), FnFreeKv>(sym.cast::<()>()))
+        }
+    };
+
+    Some(IdmapHandle { _lib: handle, get_sid_by_id, get_orig_by_name, free_kv })
 }
 
 fn get_idmap() -> Option<&'static IdmapHandle> {
@@ -160,8 +173,27 @@ pub fn get_orig_by_name(name: &str) -> Option<Vec<(String, String)>> {
         i += 1;
     }
 
-    // Free the kv_list returned by the library (library allocates it).
-    unsafe { libc::free(kv_list) };
+    // Free the kv_list.  `sss_nss_free_kv` frees both the key/value strings and
+    // the array.  When that symbol is absent, free each string individually and
+    // then free the array to avoid leaking the inner strings.
+    if let Some(free_kv_fn) = handle.free_kv {
+        unsafe { free_kv_fn(kv_list) };
+    } else {
+        let kv = kv_list.cast::<SssNssKv>();
+        let mut j = 0usize;
+        loop {
+            let entry = unsafe { &*kv.add(j) };
+            if entry.key.is_null() {
+                break;
+            }
+            unsafe { libc::free(entry.key.cast::<c_void>()) };
+            if !entry.value.is_null() {
+                unsafe { libc::free(entry.value.cast::<c_void>()) };
+            }
+            j += 1;
+        }
+        unsafe { libc::free(kv_list) };
+    }
 
     Some(result)
 }
