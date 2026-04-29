@@ -1154,17 +1154,18 @@ pub fn post_modify_update(
     let source_ndn = e_post.get_sdnref().to_dn_string();
     for config in configs {
         let was_in = crate::backend_shared::entry_in_set(pb, e_pre, config);
+        // Fast path: if was_in and no relevant attribute changed, skip without
+        // calling entry_in_set a second time.  The filter-relevant attributes
+        // (objectClass, etc.) are not in rel_attrs for typical configs, so
+        // if no rel_attr changed, was_in == now_in.
+        if config.skip_uninteresting_updates
+            && was_in
+            && no_rel_attr_changed(e_pre, e_post, &config.rel_attrs)
+        {
+            continue;
+        }
         let now_in = crate::backend_shared::entry_in_set(pb, e_post, config);
         if now_in {
-            // Skip re-synthesis when the modification does not touch any
-            // attribute that the compat formula uses (matching the C plugin's
-            // skip_uninteresting_updates optimisation).
-            if config.skip_uninteresting_updates
-                && was_in  // membership status unchanged
-                && no_rel_attr_changed(e_pre, e_post, &config.rel_attrs)
-            {
-                continue;
-            }
             set_entry_from(pb, e_post, config, plugin_id);
         } else if was_in {
             map::unset_entry(&config.group, &config.set, &source_ndn);

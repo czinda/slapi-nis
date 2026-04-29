@@ -81,6 +81,9 @@ pub struct SetConfig {
     pub bases: Vec<Sdn>,
     /// LDAP filter selecting source entries (always wrapped in parentheses).
     pub entry_filter: String,
+    /// Pre-compiled form of `entry_filter`.  Stored here so that hot paths
+    /// (post_modify, post_add, post_delete) avoid recompiling it on every call.
+    pub compiled_entry_filter: slapi_r_plugin::filter::SlapiFilter,
     /// Restrict update handling to entries under these subtrees (empty = all).
     pub restrict_subtrees: Vec<Sdn>,
     /// Subtrees whose entries are silently ignored.
@@ -500,6 +503,8 @@ pub fn read_set_config(
     let rel_attrs = extract_rel_attrs(&attribute_formats);
     let ref_attrs = extract_deref_ref_attrs(&attribute_formats);
     let inref_attrs = extract_referred_inref_attrs(&attribute_formats);
+    let compiled_entry_filter =
+        slapi_r_plugin::filter::SlapiFilter::compile(&entry_filter)?;
 
     Some(SetConfig {
         group: group_ndn,
@@ -507,6 +512,7 @@ pub fn read_set_config(
         container_dn,
         bases,
         entry_filter,
+        compiled_entry_filter,
         restrict_subtrees,
         ignore_subtrees,
         rdn_format,
@@ -559,6 +565,22 @@ fn entry_matches_base(
     filter.test(pb, entry)
 }
 
+/// Same as `entry_matches_base` but uses a pre-compiled filter to avoid
+/// repeated `slapi_str2filter` calls on the hot post-operation paths.
+fn entry_matches_base_compiled(
+    pb: &mut PblockRef,
+    entry: &EntryRef,
+    base: &Sdn,
+    scope: i32,
+    compiled_filter: &slapi_r_plugin::filter::SlapiFilter,
+) -> bool {
+    let entry_sdn = entry.get_sdnref();
+    if !sdn_in_scope(&entry_sdn, base, scope) {
+        return false;
+    }
+    compiled_filter.test(pb, entry)
+}
+
 /// Return `true` when `entry` falls within one of `config.bases` (subtree
 /// scope) and matches `config.entry_filter`, and is not excluded by the
 /// ignore or restrict subtree lists.
@@ -569,9 +591,16 @@ pub fn entry_in_set(pb: &mut PblockRef, entry: &EntryRef, config: &SetConfig) ->
 
     let entry_sdn = entry.get_sdnref();
 
-    // Must match at least one configured base.
+    // Must match at least one configured base — use the pre-compiled filter to
+    // avoid recompiling `entry_filter` on every post-operation hook invocation.
     let in_a_base = config.bases.iter().any(|base| {
-        entry_matches_base(pb, entry, &base.to_dn_string(), LDAP_SCOPE_SUBTREE, &config.entry_filter)
+        entry_matches_base_compiled(
+            pb,
+            entry,
+            base,
+            LDAP_SCOPE_SUBTREE,
+            &config.compiled_entry_filter,
+        )
     });
     if !in_a_base {
         return false;
