@@ -238,6 +238,11 @@ mod tests {
     }
 
     #[test]
+    fn map_pam_error_auth_err() {
+        assert_eq!(map_pam_error(PAM_AUTH_ERR), LDAP_INVALID_CREDENTIALS);
+    }
+
+    #[test]
     fn map_pam_error_perm_denied() {
         assert_eq!(map_pam_error(PAM_PERM_DENIED), LDAP_UNWILLING_TO_PERFORM);
     }
@@ -257,8 +262,3 @@ mod tests {
         assert_eq!(map_pam_error(99), LDAP_OPERATIONS_ERROR);
     }
 }
-    #[test]
-    fn map_pam_error_auth_err() {
-        assert_eq!(map_pam_error(PAM_AUTH_ERR), LDAP_INVALID_CREDENTIALS);
-    }
-
