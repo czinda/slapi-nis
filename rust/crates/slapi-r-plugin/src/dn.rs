@@ -191,12 +191,31 @@ impl SdnRef {
     ///
     /// Calls `slapi_sdn_get_dn` to obtain the DN character pointer, then
     /// converts it to an owned `String` (replacing invalid UTF-8 with the
-    /// replacement character via `to_string_lossy`).
+    /// replacement character via `to_string_lossy`).  Returns an empty string
+    /// when the SDN has no DN set (`slapi_sdn_get_dn` returned NULL).
     #[must_use]
     pub fn to_dn_string(&self) -> String {
         let dn_raw = unsafe { slapi_sdn_get_dn(self.raw_sdn) };
+        if dn_raw.is_null() {
+            return String::new();
+        }
         let dn_cstr = unsafe { CStr::from_ptr(dn_raw) };
         dn_cstr.to_string_lossy().to_string()
+    }
+
+    /// Return the normalized DN (NDN) as a `String`.
+    ///
+    /// Calls `slapi_sdn_get_ndn`, which returns the canonicalised lowercase form
+    /// used for matching.  Use this wherever the C plugin called `get_ndn`, e.g.
+    /// when building container DNs stored in the map cache.
+    #[must_use]
+    pub fn to_ndn_string(&self) -> String {
+        let ndn_raw = unsafe { ffi::slapi_sdn_get_ndn(self.raw_sdn) };
+        if ndn_raw.is_null() {
+            return String::new();
+        }
+        let ndn_cstr = unsafe { CStr::from_ptr(ndn_raw) };
+        ndn_cstr.to_string_lossy().to_string()
     }
 
     /// Return the raw `*const Slapi_DN` pointer.
