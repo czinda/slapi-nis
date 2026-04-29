@@ -102,6 +102,21 @@ pub struct SetConfig {
     /// When `true`, skip map-entry recomputation for modifications that do not
     /// touch any attribute referenced by this container's format templates.
     pub skip_uninteresting_updates: bool,
+    /// All attributes referenced anywhere in format templates (first AND second
+    /// arguments of `deref*`, direct `%{attr}` lookups, etc.).  Used by the
+    /// `skip_uninteresting_updates` check: if the modified entry's pre/post
+    /// differ only on attributes NOT in this set, the compat entry is unchanged
+    /// and re-synthesis can be skipped.
+    pub rel_attrs: Vec<String>,
+    /// DN-reference attributes extracted from format templates: the first
+    /// argument of every `deref`, `deref_f`, `deref_r`, or `deref_rf` call.
+    /// Used to build search filters when a non-source entry is modified.
+    pub ref_attrs: Vec<String>,
+    /// Reverse-reference attributes from `%referred(set, ref_attr, ...)` calls.
+    /// These are attributes on NON-SOURCE entries that point TO source entries.
+    /// When a non-source entry is modified, its values for these attributes are
+    /// DNs of source entries that need to be re-synthesized.
+    pub inref_attrs: Vec<String>,
 }
 
 // ─── Config-entry reading helpers ─────────────────────────────────────────────
@@ -149,6 +164,239 @@ fn read_sdnlist(entry: &EntryRef, attr: &str) -> Vec<Sdn> {
         .into_iter()
         .filter_map(|s| Sdn::try_from(s.as_str()).ok())
         .collect()
+}
+
+/// Scan format template strings and extract the first argument of every
+/// `deref`, `deref_f`, `deref_r`, or `deref_rf` call.  These are LDAP
+/// attribute names that source entries use to hold DN references to other
+/// entries; when those referenced entries change, the referencing source
+/// entries need to be re-synthesized.
+///
+/// Handles nested escaping (e.g. `\\"memberHosts\\"` inside a `collect()`
+/// argument) by skipping all non-alphanumeric characters before the attr name.
+fn extract_deref_ref_attrs(templates: &[String]) -> Vec<String> {
+    let mut attrs: Vec<String> = Vec::new();
+    for template in templates {
+        let bytes = template.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            // Scan for "deref" — the common prefix of all deref variants.
+            if bytes[i..].starts_with(b"deref") {
+                i += 5; // past "deref"
+                // Skip optional suffix letters/underscores (_r, _f, _rf, _fr).
+                while i < bytes.len()
+                    && (bytes[i] == b'_' || bytes[i].is_ascii_alphabetic())
+                {
+                    i += 1;
+                }
+                // Should now be at '(' or '{'.
+                if i < bytes.len() && (bytes[i] == b'(' || bytes[i] == b'{') {
+                    i += 1;
+                    // Skip non-alphanumeric prefix chars (quotes, backslashes, spaces).
+                    while i < bytes.len()
+                        && !bytes[i].is_ascii_alphanumeric()
+                        && bytes[i] != b'-'
+                    {
+                        i += 1;
+                    }
+                    // Read the attribute name (alphanumeric and hyphens only).
+                    let start = i;
+                    while i < bytes.len()
+                        && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'-')
+                    {
+                        i += 1;
+                    }
+                    if i > start {
+                        if let Ok(attr) = std::str::from_utf8(&bytes[start..i]) {
+                            if !attr.is_empty() && !attrs.iter().any(|a| a == attr) {
+                                attrs.push(attr.to_owned());
+                            }
+                        }
+                    }
+                }
+            } else {
+                i += 1;
+            }
+        }
+    }
+    attrs
+}
+
+/// Extract the `ref_attr` (second argument) from `%referred(set, ref_attr, ...)`
+/// and `%referred_r(set, ref_attr, ...)` calls in format templates.
+///
+/// These are attributes on NON-SOURCE entries that point back to source entries.
+/// Used to detect when a non-source entry's modification requires re-synthesizing
+/// source entries.
+fn extract_referred_inref_attrs(templates: &[String]) -> Vec<String> {
+    let mut attrs: Vec<String> = Vec::new();
+    for template in templates {
+        let bytes = template.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            // Scan for "referred" — both "referred(" and "referred_r(".
+            if bytes[i..].starts_with(b"referred") {
+                i += 8; // past "referred"
+                // Skip optional suffix "_r".
+                while i < bytes.len()
+                    && (bytes[i] == b'_' || bytes[i].is_ascii_alphabetic())
+                {
+                    i += 1;
+                }
+                // Should now be at '(' or '{'.
+                if i < bytes.len() && (bytes[i] == b'(' || bytes[i] == b'{') {
+                    i += 1;
+                    // Skip the first argument (set name): find the next quoted arg.
+                    // First arg is a quoted string: skip to closing '"'.
+                    if i < bytes.len() && bytes[i] == b'"' {
+                        i += 1;
+                        while i < bytes.len() && bytes[i] != b'"' {
+                            if bytes[i] == b'\\' { i += 1; }
+                            i += 1;
+                        }
+                        if i < bytes.len() { i += 1; } // skip closing '"'
+                    }
+                    // Skip separator chars (comma, space).
+                    while i < bytes.len() && (bytes[i] == b',' || bytes[i] == b' ') {
+                        i += 1;
+                    }
+                    // Second arg is the ref_attr: a quoted string.
+                    if i < bytes.len() && bytes[i] == b'"' {
+                        i += 1; // skip opening '"'
+                        let start = i;
+                        while i < bytes.len() && bytes[i] != b'"' {
+                            if bytes[i] == b'\\' { i += 1; }
+                            i += 1;
+                        }
+                        if i > start {
+                            if let Ok(attr) = std::str::from_utf8(&bytes[start..i]) {
+                                let attr_lc = attr.to_ascii_lowercase();
+                                if !attr_lc.is_empty()
+                                    && !attrs.iter().any(|a: &String| a.eq_ignore_ascii_case(&attr_lc))
+                                {
+                                    attrs.push(attr.to_owned());
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                i += 1;
+            }
+        }
+    }
+    attrs
+}
+
+/// Extract all attribute names referenced in format templates.
+///
+/// Matches the C plugin's `rel_attrs` list: any attribute that, if changed on a
+/// source entry, would alter the result of the format expansion.  Used by the
+/// `skip_uninteresting_updates` optimisation.
+///
+/// Collected patterns (case-insensitive function names):
+/// * `%{attr}` / `${attr}` — direct attribute lookup
+/// * `%deref*(ref_attr, target_attr, …)` — both ref_attr and target_attr
+/// * `%collect(attr, …)` / `%link(attr, …)` / `%merge(attr, …)` — first arg
+/// * `%referred*(set, ref_attr, …)` — ref_attr (the inref back-pointer)
+fn extract_rel_attrs(templates: &[String]) -> Vec<String> {
+    let mut attrs: Vec<String> = Vec::new();
+    let push = |attrs: &mut Vec<String>, attr: &str| {
+        if !attr.is_empty() && !attrs.iter().any(|a: &String| a.eq_ignore_ascii_case(attr)) {
+            attrs.push(attr.to_owned());
+        }
+    };
+
+    // Helper: skip non-alphanumeric / non-hyphen prefix bytes and read an attr name.
+    fn read_attr(bytes: &[u8], i: &mut usize) {
+        while *i < bytes.len() && !bytes[*i].is_ascii_alphanumeric() && bytes[*i] != b'-' {
+            *i += 1;
+        }
+    }
+    fn collect_attr<'a>(bytes: &'a [u8], i: &mut usize) -> &'a [u8] {
+        let start = *i;
+        while *i < bytes.len() && (bytes[*i].is_ascii_alphanumeric() || bytes[*i] == b'-') {
+            *i += 1;
+        }
+        &bytes[start..*i]
+    }
+    fn skip_to_next_arg(bytes: &[u8], i: &mut usize) {
+        // Skip past comma+whitespace to the next argument.
+        while *i < bytes.len() && (bytes[*i] == b',' || bytes[*i] == b' ') {
+            *i += 1;
+        }
+        // Skip a leading '"' or '\'' quote if present.
+        if *i < bytes.len() && (bytes[*i] == b'"' || bytes[*i] == b'\'') {
+            let q = bytes[*i];
+            *i += 1;
+            while *i < bytes.len() && bytes[*i] != q {
+                if bytes[*i] == b'\\' { *i += 1; }
+                *i += 1;
+            }
+            if *i < bytes.len() { *i += 1; } // closing quote
+        }
+    }
+
+    for template in templates {
+        let bytes = template.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            // Direct `%{attr}` or `${attr}` reference.
+            if (bytes[i] == b'%' || bytes[i] == b'$') && i + 1 < bytes.len() && bytes[i + 1] == b'{' {
+                i += 2;
+                read_attr(bytes, &mut i);
+                let attr = collect_attr(bytes, &mut i);
+                if let Ok(s) = std::str::from_utf8(attr) { push(&mut attrs, s); }
+                continue;
+            }
+
+            // Function calls starting with '%'.
+            if bytes[i] == b'%' {
+                i += 1;
+                // Read the function name.
+                let fn_start = i;
+                while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                    i += 1;
+                }
+                let fn_name = std::str::from_utf8(&bytes[fn_start..i]).unwrap_or("");
+                if i < bytes.len() && (bytes[i] == b'(' || bytes[i] == b'{') {
+                    i += 1;
+
+                    let fn_lower = fn_name.to_lowercase();
+                    if fn_lower.starts_with("deref") {
+                        // Extract first arg (ref_attr) and second arg (target_attr).
+                        read_attr(bytes, &mut i);
+                        let a1 = collect_attr(bytes, &mut i);
+                        if let Ok(s) = std::str::from_utf8(a1) { push(&mut attrs, s); }
+                        // Skip to second arg.
+                        while i < bytes.len() && !bytes[i].is_ascii_alphanumeric() && bytes[i] != b'-' {
+                            if bytes[i] == b')' || bytes[i] == b'}' { break; }
+                            i += 1;
+                        }
+                        let a2 = collect_attr(bytes, &mut i);
+                        if let Ok(s) = std::str::from_utf8(a2) { push(&mut attrs, s); }
+                    } else if fn_lower.starts_with("referred") {
+                        // Skip the first arg (set name, a quoted string), then read ref_attr.
+                        skip_to_next_arg(bytes, &mut i); // skip set name (quoted)
+                        // Now skip past the comma to ref_attr.
+                        while i < bytes.len() && (bytes[i] == b',' || bytes[i] == b' ') { i += 1; }
+                        read_attr(bytes, &mut i);
+                        let a = collect_attr(bytes, &mut i);
+                        if let Ok(s) = std::str::from_utf8(a) { push(&mut attrs, s); }
+                    } else if matches!(fn_lower.as_str(), "collect" | "link" | "merge") {
+                        // First arg is the attribute name.
+                        read_attr(bytes, &mut i);
+                        let a = collect_attr(bytes, &mut i);
+                        if let Ok(s) = std::str::from_utf8(a) { push(&mut attrs, s); }
+                    }
+                }
+                continue;
+            }
+
+            i += 1;
+        }
+    }
+    attrs
 }
 
 /// Search each DN in `restrict_subtrees` for an entry with
@@ -210,15 +458,20 @@ pub fn read_set_config(
     let attribute_formats = entry.get_attr_strings(ATTR_ATTRIBUTE);
     let check_access = read_boolean(entry, ATTR_ACCESS, true);
 
-    // Normalize group DN.
+    // Normalize group DN (matches C plugin's slapi_sdn_get_ndn usage at back-sch.c:211,235).
     let parsed_group = Sdn::try_from(group).ok()?;
-    let group_ndn = parsed_group.to_dn_string();
+    let group_ndn = parsed_group.to_ndn_string();
 
     // Container DN: "<set>,<group>" or just "<group>" when set is empty.
+    // Normalize the full DN so that e.g. "cn=Groups" becomes "cn=groups",
+    // matching the C plugin's slapi_sdn_get_ndn usage for the container path.
     let container_dn = if set.is_empty() {
         group_ndn.clone()
     } else {
-        format!("{set},{group_ndn}")
+        let raw = format!("{set},{group_ndn}");
+        Sdn::try_from(raw.as_str())
+            .map(|s| s.to_ndn_string())
+            .unwrap_or(raw)
     };
 
     let nsswitch = match entry.get_attr_charptr(ATTR_NSSWITCH).as_deref() {
@@ -244,6 +497,9 @@ pub fn read_set_config(
     .map_or(true, |v| v.is_empty() || v == "0");
 
     let associated_domain = find_associated_domain(&restrict_subtrees, plugin_id);
+    let rel_attrs = extract_rel_attrs(&attribute_formats);
+    let ref_attrs = extract_deref_ref_attrs(&attribute_formats);
+    let inref_attrs = extract_referred_inref_attrs(&attribute_formats);
 
     Some(SetConfig {
         group: group_ndn,
@@ -260,6 +516,9 @@ pub fn read_set_config(
         nsswitch_min_id,
         associated_domain,
         skip_uninteresting_updates,
+        rel_attrs,
+        ref_attrs,
+        inref_attrs,
     })
 }
 
