@@ -115,10 +115,13 @@ xmemdup(char *region, unsigned int size)
 		return NULL;
 	}
 	ret = malloc(size + 1);
-	if (ret != NULL) {
-		memcpy(ret, region, size);
-		ret[size] = '\0';
+	if (ret == NULL) {
+		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+		                "xmemdup: malloc(%u) failed\n", size + 1);
+		return NULL;
 	}
+	memcpy(ret, region, size);
+	ret[size] = '\0';
 	return ret;
 }
 
