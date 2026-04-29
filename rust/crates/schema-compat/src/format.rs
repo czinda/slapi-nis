@@ -3,7 +3,6 @@
 // 389-ds Schema Compatibility plugin.
 //
 // The format language is described in detail in the module-level comment below.
-#![allow(clippy::pedantic)]
 
 //! Format-string expansion for the Schema Compatibility plugin.
 //!
@@ -15,6 +14,7 @@
 //! - [`format_get_data_set`] — expand, return all results.
 //! - [`escape_for_filter`] — RFC 4515 escape helper.
 //! - [`build_dn`]          — build a hex-encoded RDN + container DN.
+use slapi_r_plugin::ffi;
 
 use slapi_r_plugin::prelude::*;
 use slapi_r_plugin::{log_error_ext, log_error_fn};
@@ -108,23 +108,6 @@ pub fn build_dn(attribute: &str, value: &str, container: &str) -> Option<String>
     }
     let hex_str = String::from_utf8(hex_val).ok()?;
 
-    extern "C" {
-        fn slapi_rdn_new() -> *mut libc::c_void;
-        fn slapi_rdn_add(
-            rdn: *mut libc::c_void,
-            type_: *const libc::c_char,
-            val: *const libc::c_char,
-        ) -> libc::c_int;
-        fn slapi_rdn_free(rdn: *mut *mut libc::c_void);
-        fn slapi_sdn_new_dn_byval(dn: *const libc::c_char) -> *mut libc::c_void;
-        fn slapi_sdn_add_rdn(
-            sdn: *mut libc::c_void,
-            rdn: *mut libc::c_void,
-        ) -> *mut libc::c_void;
-        fn slapi_sdn_get_ndn(sdn: *const libc::c_void) -> *const libc::c_char;
-        fn slapi_sdn_free(sdn: *mut *mut libc::c_void);
-    }
-
     let c_attr = CString::new(attribute).ok()?;
     let c_val = CString::new(hex_str.as_str()).ok()?;
     let c_container = CString::new(container).ok()?;
@@ -132,25 +115,25 @@ pub fn build_dn(attribute: &str, value: &str, container: &str) -> Option<String>
     // SAFETY: all CStrings are valid; SLAPI functions are called with valid
     // pointers.  We free every allocation before returning.
     unsafe {
-        let rdn = slapi_rdn_new();
+        let rdn = ffi::slapi_rdn_new();
         if rdn.is_null() {
             return None;
         }
-        let rc = slapi_rdn_add(rdn, c_attr.as_ptr(), c_val.as_ptr());
+        let rc = ffi::slapi_rdn_add(rdn, c_attr.as_ptr(), c_val.as_ptr());
         if rc != 1 {
             let mut rp = rdn;
-            slapi_rdn_free(&mut rp);
+            ffi::slapi_rdn_free(&mut rp);
             return None;
         }
-        let sdn = slapi_sdn_new_dn_byval(c_container.as_ptr());
+        let sdn = ffi::slapi_sdn_new_dn_byval(c_container.as_ptr());
         if sdn.is_null() {
             let mut rp = rdn;
-            slapi_rdn_free(&mut rp);
+            ffi::slapi_rdn_free(&mut rp);
             return None;
         }
         // slapi_sdn_add_rdn returns the same sdn (ownership stays with sdn).
-        slapi_sdn_add_rdn(sdn, rdn);
-        let ndn_ptr = slapi_sdn_get_ndn(sdn);
+        ffi::slapi_sdn_add_rdn(sdn, rdn);
+        let ndn_ptr = ffi::slapi_sdn_get_ndn(sdn);
         let result = if ndn_ptr.is_null() {
             None
         } else {
@@ -160,9 +143,9 @@ pub fn build_dn(attribute: &str, value: &str, container: &str) -> Option<String>
                 .map(str::to_owned)
         };
         let mut sp = sdn;
-        slapi_sdn_free(&mut sp);
+        ffi::slapi_sdn_free(&mut sp);
         let mut rp = rdn;
-        slapi_rdn_free(&mut rp);
+        ffi::slapi_rdn_free(&mut rp);
         result
     }
 }
@@ -1092,8 +1075,12 @@ fn fn_internal_sequence_number(
     _ctx: &mut FormatCtx<'_>,
     _args: &[String],
 ) -> Result<Vec<Segment>, ExpandError> {
-    log_error_fn!(ErrorLevel::Plugin, "format_internal_sequence_number", "stub — not implemented");
-    Err(ExpandError::NoValue)
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static SEQUENCE: AtomicU32 = AtomicU32::new(0);
+    let n = SEQUENCE.fetch_add(1, Ordering::Relaxed) + 1;
+    // Must be Literal, not Choice: a single-element Choice causes
+    // format_get_data to return None and silently drop the expansion.
+    Ok(vec![Segment::Literal(n.to_string())])
 }
 
 fn fn_dribble_merge(
