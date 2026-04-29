@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
-# bench.sh — LDAP load benchmark for the Rust schema-compat plugin.
+# bench.sh — LDAP load benchmark for the schema-compat plugin.
 #
-# Builds the Rust plugin, starts a 389-ds instance, generates a configurable
-# LDAP dataset, then runs three groups of concurrent C clients:
+# Builds the Rust plugin (or uses the pre-built C plugin), starts a 389-ds
+# instance, generates a configurable LDAP dataset, then runs concurrent C
+# clients in one or more modes:
 #
-#   update-read    write + read against the source tree
-#   read-source    read-only against the source tree
-#   read-compat    read-only against the schema-compat compat tree
+#   update-read      write + read against the source tree
+#   read-source      read-only against the source tree
+#   read-compat      read-only against the LDAP-backed compat tree
+#   read-nss-compat  read-only against the NSS-backed compat tree
 #
 # Usage:
 #   bash bench.sh [options]
@@ -18,10 +20,13 @@
 #     --update-clients N   update+read client count            (default 4)
 #     --source-readers N   source-tree reader count            (default 4)
 #     --compat-readers N   compat-tree reader count            (default 4)
+#     --nss-readers N      NSS-backed compat-tree reader count (default 0)
 #     --duration SECS      how long to run clients             (default 30)
+#     --c-plugin           use the C plugin instead of building Rust
 #
 # Environment:
-#   CARGO_FLAGS=--release  build the release plugin instead of debug
+#   CARGO_FLAGS=--release  build the release Rust plugin instead of debug
+#   PLUGIN_SO=PATH         use a specific plugin .so (skips build entirely)
 
 set -euo pipefail
 LC_ALL=C
@@ -51,6 +56,7 @@ SOURCE_READERS=4
 COMPAT_READERS=4
 NSS_READERS=0
 DURATION=30
+USE_C_PLUGIN=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -62,6 +68,7 @@ while [[ $# -gt 0 ]]; do
         --compat-readers)  COMPAT_READERS="$2";  shift ;;
         --nss-readers)     NSS_READERS="$2";     shift ;;
         --duration)        DURATION="$2";        shift ;;
+        --c-plugin)        USE_C_PLUGIN=1 ;;
         *) echo "ERROR: Unknown flag: $1" >&2; exit 1 ;;
     esac
     shift
@@ -80,17 +87,36 @@ need ldapadd
 need ldapsearch
 need gcc
 need python3
-need cargo
+
+C_PLUGIN_SO="$REPO_ROOT/src/.libs/schemacompat-plugin.so"
+
+if [[ -n "${PLUGIN_SO:-}" ]]; then
+    : # explicit override — cargo not needed
+elif [[ "$USE_C_PLUGIN" -eq 1 ]]; then
+    : # --c-plugin — cargo not needed
+else
+    need cargo
+fi
 
 SLAPD="$(command -v ns-slapd)"
 export SLAPD
 
-# ── Build Rust plugin (skipped if PLUGIN_SO is already set) ──────────────────
-# To benchmark the C plugin: PLUGIN_SO=/path/to/schemacompat-plugin.so bash bench.sh
+# ── Select / build plugin ─────────────────────────────────────────────────────
 
 if [[ -n "${PLUGIN_SO:-}" ]]; then
     echo "Using pre-built plugin: $PLUGIN_SO"
     [[ -f "$PLUGIN_SO" ]] || die "Plugin not found: $PLUGIN_SO"
+elif [[ "$USE_C_PLUGIN" -eq 1 ]]; then
+    if [[ ! -f "$C_PLUGIN_SO" ]]; then
+        echo "Building C plugin..."
+        need make
+        (cd "$REPO_ROOT" && \
+            { [[ -f Makefile ]] || ./autogen.sh && ./configure; } && \
+            make -C src schemacompat-plugin.la -j"$(nproc)") \
+            || die "C plugin build failed — run ./configure in $REPO_ROOT first"
+    fi
+    PLUGIN_SO="$C_PLUGIN_SO"
+    echo "Using C plugin: $PLUGIN_SO"
 else
     echo "Building Rust plugin..."
     (cd "$RUST_DIR" && cargo build ${CARGO_FLAGS:-})
@@ -517,6 +543,7 @@ PYEOF
 
 echo ""
 echo "=== Benchmark Results ========================================="
+echo "Plugin:    $(basename "$PLUGIN_SO")"
 echo "Duration:  ${DURATION} s"
 echo "Dataset:   ${USERS} users  ${NGROUPS} groups  ${MEMBERS} members/group"
 echo ""
