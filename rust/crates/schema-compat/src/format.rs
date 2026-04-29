@@ -14,8 +14,8 @@
 //! - [`format_get_data_set`] — expand, return all results.
 //! - [`escape_for_filter`] — RFC 4515 escape helper.
 //! - [`build_dn`]          — build a hex-encoded RDN + container DN.
-use slapi_r_plugin::ffi;
 
+use slapi_r_plugin::ffi;
 use slapi_r_plugin::prelude::*;
 use slapi_r_plugin::{log_error_ext, log_error_fn};
 use slapi_r_plugin::search::Search;
@@ -36,6 +36,10 @@ pub struct FormatCtx<'a> {
     pub restrict_subtrees: &'a [Sdn],
     pub ignore_subtrees:   &'a [Sdn],
     pub plugin_id:         PluginIdRef,
+    /// LDAP search bases configured for this compat set (schema-compat-search-base).
+    /// Used by `referred` and `referred_r` to locate source entries that point back
+    /// at the current entry.
+    pub bases:             &'a [Sdn],
 }
 
 // ── Internal segment representation ──────────────────────────────────────────
@@ -62,9 +66,18 @@ enum ExpandError {
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
-/// Expand `fmt` and return the first result, or `None` on failure.
+/// Expand `fmt` and return the single result, or `None` on failure.
+///
+/// Matches the C `format_get_data` behaviour: passes `outbuf_choices=NULL` to the
+/// expansion engine, which means `format_single` returns an empty berval (and
+/// fails) whenever an attribute has more than one value.  If any segment resolves
+/// to a multi-valued `Choice`, we return `None` — callers that want all values
+/// must use `format_get_data_set`.
 pub fn format_get_data(ctx: &mut FormatCtx<'_>, fmt: &str) -> Option<String> {
     let segments = expand(ctx, fmt).ok()?;
+    if segments.iter().any(|s| matches!(s, Segment::Choice(_))) {
+        return None;
+    }
     Some(segments_first(&segments))
 }
 
@@ -74,6 +87,36 @@ pub fn format_get_data_set(ctx: &mut FormatCtx<'_>, fmt: &str) -> Vec<String> {
         Ok(segments) => segments_all(&segments),
         Err(_) => vec![],
     }
+}
+
+/// Escape a string for use as an LDAP RDN value (RFC 4514, minimal escaping).
+///
+/// Only the characters that must always be escaped are hex-encoded (using
+/// uppercase hex): NUL, `\`, `"`, `+`, `,`, `;`, `<`, `>`, `=`.  A leading
+/// `#` and leading/trailing spaces are also hex-encoded.  Internal spaces are
+/// kept as literals — this matches the display form used by `ldapsearch`.
+pub fn escape_rdn_value(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut out = String::with_capacity(value.len() + 16);
+
+    let hex = |out: &mut String, b: u8| {
+        out.push('\\');
+        out.push(char::from_digit(u32::from(b >> 4), 16).unwrap_or('0').to_ascii_uppercase());
+        out.push(char::from_digit(u32::from(b & 0xf), 16).unwrap_or('0').to_ascii_uppercase());
+    };
+
+    for (i, &b) in bytes.iter().enumerate() {
+        let must_escape =
+            matches!(b, 0x00 | b'\\' | b'"' | b'+' | b',' | b';' | b'<' | b'>' | b'=');
+        let positional_escape =
+            (b == b'#' && i == 0) || (b == b' ' && (i == 0 || i == bytes.len() - 1));
+        if must_escape || positional_escape {
+            hex(&mut out, b);
+        } else {
+            out.push(b as char);
+        }
+    }
+    out
 }
 
 /// Escape a string for use as an LDAP filter value (RFC 4515).
@@ -196,6 +239,23 @@ fn segments_all(segs: &[Segment]) -> Vec<String> {
         }
     }
     results
+}
+
+// ── Subtree location check ────────────────────────────────────────────────────
+
+/// Return `true` if `dn_sdn` should be excluded from deref traversal.
+///
+/// Excluded when:
+/// - `restrict_subtrees` is non-empty and `dn_sdn` is not within any of them, OR
+/// - `dn_sdn` falls within any entry of `ignore_subtrees`.
+fn is_dn_excluded(dn_sdn: &Sdn, restrict_subtrees: &[Sdn], ignore_subtrees: &[Sdn]) -> bool {
+    if !restrict_subtrees.is_empty() {
+        let in_restrict = restrict_subtrees.iter().any(|s| dn_sdn.is_below_suffix(&**s));
+        if !in_restrict {
+            return true;
+        }
+    }
+    ignore_subtrees.iter().any(|s| dn_sdn.is_below_suffix(&**s))
 }
 
 // ── Disallowed-character check ────────────────────────────────────────────────
@@ -696,8 +756,12 @@ fn fn_ifeq(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, Exp
     // Expand val_expr to get comparison candidates.
     let candidates = format_get_data_set(ctx, val_expr);
     // Check whether any candidate matches the attribute value.
+    // C plugin uses slapi_vattr_value_compare with case-insensitive matching rules,
+    // so we use eq_ignore_ascii_case here.
     let attr_vals = get_attr_filtered(ctx, attr_name);
-    let matched = candidates.iter().any(|c| attr_vals.iter().any(|a| a == c));
+    let matched = candidates
+        .iter()
+        .any(|c| attr_vals.iter().any(|a| a.eq_ignore_ascii_case(c)));
     let branch = if matched { true_expr } else { false_expr };
     expand(ctx, branch)
 }
@@ -938,16 +1002,22 @@ fn fn_deref(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, Ex
     let mut results: Vec<String> = Vec::new();
     for dn_str in dns {
         if let Ok(sdn) = Sdn::try_from(dn_str.as_str()) {
+            if is_dn_excluded(&sdn, ctx.restrict_subtrees, ctx.ignore_subtrees) {
+                continue;
+            }
             let target = target_attr.clone();
-            let _ = Search::for_each(
+            if let Err(e) = Search::for_each(
                 &sdn,
                 SearchScope::Base,
                 "(objectClass=*)",
                 ctx.plugin_id,
-                |e| {
-                    results.extend(e.get_attr_strings(&target));
+                |entry| {
+                    results.extend(entry.get_attr_strings(&target));
                 },
-            );
+            ) {
+                log_error_fn!(ErrorLevel::Error, "format_deref",
+                    "search failed base={} attr={}: {:?}", dn_str, target_attr, e);
+            }
         }
     }
     if results.is_empty() {
@@ -973,16 +1043,22 @@ fn fn_deref_f(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, 
     let mut results: Vec<String> = Vec::new();
     for dn_str in dns {
         if let Ok(sdn) = Sdn::try_from(dn_str.as_str()) {
+            if is_dn_excluded(&sdn, ctx.restrict_subtrees, ctx.ignore_subtrees) {
+                continue;
+            }
             let ta = target_attr.clone();
-            let _ = Search::for_each(
+            if let Err(e) = Search::for_each(
                 &sdn,
                 SearchScope::Base,
                 filter.as_str(),
                 ctx.plugin_id,
-                |e| {
-                    results.extend(e.get_attr_strings(&ta));
+                |entry| {
+                    results.extend(entry.get_attr_strings(&ta));
                 },
-            );
+            ) {
+                log_error_fn!(ErrorLevel::Error, "format_deref_f",
+                    "search failed base={} filter={}: {:?}", dn_str, filter, e);
+            }
         }
     }
     if results.is_empty() {
@@ -995,42 +1071,360 @@ fn fn_deref_f(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, 
     }
 }
 
+/// `deref_r("attr1", "attr2", ..., "attrN")` — recursive multi-hop deref.
+///
+/// Starting from the current entry, BFS-follows `attr1` links recursively
+/// (expanding any newly found entries at the same hop level), then `attr2`,
+/// …, and finally collects `attrN` values from the last-hop entries.
+///
+/// With two args this is equivalent to recursively following `attr1` then
+/// reading `attr2` — i.e. it handles transitive group membership.
+fn fn_deref_r(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, ExpandError> {
+    if args.len() < 2 {
+        log_error_fn!(ErrorLevel::Plugin, "format_deref_r", "requires at least 2 arguments");
+        return Err(ExpandError::Invalid);
+    }
+
+    let n_links = args.len();
+    let start_dn = ctx.entry.get_sdnref().to_dn_string();
+
+    // BFS queue of DNs to examine at the current link phase.
+    let mut current: Vec<String> = vec![start_dn.clone()];
+    // visited tracks every DN ever enqueued (normalised) to prevent cycles.
+    let mut visited: std::collections::HashSet<String> =
+        std::collections::HashSet::new();
+    visited.insert(start_dn.to_ascii_lowercase());
+
+    let mut results: Vec<String> = Vec::new();
+
+    for i in 0..n_links {
+        let attr = &args[i];
+        let is_last = i == n_links - 1;
+        // `next` accumulates entries discovered in this phase for the next phase.
+        let mut next: Vec<String> = Vec::new();
+
+        // Walk `current`, which may grow during iteration (BFS expansion within
+        // this phase — matches the C format_deref_rx behaviour where `these`
+        // grows as new entries are discovered while following intermediate links).
+        let mut j = 0;
+        while j < current.len() {
+            let dn_str = current[j].clone();
+            j += 1;
+
+            if let Ok(sdn) = Sdn::try_from(dn_str.as_str()) {
+                if is_dn_excluded(&sdn, ctx.restrict_subtrees, ctx.ignore_subtrees) {
+                    continue;
+                }
+                let ta = attr.clone();
+                let mut values: Vec<String> = Vec::new();
+                if let Err(e) = Search::for_each(
+                    &sdn,
+                    SearchScope::Base,
+                    "(objectClass=*)",
+                    ctx.plugin_id,
+                    |entry| {
+                        values.extend(entry.get_attr_strings(&ta));
+                    },
+                ) {
+                    log_error_fn!(ErrorLevel::Error, "format_deref_r",
+                        "search failed base={} attr={}: {:?}", dn_str, ta, e);
+                }
+
+                if is_last {
+                    results.extend(values);
+                } else {
+                    for new_dn in values {
+                        if let Ok(new_sdn) = Sdn::try_from(new_dn.as_str()) {
+                            if is_dn_excluded(&new_sdn, ctx.restrict_subtrees, ctx.ignore_subtrees) {
+                                continue;
+                            }
+                        }
+                        let norm = new_dn.to_ascii_lowercase();
+                        if visited.insert(norm) {
+                            // Add to current (recursive expansion at this
+                            // phase) AND to next (to carry into next phase).
+                            current.push(new_dn.clone());
+                            next.push(new_dn);
+                        }
+                    }
+                }
+            }
+        }
+
+        if !is_last {
+            current = next;
+        }
+    }
+
+    if results.is_empty() {
+        return Err(ExpandError::NoValue);
+    }
+    if results.len() == 1 {
+        Ok(vec![Segment::Literal(results.into_iter().next().unwrap())])
+    } else {
+        Ok(vec![Segment::Choice(results)])
+    }
+}
+
+/// `deref_rf("attr1","filter1","attr2","filter2",...,"attrN")` — recursive
+/// deref with per-hop filters.
+///
+/// Like `deref_r` but with a filter between each pair of attributes.
+/// The argument pattern is `attr1, filter1, attr2, filter2, ..., attrN`
+/// (odd arg count ≥ 3).
+///
+/// The filter at position i (`args[i*2+1]`) is applied to the TARGET ENTRIES
+/// found by following `attrs[i]` — only target entries that match the filter
+/// are included in the next BFS wave.  It is NOT used as a filter to read
+/// attributes from the current entry; the source entry is always read with
+/// `(objectClass=*)`.
+fn fn_deref_rf(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, ExpandError> {
+    if args.len() < 3 || args.len() % 2 == 0 {
+        log_error_fn!(ErrorLevel::Plugin, "format_deref_rf",
+            "requires odd number of arguments >= 3");
+        return Err(ExpandError::Invalid);
+    }
+
+    let n_links = (args.len() + 1) / 2;
+    let start_dn = ctx.entry.get_sdnref().to_dn_string();
+
+    let mut current: Vec<String> = vec![start_dn.clone()];
+    let mut visited: std::collections::HashSet<String> =
+        std::collections::HashSet::new();
+    visited.insert(start_dn.to_ascii_lowercase());
+
+    let mut results: Vec<String> = Vec::new();
+
+    for i in 0..n_links {
+        let attr    = &args[i * 2];
+        // The filter at args[i*2+1] applies to TARGET entries found at hop i,
+        // deciding whether to include them in the next BFS wave.
+        let target_filter = if i < n_links - 1 { args[i * 2 + 1].as_str() } else { "" };
+        let is_last = i == n_links - 1;
+        let mut next: Vec<String> = Vec::new();
+
+        let mut j = 0;
+        while j < current.len() {
+            let dn_str = current[j].clone();
+            j += 1;
+
+            if let Ok(sdn) = Sdn::try_from(dn_str.as_str()) {
+                if is_dn_excluded(&sdn, ctx.restrict_subtrees, ctx.ignore_subtrees) {
+                    continue;
+                }
+                let ta = attr.clone();
+                let mut values: Vec<String> = Vec::new();
+                // Read the attribute from the current entry with no per-hop filter.
+                if let Err(e) = Search::for_each(
+                    &sdn,
+                    SearchScope::Base,
+                    "(objectClass=*)",
+                    ctx.plugin_id,
+                    |entry| values.extend(entry.get_attr_strings(&ta)),
+                ) {
+                    log_error_fn!(ErrorLevel::Error, "format_deref_rf",
+                        "search failed base={} attr={}: {:?}", dn_str, ta, e);
+                }
+
+                if is_last {
+                    results.extend(values);
+                } else {
+                    for new_dn in values {
+                        if let Ok(new_sdn) = Sdn::try_from(new_dn.as_str()) {
+                            if is_dn_excluded(&new_sdn, ctx.restrict_subtrees, ctx.ignore_subtrees) {
+                                continue;
+                            }
+                            // Apply the per-hop filter to the TARGET entry.
+                            if !target_filter.is_empty() {
+                                let mut entry_matches = false;
+                                if let Err(e) = Search::for_each(
+                                    &new_sdn,
+                                    SearchScope::Base,
+                                    target_filter,
+                                    ctx.plugin_id,
+                                    |_entry| { entry_matches = true; },
+                                ) {
+                                    log_error_fn!(ErrorLevel::Error, "format_deref_rf",
+                                        "filter search failed base={} filter={}: {:?}", new_dn, target_filter, e);
+                                }
+                                if !entry_matches {
+                                    continue;
+                                }
+                            }
+                        }
+                        let norm = new_dn.to_ascii_lowercase();
+                        if visited.insert(norm) {
+                            current.push(new_dn.clone());
+                            next.push(new_dn);
+                        }
+                    }
+                }
+            }
+        }
+
+        if !is_last {
+            current = next;
+        }
+    }
+
+    if results.is_empty() {
+        return Err(ExpandError::NoValue);
+    }
+    if results.len() == 1 {
+        Ok(vec![Segment::Literal(results.into_iter().next().unwrap())])
+    } else {
+        Ok(vec![Segment::Choice(results)])
+    }
+}
+
+/// Resolve the search bases to use when looking for entries in the set
+/// named `set_name`.
+///
+/// 1. If `set_name` matches the current context's set, return `ctx.bases`.
+/// 2. Look up the set config via the global plugin STATE (same group, named set).
+/// 3. Fall back to the parent of the current entry's DN (heuristic, works
+///    when source entries are direct children of the search base).
+fn resolve_set_bases(ctx: &FormatCtx<'_>, set_name: &str) -> Vec<Sdn> {
+    if set_name == ctx.set {
+        return ctx.bases.to_vec();
+    }
+
+    // Ask the global STATE for the bases of the named set within the same group.
+    if let Some(bases) = crate::lookup_set_bases(ctx.group, set_name) {
+        return bases;
+    }
+
+    // Fallback: use the parent of the current entry's DN as the search base.
+    let current_dn = ctx.entry.get_sdnref().to_dn_string();
+    if let Some(comma) = current_dn.find(',') {
+        let parent = &current_dn[comma + 1..];
+        if let Ok(sdn) = Sdn::try_from(parent) {
+            return vec![sdn];
+        }
+    }
+    Vec::new()
+}
+
 /// `referred("set", "ref_attr", "target_attr")` — reverse deref.
 ///
-/// Find entries (in the entry's own DN subtree, or using a search base) that
-/// have the current entry's DN as the value of `ref_attr`, and return their
-/// `target_attr` values.
+/// Find entries within the set's configured search bases that have the
+/// current entry's DN stored in `ref_attr`, then return their `target_attr`
+/// values.
 fn fn_referred(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, ExpandError> {
     if args.len() < 3 {
         log_error_fn!(ErrorLevel::Plugin, "format_referred", "requires 3 arguments");
         return Err(ExpandError::Invalid);
     }
-    // args[0] = set name (ignored in this simplified Rust port — we search
-    // starting from the entry's own DN as a best-effort base).
-    let ref_attr = &args[1];
+    let set_name  = &args[0];
+    let ref_attr  = &args[1];
     let target_attr = &args[2];
 
-    // Get the current entry's DN.
     let current_dn = ctx.entry.get_sdnref().to_dn_string();
     let escaped_dn = escape_for_filter(&current_dn);
     let filter = format!("({}={})", ref_attr, escaped_dn);
 
-    // Use the current entry's DN as a Subtree search base.
-    let Ok(base_sdn) = Sdn::try_from(current_dn.as_str()) else {
+    let bases = resolve_set_bases(ctx, set_name);
+    let mut results: Vec<String> = Vec::new();
+
+    for base in &bases {
+        let ta = target_attr.clone();
+        if let Err(e) = Search::for_each(
+            base,
+            SearchScope::Subtree,
+            &filter,
+            ctx.plugin_id,
+            |entry| results.extend(entry.get_attr_strings(&ta)),
+        ) {
+            log_error_fn!(ErrorLevel::Error, "format_referred",
+                "search failed base={} filter={}: {:?}", base.to_dn_string(), filter, e);
+        }
+    }
+
+    if results.is_empty() {
+        return Err(ExpandError::NoValue);
+    }
+    if results.len() == 1 {
+        Ok(vec![Segment::Literal(results.into_iter().next().unwrap())])
+    } else {
+        Ok(vec![Segment::Choice(results)])
+    }
+}
+
+/// `referred_r("set", "ref_attr", "target_attr")` — recursive reverse deref.
+///
+/// BFS version of `referred`: starting from the current entry, repeatedly
+/// finds entries in `set`'s search base that point back via `ref_attr`, then
+/// collects `target_attr` from every found entry.  Newly found entries are
+/// also used as the pivot for the next BFS wave, so transitive reverse links
+/// are followed.
+///
+/// The multi-hop form `referred_r("s1","r1","s2","r2",...,"target")` is also
+/// supported; it requires an odd number of arguments ≥ 3.
+fn fn_referred_r(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, ExpandError> {
+    if args.len() < 3 || args.len() % 2 == 0 {
+        log_error_fn!(ErrorLevel::Plugin, "format_referred_r",
+            "requires odd number of arguments >= 3");
         return Err(ExpandError::Invalid);
-    };
+    }
+
+    let n_links = (args.len() + 1) / 2;
+    let target_attr = args.last().unwrap().clone();
+
+    // BFS: current_entries starts with just the current source entry's DN.
+    let current_dn = ctx.entry.get_sdnref().to_dn_string();
+    let mut current_entries: Vec<String> = vec![current_dn.clone()];
+    let mut visited: std::collections::HashSet<String> =
+        std::collections::HashSet::new();
+    visited.insert(current_dn.to_ascii_lowercase());
 
     let mut results: Vec<String> = Vec::new();
-    let ta = target_attr.clone();
-    let _ = Search::for_each(
-        &base_sdn,
-        SearchScope::Subtree,
-        &filter,
-        ctx.plugin_id,
-        |e| {
-            results.extend(e.get_attr_strings(&ta));
-        },
-    );
+
+    for i in 0..(n_links - 1) {
+        let ref_attr  = args[i * 2 + 1].clone();
+        let set_name  = &args[i * 2];
+        let bases     = resolve_set_bases(ctx, set_name);
+
+        if bases.is_empty() {
+            continue;
+        }
+
+        // BFS wave: `current_entries` may grow as new referring entries are
+        // discovered, matching the C format_referred_r recursion behaviour.
+        let mut j = 0;
+        while j < current_entries.len() {
+            let entry_dn = current_entries[j].clone();
+            j += 1;
+
+            let escaped = escape_for_filter(&entry_dn);
+            let filter  = format!("({}={})", ref_attr, escaped);
+
+            for base in &bases {
+                let ta = target_attr.clone();
+                let mut found_dns: Vec<String> = Vec::new();
+                let mut found_vals: Vec<String> = Vec::new();
+                if let Err(e) = Search::for_each(
+                    base,
+                    SearchScope::Subtree,
+                    &filter,
+                    ctx.plugin_id,
+                    |entry| {
+                        found_vals.extend(entry.get_attr_strings(&ta));
+                        found_dns.push(entry.get_sdnref().to_dn_string());
+                    },
+                ) {
+                    log_error_fn!(ErrorLevel::Error, "format_referred_r",
+                        "search failed base={} filter={}: {:?}", base.to_dn_string(), filter, e);
+                }
+                results.extend(found_vals);
+                for dn in found_dns {
+                    let norm = dn.to_ascii_lowercase();
+                    if visited.insert(norm) {
+                        current_entries.push(dn);
+                    }
+                }
+            }
+        }
+    }
 
     if results.is_empty() {
         return Err(ExpandError::NoValue);
@@ -1066,9 +1460,88 @@ fn fn_collect(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, 
 
 // Stubs for complex functions that are not fully implemented in this port.
 
-fn fn_link(_ctx: &mut FormatCtx<'_>, _args: &[String]) -> Result<Vec<Segment>, ExpandError> {
-    log_error_fn!(ErrorLevel::Plugin, "format_link", "stub — not implemented");
-    Err(ExpandError::NoValue)
+/// `link("fmt1","def1","sep12","fmt2","def2","sep23","fmt3","def3",...,"fmtN","defN")`
+///
+/// Generalized pairwise zip of N sequences.  Arguments follow the pattern
+/// `(fmt, default, sep)` repeating, with the last group having no trailing
+/// separator: `fmt1, def1, sep1, fmt2, def2, sep2, ..., fmtN, defN`
+/// (total `3N-1` args where N ≥ 1).
+///
+/// Evaluates each `fmtK` as a format expression and produces
+/// `max(len1, len2, ..., lenN)` results.  Result `i` is:
+///   `seq1[i-or-def1] + sep1 + seq2[i-or-def2] + sep2 + ... + seqN[i-or-defN]`
+fn fn_link(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, ExpandError> {
+    if args.len() < 2 {
+        log_error_fn!(ErrorLevel::Plugin, "format_link",
+            "requires at least 2 arguments (fmt, default)");
+        return Err(ExpandError::Invalid);
+    }
+
+    // Parse groups: (fmt, default[, sep]) repeating.
+    // Pattern: args[0]=fmt1, args[1]=def1, args[2]=sep12, args[3]=fmt2, ...
+    // Each full group occupies 3 slots; the last group uses 2 slots.
+    //
+    // The C plugin evaluates BOTH the main format AND the pad/default format
+    // upfront, storing the full result sequences. When the main sequence is
+    // exhausted, it cycles through the pad sequence using modulo indexing.
+    struct Group {
+        seq: Vec<String>,
+        pad: Vec<String>,   // pre-evaluated pad sequence (from default expr)
+        pad_literal: String, // fallback literal if pad evaluates to empty
+        sep: String,
+    }
+
+    let mut groups: Vec<Group> = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        let fmt = &args[i];
+        let def_str = args.get(i + 1).map(String::as_str).unwrap_or("").to_owned();
+        let sep = args.get(i + 2).map(String::as_str).unwrap_or("").to_owned();
+        let seq = format_get_data_set(ctx, fmt);
+        let pad = format_get_data_set(ctx, &def_str);
+        groups.push(Group { seq, pad, pad_literal: def_str, sep });
+        // Advance: if there are more groups, consume (fmt + def + sep) = 3 args.
+        // The last group only has (fmt + def) = 2 args.
+        i += if i + 3 < args.len() { 3 } else { 2 };
+        // Stop if i would go out of bounds past the last group's def.
+        if i >= args.len() && args.len() % 3 == 0 {
+            // args.len() is a multiple of 3, which means there's a trailing sep
+            // with no matching fmt; stop at what we have.
+            break;
+        }
+    }
+
+    let n = groups.iter().map(|g| g.seq.len()).max().unwrap_or(0);
+    if n == 0 {
+        return Err(ExpandError::NoValue);
+    }
+
+    let mut results: Vec<String> = Vec::with_capacity(n);
+    for idx in 0..n {
+        let mut row = String::new();
+        for (gi, g) in groups.iter().enumerate() {
+            let val = if let Some(actual) = g.seq.get(idx) {
+                actual.clone()
+            } else if !g.pad.is_empty() {
+                // Cycle through the pre-evaluated pad sequence (C uses modulo).
+                g.pad[idx % g.pad.len()].clone()
+            } else {
+                g.pad_literal.clone()
+            };
+            row.push_str(&val);
+            // Append separator (empty for the last group).
+            if gi + 1 < groups.len() {
+                row.push_str(&g.sep);
+            }
+        }
+        results.push(row);
+    }
+
+    if results.len() == 1 {
+        Ok(vec![Segment::Literal(results.into_iter().next().unwrap())])
+    } else {
+        Ok(vec![Segment::Choice(results)])
+    }
 }
 
 fn fn_internal_sequence_number(
@@ -1083,12 +1556,78 @@ fn fn_internal_sequence_number(
     Ok(vec![Segment::Literal(n.to_string())])
 }
 
-fn fn_dribble_merge(
-    _ctx: &mut FormatCtx<'_>,
-    _args: &[String],
-) -> Result<Vec<Segment>, ExpandError> {
-    log_error_fn!(ErrorLevel::Plugin, "format_dribble_merge", "stub — not implemented");
-    Err(ExpandError::NoValue)
+/// `dribble_merge("max","sep","fmt1","fmt2",...)` — pack values into chunks.
+///
+/// Expands each fmt argument, then concatenates all resulting values with
+/// `sep`, splitting into a new chunk whenever adding `sep` + the next value
+/// would exceed `max` bytes.  Returns one attribute value per chunk.
+///
+/// This mirrors the C `format_dribble_merge` behaviour exactly: the condition
+/// for starting a new chunk is `buf_used + value_len + sep_len > max`.
+fn fn_dribble_merge(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, ExpandError> {
+    if args.len() < 2 {
+        log_error_fn!(ErrorLevel::Plugin, "format_dribble_merge", "requires at least 2 arguments");
+        return Err(ExpandError::Invalid);
+    }
+    let max: usize = match args[0].parse::<usize>() {
+        Ok(n) if n > 0 => n,
+        _ => {
+            log_error_fn!(ErrorLevel::Plugin, "format_dribble_merge", "invalid or zero max size");
+            return Err(ExpandError::Invalid);
+        }
+    };
+    let sep = &args[1];
+    let slen = sep.len();
+
+    let mut chunks: Vec<String> = Vec::new();
+    let mut current: Option<String> = None;
+    let mut buf_used: usize = 0;
+    let mut count_in_buf: usize = 0;
+
+    for fmt in &args[2..] {
+        let values = format_get_data_set(ctx, fmt);
+        for val in values {
+            let vlen = val.len();
+            // Start a new chunk if uninitialized or if sep+val would overflow.
+            if current.is_none() || buf_used + vlen + slen > max {
+                if let Some(buf) = current.take() {
+                    if buf_used > 0 {
+                        chunks.push(buf);
+                    }
+                }
+                current = Some(String::with_capacity(max));
+                buf_used = 0;
+                count_in_buf = 0;
+            }
+            if vlen > max {
+                log_error_fn!(ErrorLevel::Plugin, "format_dribble_merge",
+                    "value is too long ({} bytes, max {})", vlen, max);
+                return Err(ExpandError::NoValue);
+            }
+            let buf = current.as_mut().unwrap();
+            if count_in_buf > 0 {
+                buf.push_str(sep);
+                buf_used += slen;
+            }
+            buf.push_str(&val);
+            buf_used += vlen;
+            count_in_buf += 1;
+        }
+    }
+    if buf_used > 0 {
+        if let Some(buf) = current {
+            chunks.push(buf);
+        }
+    }
+
+    if chunks.is_empty() {
+        return Err(ExpandError::NoValue);
+    }
+    if chunks.len() == 1 {
+        Ok(vec![Segment::Literal(chunks.into_iter().next().unwrap())])
+    } else {
+        Ok(vec![Segment::Choice(chunks)])
+    }
 }
 
 // ── Function dispatch ─────────────────────────────────────────────────────────
@@ -1118,7 +1657,10 @@ fn call_fn(
         "unique" => fn_unique(ctx, &args),
         "deref" => fn_deref(ctx, &args),
         "deref_f" => fn_deref_f(ctx, &args),
+        "deref_r" => fn_deref_r(ctx, &args),
+        "deref_rf" | "deref_fr" => fn_deref_rf(ctx, &args),
         "referred" => fn_referred(ctx, &args),
+        "referred_r" => fn_referred_r(ctx, &args),
         "collect" => fn_collect(ctx, &args),
         "link" => fn_link(ctx, &args),
         "internal_sequence_number" => fn_internal_sequence_number(ctx, &args),
