@@ -111,9 +111,22 @@ unsafe extern "C" fn converse(
     }
 
     for i in 0..n {
-        let style = (*(*msg.add(i))).msg_style;
+        let msg_ptr = *msg.add(i);
+        if msg_ptr.is_null() {
+            continue;
+        }
+        let style = (*msg_ptr).msg_style;
         if style == PAM_PROMPT_ECHO_OFF || style == PAM_PROMPT_ECHO_ON {
-            (*responses.add(i)).resp = libc::strdup(data.password.as_ptr());
+            let dup = libc::strdup(data.password.as_ptr());
+            if dup.is_null() {
+                // OOM: free all already-allocated response strings and bail.
+                for j in 0..i {
+                    libc::free((*responses.add(j)).resp.cast::<c_void>());
+                }
+                libc::free(responses.cast::<c_void>());
+                return PAM_BUF_ERR;
+            }
+            (*responses.add(i)).resp = dup;
             (*responses.add(i)).resp_retcode = 0;
         }
     }
