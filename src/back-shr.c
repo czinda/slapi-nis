@@ -752,7 +752,9 @@ backend_shr_data_initialize_thread_cb(struct wrapped_thread *t)
 	set_cbdata.pb = pb;
 
 	/* Do a search and collect found entries to avoid locking the backends */
+	int search_done = 0;
 	if (slapi_search_internal_pb(pb) == 0) {
+		search_done = 1;
 		if (map_wrlock() != 0) {
 			slapi_log_error(SLAPI_LOG_FATAL,
 				state->plugin_desc->spd_id,
@@ -775,13 +777,15 @@ backend_shr_data_initialize_thread_cb(struct wrapped_thread *t)
 			}
 		}
 		map_unlock();
-		slapi_free_search_results_internal(pb);
 	}
 	slapi_log_error(SLAPI_LOG_FATAL,
 			state->plugin_desc->spd_id,
 			"Finished plugin initialization.\n");
 
 done_with_lock:
+	if (search_done) {
+		slapi_free_search_results_internal(pb);
+	}
 	wrap_dec_call_level();
 	slapi_pblock_destroy(pb);
         if (cbdata) {
