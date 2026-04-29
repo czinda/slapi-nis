@@ -49,6 +49,7 @@ MEMBERS=10
 UPDATE_CLIENTS=4
 SOURCE_READERS=4
 COMPAT_READERS=4
+NSS_READERS=0
 DURATION=30
 
 while [[ $# -gt 0 ]]; do
@@ -59,6 +60,7 @@ while [[ $# -gt 0 ]]; do
         --update-clients)  UPDATE_CLIENTS="$2";  shift ;;
         --source-readers)  SOURCE_READERS="$2";  shift ;;
         --compat-readers)  COMPAT_READERS="$2";  shift ;;
+        --nss-readers)     NSS_READERS="$2";     shift ;;
         --duration)        DURATION="$2";        shift ;;
         *) echo "ERROR: Unknown flag: $1" >&2; exit 1 ;;
     esac
@@ -83,18 +85,24 @@ need cargo
 SLAPD="$(command -v ns-slapd)"
 export SLAPD
 
-# ── Build Rust plugin ─────────────────────────────────────────────────────────
+# ── Build Rust plugin (skipped if PLUGIN_SO is already set) ──────────────────
+# To benchmark the C plugin: PLUGIN_SO=/path/to/schemacompat-plugin.so bash bench.sh
 
-echo "Building Rust plugin..."
-(cd "$RUST_DIR" && cargo build ${CARGO_FLAGS:-})
-
-if [[ "${CARGO_FLAGS:-}" == *"--release"* ]]; then
-    PLUGIN_SO="$RUST_DIR/target/release/libschema_compat.so"
+if [[ -n "${PLUGIN_SO:-}" ]]; then
+    echo "Using pre-built plugin: $PLUGIN_SO"
+    [[ -f "$PLUGIN_SO" ]] || die "Plugin not found: $PLUGIN_SO"
 else
-    PLUGIN_SO="$RUST_DIR/target/debug/libschema_compat.so"
-fi
+    echo "Building Rust plugin..."
+    (cd "$RUST_DIR" && cargo build ${CARGO_FLAGS:-})
 
-[[ -f "$PLUGIN_SO" ]] || die "Plugin not found after build: $PLUGIN_SO"
+    if [[ "${CARGO_FLAGS:-}" == *"--release"* ]]; then
+        PLUGIN_SO="$RUST_DIR/target/release/libschema_compat.so"
+    else
+        PLUGIN_SO="$RUST_DIR/target/debug/libschema_compat.so"
+    fi
+
+    [[ -f "$PLUGIN_SO" ]] || die "Plugin not found after build: $PLUGIN_SO"
+fi
 export PLUGIN_SO
 
 # ── Compile bench_client ──────────────────────────────────────────────────────
@@ -151,6 +159,20 @@ if [[ ! -f "$DOUBLE_REG_FIX_SO" || "$DBL_REG_FIX_SRC" -nt "$DOUBLE_REG_FIX_SO" ]
         || die "Failed to compile double_reg_fix.so"
 fi
 
+# ── Compile wrappers.so ───────────────────────────────────────────────────────
+# LD_PRELOAD intercept for getpwnam_r / getgrnam_r; serves entries from the
+# flat files pointed to by WRAPPERS_PASSWD / WRAPPERS_GROUP.
+
+WRAPPERS_SO="$BTESTDIR/wrappers.so"
+if [[ ! -f "$WRAPPERS_SO" || \
+      "$TESTDIR/wrap-nsswitch.c" -nt "$WRAPPERS_SO" || \
+      "$TESTDIR/wrap-pam.c"      -nt "$WRAPPERS_SO" ]]; then
+    echo "Compiling wrappers.so..."
+    gcc -shared -fPIC -o "$WRAPPERS_SO" \
+        "$TESTDIR/wrap-nsswitch.c" "$TESTDIR/wrap-pam.c" -ldl \
+        || die "Failed to compile wrappers.so"
+fi
+
 # ── Pick a free port ──────────────────────────────────────────────────────────
 
 PORT=$(python3 - <<'EOF'
@@ -165,6 +187,8 @@ export PORT
 
 PW=password
 export PW
+
+WRAP_PASSWD="$DATADIR/wrap_passwd"
 
 TEST_USER="$(id -un)"
 
@@ -324,10 +348,11 @@ startslapd() {
         "${NIS_PORTMAP_ENV}=1"
         "${NIS_PROCESS_ENV}=0"
         "${SCHEMA_PROCESS_ENV}=0"
+        "WRAPPERS_PASSWD=${WRAP_PASSWD}"
     )
 
     env "${slapd_env[@]}" \
-        LD_PRELOAD="$DOUBLE_REG_FIX_SO" \
+        LD_PRELOAD="$DOUBLE_REG_FIX_SO:$WRAPPERS_SO" \
         "$SLAPD" -D "$CONFIGDIR" -d 0 -i "$STATEDIR/pid" &
     local slapd_bg_pid=$!
     unset LD_PRELOAD
@@ -360,11 +385,12 @@ trap _cleanup EXIT
 echo "Generating LDIF (users=$USERS, groups=$NGROUPS, members=$MEMBERS)..."
 mkdir -p "$DATADIR"
 python3 "$SCRIPT_DIR/gen_ldif.py" \
-    --users   "$USERS" \
-    --groups  "$NGROUPS" \
-    --members "$MEMBERS" \
-    --base-dn "dc=example,dc=com" \
-    --out-dir "$DATADIR"
+    --users       "$USERS" \
+    --groups      "$NGROUPS" \
+    --members     "$MEMBERS" \
+    --base-dn     "dc=example,dc=com" \
+    --wrap-passwd "$WRAP_PASSWD" \
+    --out-dir     "$DATADIR"
 
 # ── Start server ──────────────────────────────────────────────────────────────
 
@@ -416,9 +442,10 @@ start_client() {
 }
 
 echo "Starting clients (duration=${DURATION}s)..."
-for i in $(seq 1 "$UPDATE_CLIENTS");  do start_client update-read  "$i"; done
-for i in $(seq 1 "$SOURCE_READERS"); do start_client read-source   "$i"; done
-for i in $(seq 1 "$COMPAT_READERS"); do start_client read-compat   "$i"; done
+for i in $(seq 1 "$UPDATE_CLIENTS");  do start_client update-read      "$i"; done
+for i in $(seq 1 "$SOURCE_READERS");  do start_client read-source      "$i"; done
+for i in $(seq 1 "$COMPAT_READERS");  do start_client read-compat      "$i"; done
+for i in $(seq 1 "$NSS_READERS");     do start_client read-nss-compat  "$i"; done
 
 sleep "$DURATION"
 
@@ -498,7 +525,8 @@ printf "%-16s  %-7s  %9s  %8s  %8s  %8s  %8s\n" \
 printf "%-16s  %-7s  %9s  %8s  %8s  %8s  %8s\n" \
     "----------------" "-------" "---------" "--------" "--------" "--------" "--------"
 
-aggregate_mode "update-read"  "update-read"  "$UPDATE_CLIENTS"
-aggregate_mode "read-source"  "read-source"  "$SOURCE_READERS"
-aggregate_mode "read-compat"  "read-compat"  "$COMPAT_READERS"
+aggregate_mode "update-read"      "update-read"      "$UPDATE_CLIENTS"
+aggregate_mode "read-source"      "read-source"      "$SOURCE_READERS"
+aggregate_mode "read-compat"      "read-compat"      "$COMPAT_READERS"
+aggregate_mode "read-nss-compat"  "read-nss-compat"  "$NSS_READERS"
 echo "==============================================================="

@@ -12,9 +12,10 @@
  * (requires openldap-devel)
  *
  * Modes:
- *   update-read   60% modify gecos, 30% search source, 10% add+delete transient
- *   read-source   100% search source tree by uid
- *   read-compat   100% search compat tree by uid
+ *   update-read      60% modify gecos, 30% search source, 10% add+delete transient
+ *   read-source      100% search source tree by uid
+ *   read-compat      100% search LDAP-backed compat tree by uid
+ *   read-nss-compat  100% search NSS-backed compat tree by uid
  */
 
 #define _POSIX_C_SOURCE 200809L
@@ -175,6 +176,35 @@ static void run_read_compat(LDAP *ld, const char *base_dn,
     }
 }
 
+/* ── Mode: read-nss-compat ───────────────────────────────────────────────────── */
+
+static void run_read_nss_compat(LDAP *ld, const char *base_dn,
+                                 int n_users, Stats *s)
+{
+    char search_base[512];
+    snprintf(search_base, sizeof(search_base),
+             "cn=nss-users,cn=compat,cn=Accounts,%s", base_dn);
+
+    while (!g_stop) {
+        int idx = rand_idx(n_users);
+        char filter[128];
+        snprintf(filter, sizeof(filter), "(uid=benchuser%04d)", idx);
+
+        long long t0 = now_ns();
+
+        LDAPMessage *res = NULL;
+        int rc = ldap_search_ext_s(ld, search_base, LDAP_SCOPE_ONELEVEL,
+                                   filter, NULL, 0,
+                                   NULL, NULL, NULL, 2, &res);
+        long long elapsed = now_ns() - t0;
+
+        if (rc == LDAP_SUCCESS) {
+            stats_record(s, elapsed);
+        }
+        if (res) ldap_msgfree(res);
+    }
+}
+
 /* ── Mode: update-read ───────────────────────────────────────────────────────── */
 
 /*
@@ -302,7 +332,7 @@ static void usage(const char *argv0)
         "Usage: %s --mode MODE --host H --port P --binddn D --pw W\n"
         "           --basedn B --users N --groups N --out FILE\n"
         "\n"
-        "  MODE: update-read | read-source | read-compat\n",
+        "  MODE: update-read | read-source | read-compat | read-nss-compat\n",
         argv0);
     exit(1);
 }
@@ -349,7 +379,8 @@ int main(int argc, char **argv)
 
     if (strcmp(mode, "update-read") != 0 &&
         strcmp(mode, "read-source") != 0 &&
-        strcmp(mode, "read-compat") != 0) {
+        strcmp(mode, "read-compat") != 0 &&
+        strcmp(mode, "read-nss-compat") != 0) {
         fprintf(stderr, "ERROR: unknown mode '%s'\n", mode);
         usage(argv[0]);
     }
@@ -373,6 +404,8 @@ int main(int argc, char **argv)
         run_update_read(ld, base_dn, n_users, &s);
     else if (strcmp(mode, "read-source") == 0)
         run_read_source(ld, base_dn, n_users, &s);
+    else if (strcmp(mode, "read-nss-compat") == 0)
+        run_read_nss_compat(ld, base_dn, n_users, &s);
     else
         run_read_compat(ld, base_dn, n_users, &s);
 
