@@ -14,22 +14,107 @@ use std::ptr;
 use slapi_r_plugin::ffi;
 use slapi_r_plugin::prelude::*;
 use slapi_r_plugin::search::SearchScope;
+use slapi_r_plugin::{log_error_ext, log_error_fn};
 
-use crate::backend_shared::SetConfig;
+use crate::backend_shared::{NsswitchMode, SetConfig};
 use crate::format::{format_get_data, format_get_data_set, FormatCtx};
 use crate::map;
+use crate::nss;
 
 // ─── SLAPI_STR2ENTRY flag constants ───────────────────────────────────────────
 
-const STR2ENTRY_REMOVEDUPVALS: i32 = 0x1;
-const STR2ENTRY_ADDRDNVALS: i32 = 0x2;
-const STR2ENTRY_EXPAND_OBJECTCLASSES: i32 = 0x4;
-const STR2ENTRY_NOT_WELL_FORMED_LDIF: i32 = 0x400;
+const STR2ENTRY_REMOVEDUPVALS: i32 = 0x01;    // SLAPI_STR2ENTRY_REMOVEDUPVALS = 1
+const STR2ENTRY_ADDRDNVALS: i32 = 0x02;       // SLAPI_STR2ENTRY_ADDRDNVALS = 2
+const STR2ENTRY_EXPAND_OBJECTCLASSES: i32 = 0x40; // SLAPI_STR2ENTRY_EXPAND_OBJECTCLASSES = 64
+const STR2ENTRY_NOT_WELL_FORMED_LDIF: i32 = 0x80; // SLAPI_STR2ENTRY_NOT_WELL_FORMED_LDIF = 128
 
 // ─── LDAP result codes ────────────────────────────────────────────────────────
 
 const LDAP_SUCCESS: i32 = 0;
 const LDAP_NO_SUCH_OBJECT: i32 = 32;
+
+// ─── LDAP filter choice tags (BER tags) ──────────────────────────────────────
+
+const LDAP_FILTER_AND: i32 = 0xa0;
+const LDAP_FILTER_OR: i32 = 0xa1;
+const LDAP_FILTER_EQUALITY: i32 = 0xa3;
+
+// ─── NSS target extracted from a search filter ────────────────────────────────
+
+/// What to look up in the NSS database when the map cache has no matching entry.
+enum NssTarget {
+    UserByName(String),
+    UserByUid(u32),
+    GroupByName(String),
+    GroupByGid(u32),
+}
+
+/// Walk an LDAP filter tree looking for the first equality assertion that
+/// matches uid, uidNumber, cn, or gidNumber, constrained by `mode`.
+///
+/// Returns `None` if no actionable assertion is found.
+///
+/// # Safety
+///
+/// `filter` must be a valid non-null `Slapi_Filter *` for the duration of
+/// this call.
+unsafe fn extract_nss_target(filter: *mut libc::c_void, mode: NsswitchMode) -> Option<NssTarget> {
+    if filter.is_null() {
+        return None;
+    }
+
+    let choice = ffi::slapi_filter_get_choice(filter.cast_const());
+
+    if choice == LDAP_FILTER_AND || choice == LDAP_FILTER_OR {
+        let mut sub = ffi::slapi_filter_list_first(filter);
+        while !sub.is_null() {
+            if let Some(hit) = extract_nss_target(sub, mode) {
+                return Some(hit);
+            }
+            sub = ffi::slapi_filter_list_next(filter, sub);
+        }
+        return None;
+    }
+
+    if choice != LDAP_FILTER_EQUALITY {
+        return None;
+    }
+
+    let mut attr_type_ptr: *mut libc::c_char = ptr::null_mut();
+    let mut bval_ptr: *mut libc::c_void = ptr::null_mut();
+    let rc = ffi::slapi_filter_get_ava(filter, &mut attr_type_ptr, &mut bval_ptr);
+    if rc != 0 || attr_type_ptr.is_null() || bval_ptr.is_null() {
+        return None;
+    }
+
+    let attr = CStr::from_ptr(attr_type_ptr).to_str().ok()?;
+    let bv = slapi_r_plugin::ber::BerValRef::new(bval_ptr.cast_const());
+    let value = bv.to_utf8_string()?;
+
+    match mode {
+        NsswitchMode::User => {
+            if attr.eq_ignore_ascii_case("uid") {
+                return Some(NssTarget::UserByName(value));
+            }
+            if attr.eq_ignore_ascii_case("uidNumber") {
+                let uid: u32 = value.parse().ok()?;
+                return Some(NssTarget::UserByUid(uid));
+            }
+        }
+        NsswitchMode::Group => {
+            if attr.eq_ignore_ascii_case("cn") {
+                return Some(NssTarget::GroupByName(value));
+            }
+            if attr.eq_ignore_ascii_case("gidNumber") {
+                let gid: u32 = value.parse().ok()?;
+                return Some(NssTarget::GroupByGid(gid));
+            }
+        }
+        NsswitchMode::None => {}
+    }
+
+    None
+}
 
 // ─── Synthesized entry ────────────────────────────────────────────────────────
 
@@ -43,6 +128,9 @@ pub struct SynthEntry {
     raw_entry: *mut libc::c_void,
     /// Normalized DN of the source LDAP entry (the map entry ID).
     pub source_ndn: String,
+    /// `true` when this entry was synthesized from NSS (not from a real LDAP
+    /// source entry).  Used by the bind hook to select PAM authentication.
+    pub is_nss: bool,
 }
 
 impl SynthEntry {
@@ -63,8 +151,11 @@ impl Drop for SynthEntry {
     }
 }
 
-// SAFETY: `Slapi_Entry *` access is serialised by the map `RwLock`; no two
-// threads hold a write reference and a read reference simultaneously.
+// SAFETY: `SynthEntry` is stored in the map cache behind a `RwLock`.  Multiple
+// reader threads may hold the read lock simultaneously and read `raw_entry`, but
+// they must not pass the raw pointer to any FFI function that mutates the entry
+// (e.g. slapi_filter_test for virtual-attribute caching). Callers must duplicate
+// the entry via `slapi_entry_dup` before calling such FFI functions.
 unsafe impl Send for SynthEntry {}
 unsafe impl Sync for SynthEntry {}
 
@@ -76,20 +167,42 @@ unsafe impl Sync for SynthEntry {}
 /// This protects special characters (`,`, `+`, `=`, `<`, `>`, etc.) in the RDN
 /// value when it is used to build an LDAP DN via `slapi_rdn_new_dn`.
 ///
-/// Mirrors the inline escaping loop in `backend_set_entry_from` from
-/// `back-sch.c`.
+/// Escape the value portion of an RDN string for use with 389-ds DN APIs.
+///
+/// Only characters that LDAP requires to be escaped in attribute values are
+/// hex-encoded (`\XX`).  Spaces and printable ASCII that are legal in LDAP
+/// values are left as-is, so `slapi_sdn_get_dn()` returns a human-readable DN
+/// (e.g. `cn=Tim User,...`) rather than `cn=Tim\20User,...`.
+///
+/// Characters that must always be escaped: NUL, `\`, `"`, `+`, `,`, `;`,
+/// `<`, `>`.  A leading `#` is also escaped.  Leading and trailing spaces are
+/// hex-encoded; internal spaces are NOT (they are valid un-escaped in LDAP v3).
 fn hex_escape_rdn_value(rdn: &str) -> String {
     let Some(eq) = rdn.find('=') else {
         return rdn.to_owned();
     };
     let attr = &rdn[..=eq]; // "attr="
     let val = &rdn[eq + 1..]; // everything after '='
-    let mut out = String::with_capacity(attr.len() + val.len() * 3);
+    let bytes = val.as_bytes();
+    let mut out = String::with_capacity(attr.len() + val.len() + 16);
     out.push_str(attr);
-    for b in val.bytes() {
+
+    let hex = |out: &mut String, b: u8| {
         out.push('\\');
         out.push(char::from_digit(u32::from(b >> 4), 16).unwrap_or('0').to_ascii_uppercase());
         out.push(char::from_digit(u32::from(b & 0xf), 16).unwrap_or('0').to_ascii_uppercase());
+    };
+
+    for (i, &b) in bytes.iter().enumerate() {
+        let must_escape = matches!(b, 0x00 | b'\\' | b'"' | b'+' | b',' | b';' | b'<' | b'>' | b'=');
+        // Leading '#' and leading/trailing space must be escaped.
+        let positional_escape = (b == b'#' && i == 0)
+            || (b == b' ' && (i == 0 || i == bytes.len() - 1));
+        if must_escape || positional_escape {
+            hex(&mut out, b);
+        } else {
+            out.push(b as char);
+        }
     }
     out
 }
@@ -126,6 +239,7 @@ pub fn set_entry_from(
         restrict_subtrees: &config.restrict_subtrees,
         ignore_subtrees: &config.ignore_subtrees,
         plugin_id,
+        bases: &config.bases,
     };
 
     let rdn = match format_get_data(&mut ctx, &config.rdn_format) {
@@ -205,6 +319,7 @@ pub fn set_entry_from(
         restrict_subtrees: &config.restrict_subtrees,
         ignore_subtrees: &config.ignore_subtrees,
         plugin_id,
+        bases: &config.bases,
     };
 
     for fmt in &config.attribute_formats {
@@ -342,6 +457,7 @@ pub fn set_entry_from(
     let synth = Box::new(SynthEntry {
         raw_entry: final_entry,
         source_ndn: source_ndn.clone(),
+        is_nss: false,
     });
 
     map::set_entry(
@@ -360,7 +476,14 @@ pub fn set_entry_from(
 /// entries for each, populating the map cache.
 ///
 /// Called from the startup priming thread and from config-entry add callbacks.
-pub fn populate_set(pb: &mut PblockRef, config: &SetConfig, plugin_id: PluginIdRef) {
+/// Populate (or re-populate) the compat map for `config`.
+///
+/// Returns the total number of source entries processed.  A return value of 0
+/// means the source subtree was empty at the time of the scan (the DB may not
+/// yet be loaded when called from `start()`), and a background re-prime may be
+/// needed.  A non-zero return value means the DB was pre-populated (e.g. via
+/// ldif2db) and no background re-prime is required.
+pub fn populate_set(pb: &mut PblockRef, config: &SetConfig, plugin_id: PluginIdRef) -> usize {
     map::set_map(
         &config.group,
         &config.set,
@@ -368,37 +491,72 @@ pub fn populate_set(pb: &mut PblockRef, config: &SetConfig, plugin_id: PluginIdR
         None,
     );
 
+    let mut count = 0usize;
     for base in &config.bases {
-        let _ = Search::for_each(base, SearchScope::Subtree, &config.entry_filter, plugin_id, |e| {
-            set_entry_from(pb, e, config, plugin_id);
-        });
+        if let Err(e) = Search::for_each(base, SearchScope::Subtree, &config.entry_filter, plugin_id, |entry| {
+            set_entry_from(pb, entry, config, plugin_id);
+            count += 1;
+        }) {
+            log_error_fn!(ErrorLevel::Error, "populate_set",
+                "search failed base={} filter={}: {:?}",
+                base.to_dn_string(), config.entry_filter, e);
+        }
     }
+    count
 }
 
 // ─── Pre-search hook ─────────────────────────────────────────────────────────
 
-/// Return `true` when the search described by `(target_sdn, scope)` might
-/// include entries from `container_sdn`.
-fn container_matches_search(
-    container_ptr: *const libc::c_void,
+/// Mirrors `backend_should_descend` from `back-sch.c`.
+///
+/// Returns `true` when a search whose base is `target_ptr` and scope is
+/// `scope_i32` should descend into the children of `this_ptr`.
+fn backend_should_descend(
+    this_ptr: *const libc::c_void,
     target_ptr: *const libc::c_void,
     scope_i32: i32,
 ) -> bool {
-    // Container is in scope: it falls within (target, scope).
-    let inside = unsafe { ffi::slapi_sdn_scope_test(container_ptr, target_ptr, scope_i32) != 0 };
-    // Or: target is a descendant of container (subtree searches that start
-    // deeper than the container root).
-    let wraps = scope_i32 == 2
-        && unsafe { ffi::slapi_sdn_issuffix(target_ptr, container_ptr) != 0 };
-    inside || wraps
+    match scope_i32 {
+        // BASE: target must be a strict descendant of this_ptr (not the same entry).
+        0 => unsafe {
+            ffi::slapi_sdn_issuffix(target_ptr, this_ptr) != 0
+                && ffi::slapi_sdn_compare(target_ptr, this_ptr) != 0
+        },
+        // ONE: target must be a descendant of (or equal to) this_ptr.
+        1 => unsafe { ffi::slapi_sdn_issuffix(target_ptr, this_ptr) != 0 },
+        // SUB: target is a descendant of this_ptr, or this_ptr is a descendant of target.
+        2 => unsafe {
+            ffi::slapi_sdn_issuffix(target_ptr, this_ptr) != 0
+                || ffi::slapi_sdn_issuffix(this_ptr, target_ptr) != 0
+        },
+        _ => false,
+    }
+}
+
+/// Extract the normalized DN string from a raw `Slapi_DN *`.
+unsafe fn ndn_from_sdn(sdn: *const libc::c_void) -> Option<String> {
+    let p = ffi::slapi_sdn_get_ndn(sdn);
+    if p.is_null() {
+        None
+    } else {
+        CStr::from_ptr(p).to_str().ok().map(str::to_owned)
+    }
 }
 
 /// The `pre_search` hook: walk the map cache and inject matching virtual
 /// entries into the client's search result stream.
 ///
-/// Returns `Ok(())` when the search target is not in any managed container
-/// (letting the backend also run), or sends all matching entries, sends a
-/// final LDAP result, and returns `Err` to suppress the backend.
+/// When the search target is within the compat namespace (target is at or
+/// below the group DN), the plugin owns the search: it sends all matching
+/// virtual entries, sends a final LDAP result via the internal
+/// `send_ldap_result`, and returns `Err` to suppress the backend.
+///
+/// When the target is above the compat namespace (e.g. a subtree search
+/// from the suffix), the plugin injects virtual entries that fall in scope
+/// but returns `Ok(())` so the real backend also runs.
+///
+/// Mirrors `backend_search_group_cb` / `backend_search_set_cb` /
+/// `backend_search_entry_cb` from `back-sch.c`.
 ///
 /// # Errors
 ///
@@ -417,15 +575,20 @@ pub fn handle_pre_search(
         return Ok(());
     };
 
-    if unsafe { ffi::slapi_be_exist(target_sdn.as_ptr().cast()) } == 0 {
+    let be_exists = unsafe { ffi::slapi_be_exist(target_sdn.as_ptr().cast()) };
+    if be_exists == 0 {
         return Ok(());
     }
 
     let scope = pb.get_search_scope().unwrap_or(SearchScope::Subtree);
     let scope_i32 = scope as i32;
     let attrsonly = pb.get_search_attrsonly();
+    // SLAPI_SEARCH_ATTRS (116): attribute projection list from the client.
+    // Passing NULL returns all attributes; passing the client list enables
+    // projection, matching back-sch.c cbdata->attrs handling.
+    let attrs_raw = unsafe { pb.get_search_attrs_raw() };
 
-    // Extract the raw filter pointer once; avoid borrow conflict with pb later.
+    // Extract the raw filter pointer once; avoids borrow conflict with pb later.
     let filter_raw = unsafe { pb.get_search_filter_raw() };
     if filter_raw.is_null() {
         return Ok(());
@@ -433,39 +596,102 @@ pub fn handle_pre_search(
 
     let target_ptr = target_sdn.as_ptr().cast::<libc::c_void>();
 
+    // `owned_target`: plugin sends its own LDAP result and suppresses the backend.
+    // Set when the target DN is within a group's subtree (back-sch.c:1484).
     let mut owned_target = false;
+    // `matched_exact`: the target DN was found among our virtual entries.
     let mut matched_exact = false;
     let mut n_sent: u32 = 0;
+    // `closest_match`: deepest ancestor DN found, for LDAP_NO_SUCH_OBJECT.
     let mut closest_match: Option<String> = None;
+    // Track groups already processed to avoid duplicate group entries when
+    // multiple configs share the same group parent.
+    let mut sent_groups: Vec<String> = Vec::new();
 
     for config in configs {
-        let Ok(container) = Sdn::try_from(config.container_dn.as_str()) else {
+        let Ok(group_sdn) = Sdn::try_from(config.group.as_str()) else {
             continue;
         };
-        let container_ptr = container.as_ptr().cast::<libc::c_void>();
+        let group_ptr = group_sdn.as_ptr().cast::<libc::c_void>();
 
-        if !container_matches_search(container_ptr, target_ptr, scope_i32) {
+        // The plugin owns the search only when the target is within the group's
+        // subtree — mirrors back-sch.c:1484: slapi_sdn_scope_test(target, group, SUB).
+        if unsafe { ffi::slapi_sdn_scope_test(target_ptr, group_ptr, 2) } != 0 {
+            owned_target = true;
+        }
+
+        // Unconditional exact-match check for the group (back-sch.c:1462).
+        if unsafe { ffi::slapi_sdn_compare(group_ptr, target_ptr) } == 0 {
+            matched_exact = true;
+        }
+
+        // Send the group entry at most once per group.
+        if !sent_groups.contains(&config.group) {
+            sent_groups.push(config.group.clone());
+            if unsafe { ffi::slapi_sdn_scope_test(group_ptr, target_ptr, scope_i32) } != 0 {
+                if let Some(raw_ge) = build_group_entry(config) {
+                    let check_access = i32::from(config.check_access);
+                    if unsafe {
+                        ffi::slapi_filter_test(pb.as_mut_ptr(), raw_ge, filter_raw, check_access)
+                    } == 0
+                    {
+                        unsafe {
+                            ffi::slapi_send_ldap_search_entry(
+                                pb.as_mut_ptr(),
+                                raw_ge,
+                                ptr::null(),
+                                attrs_raw.cast(),
+                                i32::from(attrsonly),
+                            );
+                        }
+                        n_sent += 1;
+                    }
+                    unsafe { ffi::slapi_entry_free(raw_ge) };
+                }
+            }
+        }
+
+        // Descend into this group's container?  (back-sch.c:1467)
+        if !backend_should_descend(group_ptr, target_ptr, scope_i32) {
+            if !matched_exact
+                && closest_match.is_none()
+                && unsafe { ffi::slapi_sdn_issuffix(target_ptr, group_ptr) } != 0
+            {
+                closest_match = unsafe { ndn_from_sdn(group_ptr) };
+            }
             continue;
         }
 
-        owned_target = true;
+        let Ok(container_sdn) = Sdn::try_from(config.container_dn.as_str()) else {
+            if !matched_exact
+                && closest_match.is_none()
+                && unsafe { ffi::slapi_sdn_issuffix(target_ptr, group_ptr) } != 0
+            {
+                closest_match = unsafe { ndn_from_sdn(group_ptr) };
+            }
+            continue;
+        };
+        let container_ptr = container_sdn.as_ptr().cast::<libc::c_void>();
 
-        // Check if the target DN exactly equals the container DN.
+        // Unconditional exact-match check for the container (back-sch.c:1291).
         if unsafe { ffi::slapi_sdn_compare(container_ptr, target_ptr) } == 0 {
             matched_exact = true;
         }
 
-        // Maybe send the container entry itself.
+        // Send the container entry if it falls within search scope (back-sch.c:1246).
         if unsafe { ffi::slapi_sdn_scope_test(container_ptr, target_ptr, scope_i32) } != 0 {
             if let Some(raw_ce) = build_container_entry(config) {
                 let check_access = i32::from(config.check_access);
-                if unsafe { ffi::slapi_filter_test(pb.as_mut_ptr(), raw_ce, filter_raw, check_access) } == 0 {
+                if unsafe {
+                    ffi::slapi_filter_test(pb.as_mut_ptr(), raw_ce, filter_raw, check_access)
+                } == 0
+                {
                     unsafe {
                         ffi::slapi_send_ldap_search_entry(
                             pb.as_mut_ptr(),
                             raw_ce,
                             ptr::null(),
-                            ptr::null(),
+                            attrs_raw.cast(),
                             i32::from(attrsonly),
                         );
                     }
@@ -475,21 +701,26 @@ pub fn handle_pre_search(
             }
         }
 
-        // Track closest match for LDAP_NO_SUCH_OBJECT.
-        if !matched_exact
-            && closest_match.is_none()
-            && unsafe { ffi::slapi_sdn_issuffix(target_ptr, container_ptr) } != 0
-        {
-            if let Some(ndn) = unsafe {
-                let p = ffi::slapi_sdn_get_ndn(container_ptr);
-                if p.is_null() { None } else { CStr::from_ptr(p).to_str().ok().map(str::to_owned) }
-            } {
-                closest_match = Some(ndn);
+        // Descend into the entries of this container?  (back-sch.c:1297)
+        if !backend_should_descend(container_ptr, target_ptr, scope_i32) {
+            if !matched_exact
+                && closest_match.is_none()
+                && unsafe { ffi::slapi_sdn_issuffix(target_ptr, container_ptr) } != 0
+            {
+                closest_match = unsafe { ndn_from_sdn(container_ptr) };
             }
+            if !matched_exact
+                && closest_match.is_none()
+                && unsafe { ffi::slapi_sdn_issuffix(target_ptr, group_ptr) } != 0
+            {
+                closest_match = unsafe { ndn_from_sdn(group_ptr) };
+            }
+            continue;
         }
 
-        // Walk all synthesized entries for this set.
+        // Walk synthesized entries for this set (back-sch.c:1300).
         let check_access = i32::from(config.check_access);
+        let n_sent_before_set = n_sent;
         map::for_each_entry(&config.group, &config.set, |_id, bd| {
             let Some(synth) = bd.and_then(|b| b.downcast_ref::<SynthEntry>()) else {
                 return true;
@@ -497,37 +728,190 @@ pub fn handle_pre_search(
             let raw_e = synth.raw_entry();
             let entry_sdn = unsafe { ffi::slapi_entry_get_sdn(raw_e) };
 
-            // Scope test.
-            if unsafe { ffi::slapi_sdn_scope_test(entry_sdn, target_ptr, scope_i32) } == 0 {
-                return true;
-            }
-
-            // Exact match?
+            // Unconditional exact-match check (back-sch.c:1163).
             if unsafe { ffi::slapi_sdn_compare(entry_sdn, target_ptr) } == 0 {
                 matched_exact = true;
             }
 
-            // Filter test.
-            if unsafe { ffi::slapi_filter_test(pb.as_mut_ptr(), raw_e, filter_raw, check_access) } == 0 {
+            // Scope test; if out of scope, update closest_match when target
+            // is below this entry (back-sch.c:1168-1176, always overwrites).
+            if unsafe { ffi::slapi_sdn_scope_test(entry_sdn, target_ptr, scope_i32) } == 0 {
+                if !matched_exact
+                    && unsafe { ffi::slapi_sdn_issuffix(target_ptr, entry_sdn) } != 0
+                {
+                    closest_match = unsafe { ndn_from_sdn(entry_sdn) };
+                }
+                return true;
+            }
+
+            // Duplicate before filter test and send: slapi_filter_test may cache
+            // virtual attributes into the entry struct, which would be a data race
+            // if multiple reader threads share the same SynthEntry raw pointer.
+            let entry_copy = unsafe { ffi::slapi_entry_dup(raw_e.cast_const()) };
+            if entry_copy.is_null() {
+                return true;
+            }
+            if unsafe {
+                ffi::slapi_filter_test(pb.as_mut_ptr(), entry_copy, filter_raw, check_access)
+            } == 0
+            {
                 unsafe {
                     ffi::slapi_send_ldap_search_entry(
                         pb.as_mut_ptr(),
-                        raw_e,
+                        entry_copy,
                         ptr::null(),
-                        ptr::null(),
+                        attrs_raw.cast(),
                         i32::from(attrsonly),
                     );
                 }
                 n_sent += 1;
             }
+            unsafe { ffi::slapi_entry_free(entry_copy) };
             true
         });
+
+        // When no map-cache entries matched and the config uses NSSwitch,
+        // analyze the filter for a uid/uidNumber/cn/gidNumber equality assertion
+        // and fall back to a live NSS lookup (back-sch-nss.c:backend_search_nsswitch).
+        if n_sent == n_sent_before_set && config.nsswitch != NsswitchMode::None {
+            let nss_target = unsafe { extract_nss_target(filter_raw, config.nsswitch) };
+            if let Some(t) = nss_target {
+                let min_id = config.nsswitch_min_id;
+                let raw_nss_entry = match t {
+                    NssTarget::UserByName(ref name) => {
+                        nss::lookup_user(name, false, &config.container_dn, min_id)
+                    }
+                    NssTarget::UserByUid(uid) => {
+                        nss::lookup_user(&uid.to_string(), true, &config.container_dn, min_id)
+                    }
+                    NssTarget::GroupByName(ref name) => {
+                        nss::lookup_group(name, false, &config.container_dn, min_id)
+                    }
+                    NssTarget::GroupByGid(gid) => {
+                        nss::lookup_group(&gid.to_string(), true, &config.container_dn, min_id)
+                    }
+                };
+                if let Some(raw_e) = raw_nss_entry {
+                    // Cache a duplicate of this NSS entry so it survives past
+                    // the next wrapper-file clear (back-sch-nss.c caching semantics).
+                    // The original raw_e is sent and then freed; the duplicate
+                    // goes into the map as a SynthEntry with is_nss=true.
+                    let (nrdn_opt, entry_ndn_opt) = unsafe {
+                        let sdn = ffi::slapi_entry_get_sdn(raw_e);
+                        let srdn = ffi::slapi_rdn_new_sdn(sdn);
+                        let nrdn = if srdn.is_null() {
+                            None
+                        } else {
+                            let p = ffi::slapi_rdn_get_nrdn(srdn);
+                            let r = if p.is_null() {
+                                None
+                            } else {
+                                CStr::from_ptr(p).to_str().ok().map(str::to_owned)
+                            };
+                            let mut s = srdn;
+                            ffi::slapi_rdn_free(ptr::addr_of_mut!(s));
+                            r
+                        };
+                        let ndn_p = ffi::slapi_sdn_get_ndn(ffi::slapi_entry_get_sdn(raw_e));
+                        let entry_ndn = if ndn_p.is_null() {
+                            None
+                        } else {
+                            CStr::from_ptr(ndn_p).to_str().ok().map(str::to_owned)
+                        };
+                        (nrdn, entry_ndn)
+                    };
+
+                    if let (Some(nrdn), Some(ref entry_ndn)) = (nrdn_opt, entry_ndn_opt) {
+                        let cache_e = unsafe { ffi::slapi_entry_dup(raw_e.cast_const()) };
+                        if !cache_e.is_null() {
+                            let synth = Box::new(SynthEntry {
+                                raw_entry: cache_e,
+                                source_ndn: entry_ndn.clone(),
+                                is_nss: true,
+                            });
+                            map::set_entry(
+                                &config.group,
+                                &config.set,
+                                entry_ndn,
+                                vec![nrdn.into_bytes()],
+                                vec![entry_ndn.clone().into_bytes()],
+                                Some(synth),
+                            );
+                        }
+                    }
+
+                    // Send and free the original entry.
+                    let entry_sdn = unsafe { ffi::slapi_entry_get_sdn(raw_e) };
+                    if unsafe { ffi::slapi_sdn_compare(entry_sdn, target_ptr) } == 0 {
+                        matched_exact = true;
+                    }
+                    if unsafe {
+                        ffi::slapi_sdn_scope_test(entry_sdn, target_ptr, scope_i32)
+                    } != 0
+                        && unsafe {
+                            ffi::slapi_filter_test(
+                                pb.as_mut_ptr(),
+                                raw_e,
+                                filter_raw,
+                                check_access,
+                            )
+                        } == 0
+                    {
+                        unsafe {
+                            ffi::slapi_send_ldap_search_entry(
+                                pb.as_mut_ptr(),
+                                raw_e,
+                                ptr::null(),
+                                attrs_raw.cast(),
+                                i32::from(attrsonly),
+                            );
+                        }
+                        n_sent += 1;
+                    }
+                    unsafe { ffi::slapi_entry_free(raw_e) };
+                }
+            }
+        }
+
+        // After entries: record container as closest match if not yet set (back-sch.c:1318).
+        if !matched_exact
+            && closest_match.is_none()
+            && unsafe { ffi::slapi_sdn_issuffix(target_ptr, container_ptr) } != 0
+        {
+            closest_match = unsafe { ndn_from_sdn(container_ptr) };
+        }
+        // After container: record group as closest match if not yet set (back-sch.c:1476).
+        if !matched_exact
+            && closest_match.is_none()
+            && unsafe { ffi::slapi_sdn_issuffix(target_ptr, group_ptr) } != 0
+        {
+            closest_match = unsafe { ndn_from_sdn(group_ptr) };
+        }
     }
 
     if owned_target {
+        // When matched or entries returned, clear closest_match (back-sch.c:1891-1893).
+        if matched_exact || n_sent > 0 {
+            closest_match = None;
+        }
         let result_code = if matched_exact || n_sent > 0 { LDAP_SUCCESS } else { LDAP_NO_SUCH_OBJECT };
-        pb.send_ldap_result(result_code, closest_match.as_deref());
+        // Use the internal send_ldap_result() rather than slapi_send_ldap_result().
+        // The public API stores the result and relies on the backend to flush it;
+        // since we return -1 to suppress the backend the stored result would never
+        // be sent.  The internal function sends directly to the wire (back-sch.c:1907-1919).
+        let matched_c = closest_match.as_deref().and_then(|s| CString::new(s).ok());
+        let matched_ptr = matched_c.as_ref().map_or(ptr::null(), |s| s.as_ptr());
         pb.set_result_code(result_code);
+        unsafe {
+            ffi::send_ldap_result(
+                pb.as_mut_ptr(),
+                result_code,
+                matched_ptr,
+                ptr::null(),
+                n_sent as i32,
+                ptr::null(),
+            );
+        }
         return Err(PluginError::GenericFailure);
     }
 
@@ -538,6 +922,33 @@ pub fn handle_pre_search(
 ///
 /// Returns a raw `Slapi_Entry *` the caller must free with `slapi_entry_free`,
 /// or `None` on allocation failure.
+/// Build a minimal entry for the GROUP DN of `config` (e.g. `cn=compat,...`).
+///
+/// The group entry is a virtual namespace parent that the plugin synthesizes
+/// so that LDAP subtree searches rooted at the group DN include the group
+/// itself.  It has objectClass `extensibleObject` plus RDN attributes.
+fn build_group_entry(config: &SetConfig) -> Option<*mut libc::c_void> {
+    let group = Sdn::try_from(config.group.as_str()).ok()?;
+
+    // SAFETY: all pointers are non-null after the null checks below.
+    unsafe {
+        let raw = ffi::slapi_entry_alloc();
+        if raw.is_null() {
+            return None;
+        }
+        ffi::slapi_entry_set_sdn(raw, group.as_ptr().cast());
+
+        let ec = CString::new("objectClass").expect("static");
+        let ev = CString::new("extensibleObject").expect("static");
+        ffi::slapi_entry_add_string(raw, ec.as_ptr(), ev.as_ptr());
+
+        if ffi::slapi_entry_rdn_values_present(raw) == 0 {
+            ffi::slapi_entry_add_rdn_values(raw);
+        }
+        Some(raw)
+    }
+}
+
 fn build_container_entry(config: &SetConfig) -> Option<*mut libc::c_void> {
     let container = Sdn::try_from(config.container_dn.as_str()).ok()?;
 
@@ -595,6 +1006,19 @@ pub fn post_delete_update(pb: &mut PblockRef, entry: &EntryRef, configs: &[SetCo
 /// Called from the `post_modify` hook.
 ///
 /// `e_pre` is the entry before modification; `e_post` is the entry after.
+/// Return `true` if none of the attributes listed in `rel_attrs` changed value
+/// between `e_pre` and `e_post`.
+///
+/// Used by the `skip_uninteresting_updates` fast path: when the modification
+/// only touches attributes that the compat formula does not reference, the
+/// synthesised entry content is identical before and after the modify, so no
+/// map update is needed.
+fn no_rel_attr_changed(e_pre: &EntryRef, e_post: &EntryRef, rel_attrs: &[String]) -> bool {
+    rel_attrs.iter().all(|attr| {
+        e_pre.get_attr_strings(attr.as_str()) == e_post.get_attr_strings(attr.as_str())
+    })
+}
+
 /// Updates or removes the cached virtual entry for each matching set.
 pub fn post_modify_update(
     pb: &mut PblockRef,
@@ -608,9 +1032,155 @@ pub fn post_modify_update(
         let was_in = crate::backend_shared::entry_in_set(pb, e_pre, config);
         let now_in = crate::backend_shared::entry_in_set(pb, e_post, config);
         if now_in {
+            // Skip re-synthesis when the modification does not touch any
+            // attribute that the compat formula uses (matching the C plugin's
+            // skip_uninteresting_updates optimisation).
+            if config.skip_uninteresting_updates
+                && was_in  // membership status unchanged
+                && no_rel_attr_changed(e_pre, e_post, &config.rel_attrs)
+            {
+                continue;
+            }
             set_entry_from(pb, e_post, config, plugin_id);
         } else if was_in {
             map::unset_entry(&config.group, &config.set, &source_ndn);
+        }
+    }
+    // Re-synthesize source entries that reference the modified entry.
+    // Called unconditionally (matching C plugin back-shr.c): even when the
+    // modified entry IS a source entry, other source entries that reference it
+    // via deref* need to be updated.  The skip_uninteresting_updates guard
+    // inside update_references prevents spurious work.
+    update_references(pb, e_pre, e_post, configs, plugin_id);
+    // Always check inref_attrs: the modified entry may be a source entry for
+    // one config while simultaneously holding back-references (via %referred
+    // attrs like memberOf) for another config's source entries.
+    update_inref_entries(pb, e_post, configs, plugin_id);
+}
+
+/// Re-synthesize source entries that may reference `modified_entry`.
+///
+/// For configs with non-empty `ref_attrs` we first try a targeted search:
+/// find source entries that directly hold the modified entry's DN in one of
+/// the `ref_attrs` attributes.  This handles the common single-hop case.
+///
+/// If no direct reference is found, fall back to a full `populate_set`.  This
+/// catches indirect dependencies (e.g. an intermediate group in a multi-hop
+/// `deref_r` chain) without needing to reconstruct the deref graph.
+///
+/// `e_pre` and `e_post` are the pre- and post-modification snapshots of the
+/// entry being modified.  They are used by the `skip_uninteresting_updates`
+/// guard: if none of the config's `rel_attrs` changed between them, the result
+/// of the format expansion for any referencing source entry is identical before
+/// and after the modify, so no re-synthesis is needed.
+fn update_references(
+    pb: &mut PblockRef,
+    e_pre: &EntryRef,
+    modified_entry: &EntryRef,
+    configs: &[SetConfig],
+    plugin_id: PluginIdRef,
+) {
+    let modified_dn = modified_entry.get_sdnref().to_ndn_string();
+    let escaped_dn = crate::format::escape_for_filter(&modified_dn);
+
+    for config in configs {
+        if config.ref_attrs.is_empty() {
+            continue;
+        }
+
+        // Skip-uninteresting-updates: if none of the attributes used in the
+        // compat formula changed on the modified entry, referencing source
+        // entries will produce the same synthetic values as before, so skip.
+        if config.skip_uninteresting_updates
+            && no_rel_attr_changed(e_pre, modified_entry, &config.rel_attrs)
+        {
+            continue;
+        }
+
+        // Targeted search: source entries directly referencing the modified DN.
+        let mut ref_parts = String::new();
+        for attr in &config.ref_attrs {
+            ref_parts.push_str(&format!("({}={})", attr, escaped_dn));
+        }
+        let filter = if config.ref_attrs.len() == 1 {
+            format!("(&{}{})", config.entry_filter, ref_parts)
+        } else {
+            format!("(&{}(|{}))", config.entry_filter, ref_parts)
+        };
+
+        let mut found_direct = false;
+        for base in &config.bases {
+            if let Err(e) = slapi_r_plugin::search::Search::for_each(
+                base,
+                slapi_r_plugin::search::SearchScope::Subtree,
+                &filter,
+                plugin_id,
+                |entry| {
+                    found_direct = true;
+                    set_entry_from(pb, entry, config, plugin_id);
+                },
+            ) {
+                log_error_fn!(ErrorLevel::Error, "update_ref_entries",
+                    "search failed base={} filter={}: {:?}", base.to_dn_string(), filter, e);
+            }
+        }
+
+        // Fallback: if no source entry directly references the modified DN, the
+        // modification may have affected an intermediate entry in a multi-hop
+        // deref_r chain.  Re-populate the entire set to catch such indirect
+        // dependencies.  This is always correct (populate_set is idempotent);
+        // the direct-reference search above avoids it for the common case.
+        if !found_direct {
+            let mut local_pb = slapi_r_plugin::pblock::Pblock::new();
+            populate_set(&mut local_pb, config, plugin_id);
+        }
+    }
+}
+
+
+/// Handle reverse-reference updates for `%referred(set, ref_attr, ...)`.
+///
+/// When a non-source entry (e.g. a user) is modified, any attributes listed in
+/// `config.inref_attrs` (the `ref_attr` from each `%referred` call) may contain
+/// DNs of source entries (e.g. groups) whose compat entries need re-synthesizing.
+fn update_inref_entries(
+    pb: &mut PblockRef,
+    modified_entry: &EntryRef,
+    configs: &[SetConfig],
+    plugin_id: PluginIdRef,
+) {
+    for config in configs {
+        if config.inref_attrs.is_empty() {
+            continue;
+        }
+        for inref_attr in &config.inref_attrs {
+            let source_dns = modified_entry.get_attr_strings(inref_attr);
+            for source_dn in source_dns {
+                if let Ok(source_sdn) = slapi_r_plugin::dn::Sdn::try_from(source_dn.as_str()) {
+                    // Only re-synthesize entries within a configured source base.
+                    // Entries outside the bases (e.g. groups referenced by memberOf
+                    // on a user entry) must not produce spurious compat entries.
+                    let in_base = config.bases.iter().any(|base| {
+                        source_sdn.is_below_suffix(&**base)
+                    });
+                    if !in_base {
+                        continue;
+                    }
+                    if let Err(e) = slapi_r_plugin::search::Search::for_each(
+                        &source_sdn,
+                        slapi_r_plugin::search::SearchScope::Base,
+                        config.entry_filter.as_str(),
+                        plugin_id,
+                        |entry| {
+                            set_entry_from(pb, entry, config, plugin_id);
+                        },
+                    ) {
+                        log_error_fn!(ErrorLevel::Error, "update_inref_entries",
+                            "search failed base={} filter={}: {:?}",
+                            source_dn, config.entry_filter, e);
+                    }
+                }
+            }
         }
     }
 }
