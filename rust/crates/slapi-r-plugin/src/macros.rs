@@ -259,96 +259,75 @@ macro_rules! slapi_r_plugin_hooks {
                     return 1;
                 }
 
-                if $hooks_ident::has_betxn_pre_modify() {
-                    match pb.register_betxn_pre_modify_fn([<$mod_ident _plugin_betxn_pre_modify>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
+                // ── betxn pre-operation hooks ──────────────────────────────────────────
+                // Cannot be set directly on an "object" plugin pblock — register a
+                // separate "betxnpreoperation" sub-plugin via slapi_register_plugin_ext.
 
-                if $hooks_ident::has_betxn_pre_add() {
-                    match pb.register_betxn_pre_add_fn([<$mod_ident _plugin_betxn_pre_add>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_betxn_pre_modrdn() {
-                    match pb.register_betxn_pre_modrdn_fn([<$mod_ident _plugin_betxn_pre_modrdn>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_betxn_pre_delete() {
-                    match pb.register_betxn_pre_delete_fn([<$mod_ident _plugin_betxn_pre_delete>]) {
+                if $hooks_ident::has_betxn_pre_add()
+                    || $hooks_ident::has_betxn_pre_modify()
+                    || $hooks_ident::has_betxn_pre_modrdn()
+                    || $hooks_ident::has_betxn_pre_delete()
+                {
+                    let group_id = unsafe { [<$mod_ident _PLUGINID>] };
+                    match unsafe { register_plugin_ext_group(
+                        PluginType::BeTxnPreOperation,
+                        concat!(stringify!($mod_ident), " betxnpreoperation"),
+                        concat!(stringify!($mod_ident), "_plugin_betxnpreoperation_init"),
+                        [<$mod_ident _plugin_betxnpreoperation_init>],
+                        group_id,
+                    ) } {
                         0 => {},
                         e => return e,
                     };
                 }
 
                 // ── pre-operation hooks ────────────────────────────────────────────────
+                // Cannot be set directly on an "object" plugin pblock — register a
+                // separate "preoperation" sub-plugin via slapi_register_plugin_ext.
 
-                if $hooks_ident::has_pre_search() {
-                    match pb.register_pre_search_fn([<$mod_ident _plugin_pre_search>]) {
+                if $hooks_ident::has_pre_search()
+                    || $hooks_ident::has_pre_compare()
+                    || $hooks_ident::has_pre_bind()
+                    || $hooks_ident::has_pre_add()
+                    || $hooks_ident::has_pre_modify()
+                    || $hooks_ident::has_pre_modrdn()
+                    || $hooks_ident::has_pre_delete()
+                {
+                    let group_id = unsafe { [<$mod_ident _PLUGINID>] };
+                    match unsafe { register_plugin_ext_group(
+                        PluginType::PreOperation,
+                        concat!(stringify!($mod_ident), " preoperation"),
+                        concat!(stringify!($mod_ident), "_plugin_preoperation_init"),
+                        [<$mod_ident _plugin_preoperation_init>],
+                        group_id,
+                    ) } {
                         0 => {},
                         e => return e,
                     };
                 }
 
-                if $hooks_ident::has_pre_compare() {
-                    match pb.register_pre_compare_fn([<$mod_ident _plugin_pre_compare>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
+                // ── pre-extended-operation hook ────────────────────────────────────────
+                // SLAPI_PLUGIN_PRE_EXTOP_FN (slot 413) requires plg_type ==
+                // SLAPI_PLUGIN_PREEXTOPERATION, not SLAPI_PLUGIN_PREOPERATION.
+                // Register as a separate "preextendedop" sub-plugin.
 
                 if $hooks_ident::has_pre_extop() {
-                    match pb.register_pre_extop_fn([<$mod_ident _plugin_pre_extop>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_pre_bind() {
-                    match pb.register_pre_bind_fn([<$mod_ident _plugin_pre_bind>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_pre_add() {
-                    match pb.register_pre_add_fn([<$mod_ident _plugin_pre_add>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_pre_modify() {
-                    match pb.register_pre_modify_fn([<$mod_ident _plugin_pre_modify>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_pre_modrdn() {
-                    match pb.register_pre_modrdn_fn([<$mod_ident _plugin_pre_modrdn>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_pre_delete() {
-                    match pb.register_pre_delete_fn([<$mod_ident _plugin_pre_delete>]) {
+                    let group_id = unsafe { [<$mod_ident _PLUGINID>] };
+                    match unsafe { register_plugin_ext_group(
+                        PluginType::PreExtendedOp,
+                        concat!(stringify!($mod_ident), " preextendedop"),
+                        concat!(stringify!($mod_ident), "_plugin_preextendedop_init"),
+                        [<$mod_ident _plugin_preextendedop_init>],
+                        group_id,
+                    ) } {
                         0 => {},
                         e => return e,
                     };
                 }
 
                 // ── internal pre-operation hooks ───────────────────────────────────────
-                // These cannot be registered directly in a preoperation plugin's init
-                // pblock.  Instead, register a separate "internalpreoperation" sub-plugin
-                // (the same approach the C ipa-uuid plugin uses with slapi_register_plugin).
+                // Cannot be registered directly — register a separate
+                // "internalpreoperation" sub-plugin via slapi_register_plugin_ext.
 
                 if $hooks_ident::has_internal_pre_add() || $hooks_ident::has_internal_pre_modify() {
                     let group_id = unsafe { [<$mod_ident _PLUGINID>] };
@@ -365,30 +344,22 @@ macro_rules! slapi_r_plugin_hooks {
                 }
 
                 // ── backend pre-operation hooks ────────────────────────────────────────
+                // Cannot be set directly on an "object" plugin pblock — register a
+                // separate "bepreoperation" sub-plugin via slapi_register_plugin_ext.
 
-                if $hooks_ident::has_be_pre_add() {
-                    match pb.register_be_pre_add_fn([<$mod_ident _plugin_be_pre_add>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_be_pre_modify() {
-                    match pb.register_be_pre_modify_fn([<$mod_ident _plugin_be_pre_modify>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_be_pre_modrdn() {
-                    match pb.register_be_pre_modrdn_fn([<$mod_ident _plugin_be_pre_modrdn>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_be_pre_delete() {
-                    match pb.register_be_pre_delete_fn([<$mod_ident _plugin_be_pre_delete>]) {
+                if $hooks_ident::has_be_pre_add()
+                    || $hooks_ident::has_be_pre_modify()
+                    || $hooks_ident::has_be_pre_modrdn()
+                    || $hooks_ident::has_be_pre_delete()
+                {
+                    let group_id = unsafe { [<$mod_ident _PLUGINID>] };
+                    match unsafe { register_plugin_ext_group(
+                        PluginType::BePreOperation,
+                        concat!(stringify!($mod_ident), " bepreoperation"),
+                        concat!(stringify!($mod_ident), "_plugin_bepreoperation_init"),
+                        [<$mod_ident _plugin_bepreoperation_init>],
+                        group_id,
+                    ) } {
                         0 => {},
                         e => return e,
                     };
@@ -419,87 +390,67 @@ macro_rules! slapi_r_plugin_hooks {
 
                 // ── internal post-operation hooks ──────────────────────────────────────
 
-                if $hooks_ident::has_internal_post_add() {
-                    match pb.register_internal_post_add_fn([<$mod_ident _plugin_internal_post_add>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
+                // ── internal post-operation hooks ──────────────────────────────────────
+                // Cannot be set directly on an "object" plugin pblock — register a
+                // separate "internalpostoperation" sub-plugin.
 
-                if $hooks_ident::has_internal_post_modify() {
-                    match pb.register_internal_post_modify_fn([<$mod_ident _plugin_internal_post_modify>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_internal_post_modrdn() {
-                    match pb.register_internal_post_modrdn_fn([<$mod_ident _plugin_internal_post_modrdn>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_internal_post_delete() {
-                    match pb.register_internal_post_delete_fn([<$mod_ident _plugin_internal_post_delete>]) {
+                if $hooks_ident::has_internal_post_add()
+                    || $hooks_ident::has_internal_post_modify()
+                    || $hooks_ident::has_internal_post_modrdn()
+                    || $hooks_ident::has_internal_post_delete()
+                {
+                    let group_id = unsafe { [<$mod_ident _PLUGINID>] };
+                    match unsafe { register_plugin_ext_group(
+                        PluginType::InternalPostOperation,
+                        concat!(stringify!($mod_ident), " internalpostoperation"),
+                        concat!(stringify!($mod_ident), "_plugin_internalpostoperation_init"),
+                        [<$mod_ident _plugin_internalpostoperation_init>],
+                        group_id,
+                    ) } {
                         0 => {},
                         e => return e,
                     };
                 }
 
                 // ── backend post-operation hooks ───────────────────────────────────────
+                // Cannot be set directly on an "object" plugin pblock — register a
+                // separate "bepostoperation" sub-plugin via slapi_register_plugin_ext.
 
-                if $hooks_ident::has_be_post_add() {
-                    match pb.register_be_post_add_fn([<$mod_ident _plugin_be_post_add>]) {
+                if $hooks_ident::has_be_post_add()
+                    || $hooks_ident::has_be_post_modify()
+                    || $hooks_ident::has_be_post_modrdn()
+                    || $hooks_ident::has_be_post_delete()
+                {
+                    let group_id = unsafe { [<$mod_ident _PLUGINID>] };
+                    match unsafe { register_plugin_ext_group(
+                        PluginType::BePostOperation,
+                        concat!(stringify!($mod_ident), " bepostoperation"),
+                        concat!(stringify!($mod_ident), "_plugin_bepostoperation_init"),
+                        [<$mod_ident _plugin_bepostoperation_init>],
+                        group_id,
+                    ) } {
                         0 => {},
                         e => return e,
                     };
                 }
 
-                if $hooks_ident::has_be_post_modify() {
-                    match pb.register_be_post_modify_fn([<$mod_ident _plugin_be_post_modify>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
+                // ── backend-txn post-operation hooks ───────────────────────────────────
+                // Cannot be set directly on an "object" plugin pblock — register a
+                // separate "betxnpostoperation" sub-plugin via slapi_register_plugin_ext.
 
-                if $hooks_ident::has_be_post_modrdn() {
-                    match pb.register_be_post_modrdn_fn([<$mod_ident _plugin_be_post_modrdn>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_be_post_delete() {
-                    match pb.register_be_post_delete_fn([<$mod_ident _plugin_be_post_delete>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_betxn_post_add() {
-                    match pb.register_betxn_post_add_fn([<$mod_ident _plugin_betxn_post_add>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_betxn_post_modify() {
-                    match pb.register_betxn_post_modify_fn([<$mod_ident _plugin_betxn_post_modify>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_betxn_post_modrdn() {
-                    match pb.register_betxn_post_modrdn_fn([<$mod_ident _plugin_betxn_post_modrdn>]) {
-                        0 => {},
-                        e => return e,
-                    };
-                }
-
-                if $hooks_ident::has_betxn_post_delete() {
-                    match pb.register_betxn_post_delete_fn([<$mod_ident _plugin_betxn_post_delete>]) {
+                if $hooks_ident::has_betxn_post_add()
+                    || $hooks_ident::has_betxn_post_modify()
+                    || $hooks_ident::has_betxn_post_modrdn()
+                    || $hooks_ident::has_betxn_post_delete()
+                {
+                    let group_id = unsafe { [<$mod_ident _PLUGINID>] };
+                    match unsafe { register_plugin_ext_group(
+                        PluginType::BeTxnPostOperation,
+                        concat!(stringify!($mod_ident), " betxnpostoperation"),
+                        concat!(stringify!($mod_ident), "_plugin_betxnpostoperation_init"),
+                        [<$mod_ident _plugin_betxnpostoperation_init>],
+                        group_id,
+                    ) } {
                         0 => {},
                         e => return e,
                     };
@@ -871,6 +822,84 @@ macro_rules! slapi_r_plugin_hooks {
                 }
             }
 
+            // ── preoperation sub-plugin init ───────────────────────────────────────
+            // An "object" plugin cannot set pre-operation function pointer slots
+            // directly on its own pblock.  The main init calls
+            // register_plugin_ext_group(PreOperation, …) which invokes this function
+            // to set the hooks on a freshly-created preoperation sub-plugin pblock.
+
+            pub extern "C" fn [<$mod_ident _plugin_preoperation_init>](raw_pb: *const libc::c_void) -> i32 {
+                let mut pb = PblockRef::new(raw_pb);
+                match pb.set_plugin_version(&PluginVersion::V03) {
+                    0 => {},
+                    e => return e,
+                };
+                if $hooks_ident::has_pre_search() {
+                    match pb.register_pre_search_fn([<$mod_ident _plugin_pre_search>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_pre_compare() {
+                    match pb.register_pre_compare_fn([<$mod_ident _plugin_pre_compare>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_pre_bind() {
+                    match pb.register_pre_bind_fn([<$mod_ident _plugin_pre_bind>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_pre_add() {
+                    match pb.register_pre_add_fn([<$mod_ident _plugin_pre_add>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_pre_modify() {
+                    match pb.register_pre_modify_fn([<$mod_ident _plugin_pre_modify>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_pre_modrdn() {
+                    match pb.register_pre_modrdn_fn([<$mod_ident _plugin_pre_modrdn>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_pre_delete() {
+                    match pb.register_pre_delete_fn([<$mod_ident _plugin_pre_delete>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                0
+            }
+
+            // ── pre-extended-operation sub-plugin init ─────────────────────────────
+            // SLAPI_PLUGIN_PRE_EXTOP_FN (slot 413) requires plg_type ==
+            // SLAPI_PLUGIN_PREEXTOPERATION — it cannot be set on a "preoperation"
+            // pblock.  The main init calls register_plugin_ext_group(PreExtendedOp, …)
+            // which invokes this function on a fresh "preextendedop" pblock.
+
+            pub extern "C" fn [<$mod_ident _plugin_preextendedop_init>](raw_pb: *const libc::c_void) -> i32 {
+                let mut pb = PblockRef::new(raw_pb);
+                match pb.set_plugin_version(&PluginVersion::V03) {
+                    0 => {},
+                    e => return e,
+                };
+                if $hooks_ident::has_pre_extop() {
+                    match pb.register_pre_extop_fn([<$mod_ident _plugin_pre_extop>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                0
+            }
+
             // ── backend pre-operation sub-plugin init ──────────────────────────────
             // Used when the main plugin is *not* a bepreoperation plugin itself but
             // needs BE_PRE_* hooks — e.g. a preoperation plugin that calls
@@ -1087,6 +1116,82 @@ macro_rules! slapi_r_plugin_hooks {
                 }
             }
 
+            // ── betxn post-operation sub-plugin init ───────────────────────────────
+            // An "object" plugin cannot set betxn post-operation function pointer slots
+            // directly.  The main init calls register_plugin_ext_group(BeTxnPostOperation, …)
+            // which invokes this function on a fresh betxnpostoperation pblock.
+
+            pub extern "C" fn [<$mod_ident _plugin_betxnpostoperation_init>](raw_pb: *const libc::c_void) -> i32 {
+                let mut pb = PblockRef::new(raw_pb);
+                match pb.set_plugin_version(&PluginVersion::V03) {
+                    0 => {},
+                    e => return e,
+                };
+                if $hooks_ident::has_betxn_post_add() {
+                    match pb.register_betxn_post_add_fn([<$mod_ident _plugin_betxn_post_add>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_betxn_post_modify() {
+                    match pb.register_betxn_post_modify_fn([<$mod_ident _plugin_betxn_post_modify>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_betxn_post_modrdn() {
+                    match pb.register_betxn_post_modrdn_fn([<$mod_ident _plugin_betxn_post_modrdn>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_betxn_post_delete() {
+                    match pb.register_betxn_post_delete_fn([<$mod_ident _plugin_betxn_post_delete>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                0
+            }
+
+            // ── internal post-operation sub-plugin init ────────────────────────────
+            // An "object" plugin cannot set internal post-operation slots directly.
+            // The main init calls register_plugin_ext_group(InternalPostOperation, …)
+            // which invokes this function on a fresh internalpostoperation pblock.
+
+            pub extern "C" fn [<$mod_ident _plugin_internalpostoperation_init>](raw_pb: *const libc::c_void) -> i32 {
+                let mut pb = PblockRef::new(raw_pb);
+                match pb.set_plugin_version(&PluginVersion::V03) {
+                    0 => {},
+                    e => return e,
+                };
+                if $hooks_ident::has_internal_post_add() {
+                    match pb.register_internal_post_add_fn([<$mod_ident _plugin_internal_post_add>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_internal_post_modify() {
+                    match pb.register_internal_post_modify_fn([<$mod_ident _plugin_internal_post_modify>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_internal_post_modrdn() {
+                    match pb.register_internal_post_modrdn_fn([<$mod_ident _plugin_internal_post_modrdn>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                if $hooks_ident::has_internal_post_delete() {
+                    match pb.register_internal_post_delete_fn([<$mod_ident _plugin_internal_post_delete>]) {
+                        0 => {},
+                        e => return e,
+                    };
+                }
+                0
+            }
+
             pub extern "C" fn [<$mod_ident _plugin_task_handler>](
                 raw_pb: *const libc::c_void,
                 raw_e_before: *const libc::c_void,
@@ -1151,10 +1256,13 @@ macro_rules! slapi_r_plugin_hooks {
                     // Abort or commit the txn here.
                     match $hooks_ident::task_handler(&mut task, task_data) {
                         Ok(_data) => {
-                            match be_txn {
-                                Some(be_txn) => be_txn.commit(),
-                                None => {}
-                            };
+                            if let Some(be_txn) = be_txn {
+                                if let Err(e) = be_txn.commit() {
+                                    log_error!(ErrorLevel::Error,
+                                        "{}_plugin_task_thread => commit failed: {:?}",
+                                        stringify!($mod_ident), e);
+                                }
+                            }
                             // These will set the status, and guarantee the drop
                             task.success();
                         }

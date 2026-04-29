@@ -14,7 +14,8 @@
 //! ```
 
 use crate::dn::SdnRef;
-use crate::error::PluginError;
+use crate::error::{LDAPError, PluginError};
+use crate::log::{log_error, ErrorLevel};
 use crate::pblock::Pblock;
 // use std::ops::Deref;
 
@@ -129,12 +130,21 @@ impl BackendRefTxn {
     /// Commit the transaction.
     ///
     /// Calls `slapi_back_transaction_commit` and marks this guard as committed
-    /// so that the `Drop` implementation does not also abort it.
-    pub fn commit(mut self) {
-        self.committed = true;
-        unsafe {
-            slapi_back_transaction_commit(self.pb.as_ptr());
+    /// so that the `Drop` implementation does not also abort it.  Returns
+    /// `Err` when DS reports a commit failure; the database may be in an
+    /// inconsistent state in that case.
+    pub fn commit(mut self) -> Result<(), LDAPError> {
+        let rc = unsafe { slapi_back_transaction_commit(self.pb.as_ptr()) };
+        if rc != 0 {
+            let _ = log_error(
+                ErrorLevel::Error,
+                "schema-compat".to_string(),
+                format!("slapi_back_transaction_commit failed: rc={rc}"),
+            );
+            return Err(LDAPError::from(rc));
         }
+        self.committed = true;
+        Ok(())
     }
 }
 
