@@ -596,7 +596,7 @@ for TEST_DIR in "$TESTDIR"/test*-schema-*; do
     wrappers_env=()
     if [[ -s "$TESTDIR/$TEST/plugin-need-wrappers.txt" ]]; then
         has_wrappers=1
-        local wline wexpanded
+        wline="" wexpanded=""
         while IFS= read -r wline; do
             wexpanded="${wline/\$BTESTDIR/$BTESTDIR}"
             wexpanded="${wexpanded/\$TEST/$TEST}"
