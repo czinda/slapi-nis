@@ -698,6 +698,7 @@ backend_shr_data_initialize_thread_cb(struct wrapped_thread *t)
 	/* We have to be cautious here as the thread can be executed after
 	 * the plugin received a shutdown request, thus a number of checks here. */
 	if (slapi_is_shutting_down()) {
+		slapi_ch_free((void **)&cbdata);
 		return NULL;
 	}
 
@@ -706,6 +707,7 @@ backend_shr_data_initialize_thread_cb(struct wrapped_thread *t)
 	}
 
 	if ((cbdata->state == NULL) || (cbdata->state->plugin_base == NULL)) {
+		slapi_ch_free((void **)&cbdata);
 		return NULL;
 	}
 
@@ -718,10 +720,12 @@ backend_shr_data_initialize_thread_cb(struct wrapped_thread *t)
 	DS_Sleep(PR_SecondsToInterval(PLUGIN_SCAN_DELAY));
 
 	if (slapi_is_shutting_down()) {
+		slapi_ch_free((void **)&cbdata);
 		return NULL;
 	}
 
 	if (state->plugin_base == NULL) {
+		slapi_ch_free((void **)&cbdata);
 		return NULL;
 	}
 
@@ -814,6 +818,7 @@ backend_shr_data_initialize_thread(time_t when, void *arg)
 	}
 
         if (cbdata->state->priming_mutex == NULL) {
+		slapi_ch_free((void **)&cbdata);
             /* This mutex is allocated at plugin startup
              * Without this mutex we can not enforce that shutdown wait for priming completion
              * This is better to skip the priming
@@ -823,6 +828,7 @@ backend_shr_data_initialize_thread(time_t when, void *arg)
         }
         wrap_mutex_lock(cbdata->state->priming_mutex);
 
+            slapi_ch_free((void **)&cbdata);
         if (!cbdata->state->start_priming_thread) {
             slapi_log_error(SLAPI_LOG_PLUGIN, cbdata->state->plugin_desc->spd_id,
                 "Shutdown occurred before we started or other priming thread is already running\n");
@@ -857,6 +863,11 @@ done:
 
 /* routine that free the structure attached as task data */
 void
+	/* Free cbdata when the thread was not created (ownership stays here).
+	 * When wrap_start_thread succeeded, the callback owns cbdata and frees it. */
+	if (cbdata->state->priming_tid == NULL) {
+		slapi_ch_free((void **)&cbdata);
+	}
 backend_shr_refresh_destructor(Slapi_Task *task)
 {
     if (task) {
