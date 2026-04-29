@@ -287,6 +287,7 @@ static SBETXNPREOPERATION: &[u8] = b"betxnpreoperation\0";
 static SBETXNPOSTOPERATION: &[u8] = b"betxnpostoperation\0";
 static SINTERNALPOSTOPERATION: &[u8] = b"internalpostoperation\0";
 static SEXTENDEDOP: &[u8] = b"extendedop\0";
+static SPREEXTENDEDOP: &[u8] = b"preextendedop\0";
 
 /// DS plugin type, used as the `plugintype` string in `nsslapd-pluginType`.
 ///
@@ -317,6 +318,12 @@ pub enum PluginType {
     ExtendedOp,
     /// `"internalpostoperation"` — internal post-operation hooks (`INTERNAL_POST_ADD`, `INTERNAL_POST_MODIFY`, …)
     InternalPostOperation,
+    /// `"preextendedop"` — pre-extended-operation hook (`SLAPI_PLUGIN_PRE_EXTOP_FN`, slot 413)
+    ///
+    /// This type must be used (not `PreOperation`) when registering a hook for
+    /// `SLAPI_PLUGIN_PRE_EXTOP_FN`.  389-ds enforces `plg_type ==
+    /// SLAPI_PLUGIN_PREEXTOPERATION` for slot 413 set/get operations.
+    PreExtendedOp,
 }
 
 impl PluginType {
@@ -336,6 +343,7 @@ impl PluginType {
             PluginType::BeTxnPostOperation => SBETXNPOSTOPERATION.as_ptr().cast::<c_char>(),
             PluginType::ExtendedOp => SEXTENDEDOP.as_ptr().cast::<c_char>(),
             PluginType::InternalPostOperation => SINTERNALPOSTOPERATION.as_ptr().cast::<c_char>(),
+            PluginType::PreExtendedOp => SPREEXTENDEDOP.as_ptr().cast::<c_char>(),
         }
     }
 }
