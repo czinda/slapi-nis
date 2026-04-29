@@ -237,6 +237,8 @@ map_data_find_map_entry(struct plugin_state *state,
 	key_ptrs = malloc(map->n_key_trees * sizeof(char *));
 	key_lens = malloc(map->n_key_trees * sizeof(unsigned int));
 	if ((key_ptrs == NULL) || (key_lens == NULL)) {
+		slapi_log_error(SLAPI_LOG_FATAL, "schema-compat",
+		                "map_data_find_map_entry: malloc failed\n");
 		free(key_ptrs);
 		free(key_lens);
 		return NULL;
