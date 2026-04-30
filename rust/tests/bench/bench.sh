@@ -23,6 +23,8 @@
 #     --nss-readers N      NSS-backed compat-tree reader count (default 0)
 #     --duration SECS      how long to run clients             (default 30)
 #     --c-plugin           use the C plugin instead of building Rust
+#     --valgrind TOOL      wrap ns-slapd with valgrind (massif|memcheck)
+#     --rss-track          sample ns-slapd RSS every 500 ms during the run
 #
 # Environment:
 #   CARGO_FLAGS=--release  build the release Rust plugin instead of debug
@@ -57,6 +59,8 @@ COMPAT_READERS=4
 NSS_READERS=0
 DURATION=30
 USE_C_PLUGIN=0
+VALGRIND_TOOL=
+RSS_TRACK=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -69,6 +73,8 @@ while [[ $# -gt 0 ]]; do
         --nss-readers)     NSS_READERS="$2";     shift ;;
         --duration)        DURATION="$2";        shift ;;
         --c-plugin)        USE_C_PLUGIN=1 ;;
+        --valgrind)        VALGRIND_TOOL="$2";   shift ;;
+        --rss-track)       RSS_TRACK=1 ;;
         *) echo "ERROR: Unknown flag: $1" >&2; exit 1 ;;
     esac
     shift
@@ -377,8 +383,36 @@ startslapd() {
         "WRAPPERS_PASSWD=${WRAP_PASSWD}"
     )
 
+    local valgrind_args=()
+    if [[ -n "$VALGRIND_TOOL" ]]; then
+        valgrind_args=(
+            valgrind --tool="$VALGRIND_TOOL"
+            --log-file="$STATEDIR/valgrind.log"
+        )
+        case "$VALGRIND_TOOL" in
+            massif)
+                valgrind_args+=(
+                    --pages-as-heap=no
+                    --time-unit=ms
+                    --massif-out-file="$STATEDIR/massif.out"
+                )
+                ;;
+            memcheck)
+                valgrind_args+=(
+                    --leak-check=full
+                    --track-origins=yes
+                    --num-callers=30
+                    --error-exitcode=1
+                    --suppressions="$TESTDIR/slapi-nis.supp"
+                )
+                ;;
+        esac
+        echo "Running ns-slapd under valgrind --tool=$VALGRIND_TOOL (this will be slow)..."
+    fi
+
     env "${slapd_env[@]}" \
         LD_PRELOAD="$DOUBLE_REG_FIX_SO:$WRAPPERS_SO" \
+        "${valgrind_args[@]}" \
         "$SLAPD" -D "$CONFIGDIR" -d 0 -i "$STATEDIR/pid" &
     local slapd_bg_pid=$!
     unset LD_PRELOAD
@@ -467,11 +501,43 @@ start_client() {
     CLIENT_PIDS+=($!)
 }
 
+# ── RSS snapshot helper ───────────────────────────────────────────────────────
+
+rss_kb() {
+    local pid_file="$STATEDIR/pid"
+    [[ -s "$pid_file" ]] || { echo 0; return; }
+    local pid
+    pid="$(cat "$pid_file")"
+    awk '/^VmRSS:/{print $2; exit}' "/proc/$pid/status" 2>/dev/null || echo 0
+}
+
+rss_monitor_loop() {
+    local log="$STATEDIR/rss.log"
+    : > "$log"
+    local t=0
+    while true; do
+        echo "$t $(rss_kb)" >> "$log"
+        sleep 0.5
+        t=$(( t + 1 ))
+    done
+}
+
+# ── Spawn clients ─────────────────────────────────────────────────────────────
+
+# Snapshot RSS after the priming scan, before any client load.
+RSS_BEFORE=$(rss_kb)
+
 echo "Starting clients (duration=${DURATION}s)..."
 for i in $(seq 1 "$UPDATE_CLIENTS");  do start_client update-read      "$i"; done
 for i in $(seq 1 "$SOURCE_READERS");  do start_client read-source      "$i"; done
 for i in $(seq 1 "$COMPAT_READERS");  do start_client read-compat      "$i"; done
 for i in $(seq 1 "$NSS_READERS");     do start_client read-nss-compat  "$i"; done
+
+RSS_MONITOR_PID=
+if [[ "$RSS_TRACK" -eq 1 ]]; then
+    rss_monitor_loop &
+    RSS_MONITOR_PID=$!
+fi
 
 sleep "$DURATION"
 
@@ -482,6 +548,14 @@ done
 for pid in "${CLIENT_PIDS[@]}"; do
     wait "$pid" 2>/dev/null || true
 done
+
+# Snapshot RSS after clients have stopped.
+RSS_AFTER=$(rss_kb)
+
+if [[ -n "$RSS_MONITOR_PID" ]]; then
+    kill "$RSS_MONITOR_PID" 2>/dev/null || true
+    wait "$RSS_MONITOR_PID" 2>/dev/null || true
+fi
 
 # ── Collect and print results ─────────────────────────────────────────────────
 
@@ -557,3 +631,49 @@ aggregate_mode "read-source"      "read-source"      "$SOURCE_READERS"
 aggregate_mode "read-compat"      "read-compat"      "$COMPAT_READERS"
 aggregate_mode "read-nss-compat"  "read-nss-compat"  "$NSS_READERS"
 echo "==============================================================="
+
+# ── RSS report ────────────────────────────────────────────────────────────────
+
+if [[ "$RSS_TRACK" -eq 1 || "$RSS_BEFORE" -gt 0 ]]; then
+    echo ""
+    echo "=== Memory (ns-slapd RSS) ====================================="
+
+    RSS_PEAK=0
+    RSS_MIN=$RSS_BEFORE
+    if [[ -s "$STATEDIR/rss.log" ]]; then
+        while read -r _t rss; do
+            [[ -z "$rss" || "$rss" -eq 0 ]] && continue
+            (( rss > RSS_PEAK )) && RSS_PEAK=$rss
+            (( rss < RSS_MIN  )) && RSS_MIN=$rss
+        done < "$STATEDIR/rss.log"
+    fi
+    [[ "$RSS_PEAK" -eq 0 ]] && RSS_PEAK=$RSS_AFTER
+
+    python3 - <<PYEOF
+before = $RSS_BEFORE
+after  = $RSS_AFTER
+peak   = $RSS_PEAK
+print(f"  Before load (cache warm, no clients): {before/1024:.1f} MiB")
+print(f"  Peak during run:                      {peak/1024:.1f} MiB")
+print(f"  After clients stopped:                {after/1024:.1f} MiB")
+print(f"  Growth under load (peak − before):    {(peak-before)/1024:.1f} MiB")
+PYEOF
+    echo "==============================================================="
+fi
+
+# ── Valgrind report ───────────────────────────────────────────────────────────
+
+if [[ -n "$VALGRIND_TOOL" && -s "$STATEDIR/valgrind.log" ]]; then
+    echo ""
+    echo "=== Valgrind ($VALGRIND_TOOL) ================================="
+    case "$VALGRIND_TOOL" in
+        massif)
+            echo "  Heap profile: $STATEDIR/massif.out"
+            echo "  (run: ms_print $STATEDIR/massif.out | head -60)"
+            ;;
+        memcheck)
+            tail -30 "$STATEDIR/valgrind.log"
+            ;;
+    esac
+    echo "==============================================================="
+fi
