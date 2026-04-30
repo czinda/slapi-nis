@@ -27,14 +27,24 @@ use std::ffi::CString;
 
 /// Expansion context passed to every expand call.
 pub struct FormatCtx<'a> {
+    /// The real source entry whose attributes are being expanded.
     pub entry:             &'a EntryRef,
+    /// Normalized DN of the compat group (e.g. `cn=compat,dc=example,dc=com`).
+    /// Used to resolve cross-set references and to scope NSS searches.
     pub group:             &'a str,
+    /// Name of the compat set within the group (e.g. `users`, `groups`, or
+    /// empty string for the default set).
     pub set:               &'a str,
     /// Characters (using C-style escapes like `\n`, `\t`) that are disallowed
     /// in expanded attribute values.  Empty string ⇒ no filtering.
     pub disallowed:        &'a str,
+    /// Only emit values whose DN is under one of these subtrees (from
+    /// `schema-compat-restrict-subtree`).  Empty slice ⇒ no restriction.
     pub restrict_subtrees: &'a [Sdn],
+    /// Suppress values whose DN falls under any of these subtrees (from
+    /// `schema-compat-ignore-subtree`).  Empty slice ⇒ no filtering.
     pub ignore_subtrees:   &'a [Sdn],
+    /// SLAPI plugin identity token; passed to internal DS search calls.
     pub plugin_id:         PluginIdRef,
     /// LDAP search bases configured for this compat set (schema-compat-search-base).
     /// Used by `referred` and `referred_r` to locate source entries that point back
@@ -1544,6 +1554,11 @@ fn fn_link(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segment>, Exp
     }
 }
 
+/// `internal_sequence_number()` — return a monotonically increasing counter.
+///
+/// Each call increments a process-global atomic counter and returns its new
+/// value as a `Literal` segment.  The result is always a `Literal` (not a
+/// `Choice`) so that `format_get_data` does not silently discard it.
 fn fn_internal_sequence_number(
     _ctx: &mut FormatCtx<'_>,
     _args: &[String],
@@ -1632,6 +1647,12 @@ fn fn_dribble_merge(ctx: &mut FormatCtx<'_>, args: &[String]) -> Result<Vec<Segm
 
 // ── Function dispatch ─────────────────────────────────────────────────────────
 
+/// Dispatch a `%fname{args}` call to the corresponding handler function.
+///
+/// `fname` is the bare function name (e.g. `"merge"`, `"deref"`); `args_str`
+/// is the raw argument string between `{` and `}`, which is split by
+/// `parse_args` on commas outside nested braces.  Returns `Err(Invalid)` for
+/// unknown function names after logging an error.
 fn call_fn(
     ctx: &mut FormatCtx<'_>,
     fname: &str,
@@ -1675,6 +1696,16 @@ fn call_fn(
 // ── Core expansion engine ─────────────────────────────────────────────────────
 
 /// Recursively expand `fmt` into a `Vec<Segment>`.
+///
+/// Scans the format string byte-by-byte.  Plain text is accumulated into a
+/// `Segment::Literal`.  A `%{attr}` token expands to the attribute's values
+/// (a `Segment::Literal` for single-valued attributes, `Segment::Choice` for
+/// multi-valued ones).  A `%fname{args}` token is dispatched through
+/// [`call_fn`].  The percent-escape `%%` produces a literal `%`.
+///
+/// Returns `Err(NoValue)` when a required attribute is absent, and
+/// `Err(Invalid)` for malformed format strings (e.g. unmatched braces,
+/// unknown function names).
 fn expand(ctx: &mut FormatCtx<'_>, fmt: &str) -> Result<Vec<Segment>, ExpandError> {
     let bytes = fmt.as_bytes();
     let mut segments: Vec<Segment> = Vec::new();

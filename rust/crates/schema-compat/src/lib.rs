@@ -1,8 +1,35 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Schema Compatibility plugin entry point.
 //!
-//! Ported from `plug-sch.c`.  Wires the DS lifecycle hooks and per-operation
-//! trampolines to the backend and helper modules.
+//! Ported from `plug-sch.c`.  This module implements the 389 Directory Server
+//! plugin that synthesizes a *virtual compat tree* — a read-only LDAP subtree
+//! whose entries are derived on-the-fly from real source entries stored in the
+//! same server.  The compat tree is held entirely in an in-memory cache
+//! (see the [`map`] module) and is served from the [`backend::handle_pre_search`]
+//! hook without touching any database backend.
+//!
+//! # Hook strategy
+//!
+//! Only `betxn_post_*` hooks update the cache.  Non-betxn `post_*` and
+//! `internal_post_*` variants are intentionally disabled to avoid registering
+//! a second `postoperation` sub-plugin in the SLAPI dispatch chain, which
+//! would interact badly with other betxn-aware plugins such as `memberof`.
+//!
+//! # Startup and priming
+//!
+//! During [`SchemaCompatPlugin::start`] the cache is populated synchronously
+//! for all configured sets.  When the database was empty at start time
+//! (i.e. the `ldapadd` of source entries has not yet run), a background thread
+//! waits [`SCAN_DELAY_SECS`] seconds and then re-primes the cache.
+//!
+//! # PAM authentication
+//!
+//! Bind requests targeting compat entries that were populated from NSSwitch
+//! (rather than real LDAP source entries) are intercepted by the `pre_bind`
+//! hook and forwarded to PAM via the [`pam`] module.  A successful PAM
+//! authentication sets the connection DN and auth method directly on the
+//! SLAPI connection, then sends an `LDAP_SUCCESS` result and returns
+//! [`PluginError::GenericFailure`] to suppress further DS processing.
 #![warn(clippy::pedantic)]
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
@@ -248,6 +275,11 @@ fn guard_write(pb: &mut PblockRef, dn: &str) -> Result<(), PluginError> {
 
 // ── Plugin impl ───────────────────────────────────────────────────────────────
 
+/// Zero-sized plugin handle that implements [`SlapiPlugin3`].
+///
+/// All mutable state lives in the process-global [`STATE`] singleton so that
+/// the struct itself needs no fields.  The [`slapi_r_plugin_hooks!`] macro
+/// generates the extern-C trampolines that the DS dispatch table calls.
 struct SchemaCompatPlugin;
 
 impl SlapiPlugin3 for SchemaCompatPlugin {
@@ -255,6 +287,11 @@ impl SlapiPlugin3 for SchemaCompatPlugin {
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
+    /// Initialise the global [`STATE`] singleton and the map cache.
+    ///
+    /// Called once by the DS before any other hook.  `SLAPI_PLUGIN_CONFIG_ENTRY`
+    /// is NULL at this point (389-ds 3.x bootstrap phase), so the plugin DN is
+    /// obtained later in [`Self::start`] from `SLAPI_TARGET_SDN`.
     fn plugin_init(_pb: &mut PblockRef) -> Result<(), PluginError> {
         map::init();
         // SLAPI_PLUGIN_CONFIG_ENTRY is NULL during the 389-ds bootstrap phase
@@ -270,6 +307,13 @@ impl SlapiPlugin3 for SchemaCompatPlugin {
         Ok(())
     }
 
+    /// Prime the map cache and optionally start the background re-prime thread.
+    ///
+    /// Reads the plugin DN from `SLAPI_TARGET_SDN`, then searches the DS for all
+    /// one-level schema-compat config entries and calls [`backend::populate_set`]
+    /// for each.  If no source entries were found (empty database), spawns a
+    /// thread that sleeps [`SCAN_DELAY_SECS`] seconds and re-primes the cache
+    /// once the initial `ldapadd` of source entries is expected to have finished.
     fn start(pb: &mut PblockRef) -> Result<(), PluginError> {
         let state = STATE.get().ok_or(PluginError::InvalidConfiguration)?;
         let pid = plugin_id();
@@ -351,6 +395,10 @@ impl SlapiPlugin3 for SchemaCompatPlugin {
         Ok(())
     }
 
+    /// Signal the background priming thread to stop and wait for it to finish.
+    ///
+    /// Sets the atomic shutdown flag, then joins the thread handle stored in
+    /// `state.priming_thread`.  Called by the DS during server shutdown.
     fn close(_pb: &mut PblockRef) -> Result<(), PluginError> {
         if let Some(state) = STATE.get() {
             state.shutdown.store(true, Ordering::Release);
@@ -382,6 +430,16 @@ impl SlapiPlugin3 for SchemaCompatPlugin {
         true
     }
 
+    /// Intercept bind requests that target NSS-sourced compat entries.
+    ///
+    /// Internal operations and binds outside all managed group subtrees are
+    /// passed through immediately.  For NSS-backed entries, the plain-text
+    /// bind password is forwarded to PAM via [`pam::do_pam_auth`].  On
+    /// `LDAP_SUCCESS` (0) the connection DN and auth method are set on the
+    /// SLAPI connection object; on `LDAP_NO_SUCH_OBJECT` (32) the stale cache
+    /// entry is evicted.  In both cases the hook sends the LDAP result itself
+    /// and returns [`PluginError::GenericFailure`] to suppress further DS
+    /// processing of the bind.
     fn pre_bind(pb: &mut PblockRef) -> Result<(), PluginError> {
         if pb.is_internal_operation() {
             return Ok(());

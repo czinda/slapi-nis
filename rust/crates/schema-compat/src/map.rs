@@ -4,6 +4,25 @@
 //! acquire the appropriate guard through the public API; no raw pointer
 //! arithmetic or POSIX tsearch trees are involved.
 //!
+//! # Keys and nrdn
+//!
+//! Each map entry is stored under a *normalized source DN* (`id`), which is
+//! the lowercase NDN of the real source entry (e.g.
+//! `uid=benchuser0001,ou=people,dc=example,dc=com`).  In addition, every
+//! entry may carry one or more *nrdn* keys — the normalized RDN string
+//! (e.g. `uid=benchuser0001`) stored as raw bytes in `MapEntry::keys`.
+//! `key_trees[0]` is a secondary `HashMap` that maps nrdn bytes back to
+//! the entry `id` for O(1) direct-lookup searches (the fast path in
+//! `handle_pre_search`).
+//!
+//! # Concurrency and write pressure
+//!
+//! The `RwLock` is write-preferring on Linux (pthreads default).  NSS
+//! cache-miss handling in `handle_pre_search` acquires the write lock to
+//! insert a newly fetched NSS entry; under sustained concurrent read load
+//! this can momentarily starve other reader threads.  The warm-up path
+//! (`populate_set`) also holds the write lock while inserting entries.
+//!
 //! NIS-specific functionality (`map_first`, `map_next`, `map_master_name`)
 //! is intentionally omitted — the NIS server plugin is not being ported.
 

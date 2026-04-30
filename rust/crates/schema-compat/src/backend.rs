@@ -43,9 +43,13 @@ const LDAP_FILTER_EQUALITY: i32 = 0xa3;
 
 /// What to look up in the NSS database when the map cache has no matching entry.
 enum NssTarget {
+    /// Look up the user whose login name matches the contained string.
     UserByName(String),
+    /// Look up the user whose numeric UID matches the contained value.
     UserByUid(u32),
+    /// Look up the group whose name matches the contained string.
     GroupByName(String),
+    /// Look up the group whose numeric GID matches the contained value.
     GroupByGid(u32),
 }
 
@@ -211,21 +215,16 @@ unsafe impl Sync for SynthEntry {}
 
 // ─── RDN value hex-escaping ───────────────────────────────────────────────────
 
-/// Hex-escape the value portion of an `"attr=val"` string.
+/// Escape the value portion of an `"attr=val"` RDN string for use with 389-ds
+/// DN APIs.
 ///
-/// Returns `"attr=\XX\XX..."` where every byte of `val` is encoded as `\HH`.
-/// This protects special characters (`,`, `+`, `=`, `<`, `>`, etc.) in the RDN
-/// value when it is used to build an LDAP DN via `slapi_rdn_new_dn`.
-///
-/// Escape the value portion of an RDN string for use with 389-ds DN APIs.
-///
-/// Only characters that LDAP requires to be escaped in attribute values are
-/// hex-encoded (`\XX`).  Spaces and printable ASCII that are legal in LDAP
-/// values are left as-is, so `slapi_sdn_get_dn()` returns a human-readable DN
+/// Only characters that LDAP (RFC 4514) requires to be escaped in attribute
+/// values are hex-encoded (`\XX`).  Printable ASCII that is legal unescaped is
+/// left as-is, so `slapi_sdn_get_dn()` returns a human-readable DN
 /// (e.g. `cn=Tim User,...`) rather than `cn=Tim\20User,...`.
 ///
 /// Characters that must always be escaped: NUL, `\`, `"`, `+`, `,`, `;`,
-/// `<`, `>`.  A leading `#` is also escaped.  Leading and trailing spaces are
+/// `<`, `>`, `=`.  A leading `#` and leading/trailing spaces are also
 /// hex-encoded; internal spaces are NOT (they are valid un-escaped in LDAP v3).
 fn hex_escape_rdn_value(rdn: &str) -> String {
     let Some(eq) = rdn.find('=') else {
@@ -1078,15 +1077,14 @@ pub fn handle_pre_search(
     Ok(())
 }
 
-/// Build a minimal container entry for the container DN of `config`.
-///
-/// Returns a raw `Slapi_Entry *` the caller must free with `slapi_entry_free`,
-/// or `None` on allocation failure.
 /// Build a minimal entry for the GROUP DN of `config` (e.g. `cn=compat,...`).
 ///
 /// The group entry is a virtual namespace parent that the plugin synthesizes
 /// so that LDAP subtree searches rooted at the group DN include the group
 /// itself.  It has objectClass `extensibleObject` plus RDN attributes.
+///
+/// Returns a raw `Slapi_Entry *` the caller must free with `slapi_entry_free`,
+/// or `None` on allocation failure.
 fn build_group_entry(config: &SetConfig) -> Option<*mut libc::c_void> {
     let group = Sdn::try_from(config.group.as_str()).ok()?;
 
@@ -1109,6 +1107,15 @@ fn build_group_entry(config: &SetConfig) -> Option<*mut libc::c_void> {
     }
 }
 
+/// Build a minimal container entry for the container DN of `config`
+/// (e.g. `cn=users,cn=compat,...`).
+///
+/// The container entry is a virtual namespace node that the plugin synthesizes
+/// so that LDAP subtree searches rooted at or above the container DN can
+/// enumerate it.  It has objectClass `extensibleObject` plus RDN attributes.
+///
+/// Returns a raw `Slapi_Entry *` the caller must free with `slapi_entry_free`,
+/// or `None` on allocation failure.
 fn build_container_entry(config: &SetConfig) -> Option<*mut libc::c_void> {
     let container = Sdn::try_from(config.container_dn.as_str()).ok()?;
 
