@@ -26,6 +26,7 @@
 #include <sys/types.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include <time.h>
 #include <unistd.h>
 #include <errno.h>
@@ -1219,6 +1220,26 @@ backend_search_entry_cb(const char *domain, const char *map, bool_t secure,
 
 	return TRUE;
 }
+
+/* Extract an equality assertion from a filter of the form (attr=value).
+ * Returns non-zero if a single equality assertion was found; sets *attr_out
+ * and *val_out to the SLAPI-owned strings (do not free them).  Returns 0 if
+ * the filter is anything other than a plain equality filter. */
+static int
+extract_filter_equality(Slapi_Filter *filter, char **attr_out,
+			struct berval **val_out)
+{
+	int filter_type;
+	if (filter == NULL) {
+		return 0;
+	}
+	filter_type = slapi_filter_get_choice(filter);
+	if (filter_type != LDAP_FILTER_EQUALITY) {
+		return 0;
+	}
+	return slapi_filter_get_ava(filter, attr_out, val_out) == 0;
+}
+
 static bool_t
 backend_search_set_cb(const char *group, const char *set, bool_t flag,
 		      void *backend_data, void *cb_data)
@@ -1297,8 +1318,40 @@ backend_search_set_cb(const char *group, const char *set, bool_t flag,
 	if (backend_should_descend(set_data->container_sdn,
 				   cbdata->target_dn,
 				   cbdata->scope)) {
-		map_data_foreach_entry_id(cbdata->state, group, set, NULL,
-					  backend_search_entry_cb, cbdata);
+		bool_t fast_path_done = FALSE;
+		char *eq_attr = NULL;
+		struct berval *eq_val = NULL;
+
+		/* Fast path: if the filter is a plain equality assertion,
+		 * build the nrdn key (attr_lc=value_lc) and do one O(log N)
+		 * tsearch lookup instead of walking the entire linked list. */
+		if (extract_filter_equality(cbdata->filter, &eq_attr, &eq_val) &&
+		    eq_attr != NULL && eq_val != NULL) {
+			unsigned int i, nrdn_len;
+			char *nrdn;
+			nrdn_len = strlen(eq_attr) + 1 + eq_val->bv_len;
+			nrdn = slapi_ch_malloc(nrdn_len + 1);
+			for (i = 0; eq_attr[i]; i++) {
+				nrdn[i] = tolower((unsigned char)eq_attr[i]);
+			}
+			nrdn[i++] = '=';
+			memcpy(nrdn + i, eq_val->bv_val, eq_val->bv_len);
+			nrdn[nrdn_len] = '\0';
+			for (; i < nrdn_len; i++) {
+				nrdn[i] = tolower((unsigned char)nrdn[i]);
+			}
+			fast_path_done = map_data_foreach_entry_by_key(
+				cbdata->state, group, set, nrdn_len, nrdn,
+				backend_search_entry_cb, cbdata);
+			slapi_ch_free_string(&nrdn);
+		}
+
+		if (!fast_path_done) {
+			map_data_foreach_entry_id(cbdata->state, group, set,
+						  NULL,
+						  backend_search_entry_cb,
+						  cbdata);
+		}
 #ifdef USE_NSSWITCH
 		/* If we didn't find a matching entry in this set, but we're
 		 * configured to also consult nsswitch, check if the search
