@@ -367,6 +367,40 @@ map_data_foreach_entry_id(struct plugin_state *state,
 	return map_data_foreach_entry(state, domain, map, id, fn, cbdata);
 }
 
+/* Look up a single entry by key (using the tsearch binary trees) and invoke
+ * the callback for it.  Returns TRUE if the entry was found and the callback
+ * was called, FALSE otherwise.  Callers must hold map_rdlock(). */
+bool_t
+map_data_foreach_entry_by_key(struct plugin_state *state,
+			      const char *domain_name, const char *map_name,
+			      unsigned int key_len, const char *key,
+			      bool_t (*fn)(const char *domain, const char *map,
+					   bool_t secure,
+					   const char *key,
+					   unsigned int key_len,
+					   const char *value,
+					   unsigned int value_len,
+					   const char *id, int key_index,
+					   void *backend_data, void *cbdata),
+			      void *cbdata)
+{
+	struct map *map;
+	struct map_entry *entry;
+	map = map_data_find_map(state, domain_name, map_name);
+	if (map == NULL) {
+		return FALSE;
+	}
+	entry = map_data_find_map_entry(state, map, key_len, key, NULL);
+	if (entry == NULL) {
+		return FALSE;
+	}
+	return (*fn)(domain_name, map_name, map->secure,
+		     entry->keys[0], entry->key_len[0],
+		     entry->values[0], entry->value_len[0],
+		     entry->id, 0,
+		     entry->backend_data, cbdata);
+}
+
 /* Iterate over all domains, calling the callback with information about the
  * domain. */
 bool_t
